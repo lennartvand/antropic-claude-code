@@ -5,7 +5,7 @@ Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 | Bestand | Wat |
 |---|---|
 | `vuilolie_simulator.html` | 2D-schema, naar Illustrator-tekening `vuil olie mk achter 0.2` (22-03-2026). |
-| `vuilolie_3d.html` | 3D-machinekamer met dezelfde bediening: 2× Caterpillar C32 (groen), 2× keerkoppeling Masson MMW 4250, carterpomp, lekbak, vuile-olietank, voorsmeerpompen en leidingen. Three.js zit in het bestand (geen internet nodig). |
+| `vuilolie_3d.html` | 3D-machinekamer met dezelfde bediening: 2× Caterpillar C32 (geel, zonder uitlaatsysteem), 2× keerkoppeling Masson MMW 4250, carterpomp, lekbak, vuile-olietank, voorsmeerpompen en leidingen. Three.js zit in het bestand (geen internet nodig). |
 
 **Bediening (beide):** klik op een afsluiter om hem open/dicht te zetten. Afsluiter **1** (BB en SB) is een driewegkraan: *voorsmeren* (carter → voorsmeerpomp) of *vuile olie* (carter → carterpomp). Klik op een pomp om hem aan/uit te zetten. In 3D kan ook op de labels geklikt worden; slepen = draaien, rechts slepen = schuiven, scrollen = zoomen. Knoppen voor standaardaanzichten, vloerplaten en doorzichtige motoren.
 
