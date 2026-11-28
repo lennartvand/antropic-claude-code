@@ -163,6 +163,8 @@
       <li><b>Persafsluiter voorsmeerpomp BB</b> (zonder nummer): normaal open? Bij SB is er geen getekend.</li>
       <li><b>Voorsmeerpomp SB:</b> in de tekening naast de vuile-olieleiding. Hier aangenomen dat hij net als BB achter afsluiter 1 zit.</li>
       <li><b>Bedieningskast:</b> waarden op het scherm zijn een <b>simulatie</b> (indicatief), geen gegevens van de motor. Aangenomen: starten alleen met de hendel in neutraal; de groene knop is "gereed" en reset een alarm; de motor valt in de simulatie uit als er geen oliedruk is.</li>
+      <li><b>Filters:</b> smeerolie- en gasoliefilters zitten aan SB. Bij HM SB is dat de buitenkant; aangenomen dat HM BB ze ook aan SB heeft (= binnenkant, identieke motoren). Klopt dat?</li>
+      <li><b>Racor-voorfilters:</b> 3 per motor, tussen de motoren, 2 in gebruik + 1 standby. Werkwijze vervangen (aanname): beide kogelkraantjes dicht, element vervangen, kraantjes open. Moet het element eerst gevuld of ontlucht worden? Bij stilstaande of draaiende motor?</li>
       <li><b>Lekbak:</b> de zuigleiding eindigt open in de lekbak, zonder afsluiter. Trekt de pomp lucht als de lekbak leeg is?</li>
     </ul>
   </aside>
@@ -3239,6 +3241,7 @@ function nieuw(k) {
     gas:{ schak:0, f:[{staat:"oud", lucht:0, vulling:1, nat:false, vent:false}, {staat:"schoon", lucht:0, vulling:1, nat:false, vent:false}], uitOntl:false },
     damp:[{naam:"BB-kant klein", groot:false, staat:"oud", top:true}, {naam:"BB-kant groot", groot:true, staat:"oud", top:true},
           {naam:"SB-kant klein", groot:false, staat:"oud", top:true}, {naam:"SB-kant groot", groot:true, staat:"oud", top:true}],
+    racor:[{staat:"oud", voor:true, achter:true}, {staat:"oud", voor:true, achter:true}, {staat:"oud", voor:false, achter:false}],   // 2 in gebruik, 1 standby
     naloop:{gestart:false, rest:0, klaar:false, weg:false}, tekort:0, stil:9999, gepeild15:false, actief:false,
     laatste:(k==="BB"?GEGEVENS.laatste_verversing_bb:GEGEVENS.laatste_verversing_sb) ?? null, geregistreerd:false };
 }
@@ -3289,6 +3292,11 @@ const ACT = {
     f.lucht = Math.max(0, f.lucht - 0.15);
     meld(O, f.lucht <= 0 ? "Gasolie komt uit de ontluchting: opvangen en schoonmaken. Sluit nu het kraantje." : "5 slagen met het opvulpompje… er komt nog lucht uit.");
   },
+  racorKraan(k, i, kant) { const O=ONDH[k], r=O.racor[i]; r[kant] = !r[kant];
+    meld(O, `Racor-filter ${i+1}: kogelkraantje ${kant} ${r[kant]?"open":"dicht"}.`); },
+  racorVervang(k, i) { const O=ONDH[k], r=O.racor[i];
+    if (r.voor || r.achter) return meld(O, `Eerst beide kogelkraantjes (voor én achter) van Racor-filter ${i+1} dicht!`);
+    r.staat = "nieuw"; meld(O, `Racor-filter ${i+1}: element vervangen.`); },
   dampLos(k, i) { const d=ONDH[k].damp[i]; d.staat = "weg"; meld(ONDH[k], `Carterdampfilter ${d.naam} verwijderd.`); },
   dampPlaats(k, i, top) { const O=ONDH[k], d=O.damp[i]; d.staat = "nieuw"; d.top = top;
     meld(O, d.groot && !top ? `Fout: bij het grote filter moet "TOP" aan de bovenkant staan. Verwijderen en opnieuw plaatsen.` : `Carterdampfilter ${d.naam} geplaatst.`); },
@@ -3316,12 +3324,14 @@ EXTRA.tick.push((dt, dtReal) => {
     O.gas.f.forEach((f,i) => { const l = f.staat==="weg" ? 1 : (f.vent ? Math.max(f.lucht, 0.5) : f.lucht); lucht += deel[i]*l;
       if (m.toestand==="loopt" && f.staat!=="weg" && !f.vent) f.lucht = Math.max(0, f.lucht - deel[i]*dt/60); });
     O.luchtIn = lucht;
+    if (m.toestand==="loopt" && racorInGebruik(O) === 0) { HM.api.stop(m, "Motor afgeslagen: geen gasolietoevoer, alle Racor-voorfilters dicht!"); continue; }
     if (m.toestand==="loopt") {
       if (lucht > 0.65) HM.api.stop(m, "Motor afgeslagen: lucht in de brandstof. Direct terug naar het schone filter!");
       else if (lucht > 0.35) { m.rpm = Math.max(0, m.rpm - Math.random()*120); m.sputter = true; } else m.sputter = false;
     }
   }
 });
+const racorInGebruik = O => O.racor.filter(r => r.voor && r.achter).length;
 // verversinterval bijhouden
 function urenSinds(k) { const O = ONDH[k]; return O.laatste==null ? null : HM[k].uren - O.laatste; }
 
@@ -3337,6 +3347,10 @@ EXTRA.msgs.push(() => {
     if (O.olie.some(f=>f.nat) || O.gas.f.some(f=>f.nat)) r.push(["warn", `HM ${k}: een filter is met een sleutel nagetrokken. Alleen handvast!`]);
     if (O.damp.some(d=>d.groot && d.staat==="nieuw" && !d.top)) r.push(["warn", `HM ${k}: groot carterdampfilter verkeerd om ("TOP" moet boven).`]);
     if (O.gas.f.some(f=>f.vent) && m.toestand!=="stop") r.push(["warn", `HM ${k}: ontluchtingskraantje van het gasoliefilter staat open bij draaiende motor.`]);
+    const ru = racorInGebruik(O), half = O.racor.filter(r => r.voor !== r.achter).length;
+    if (ru === 0) r.push(["alarm", `HM ${k}: geen enkel Racor-voorfilter in gebruik. De motor krijgt geen gasolie!`]);
+    else if (ru !== 2 && !(TAKEN[scn] && TAKEN[scn].motor===k && !done.every(Boolean))) r.push(["warn", `HM ${k}: ${ru} Racor-voorfilter${ru>1?"s":""} in gebruik (standaard 2 in gebruik en 1 standby).`]);
+    if (half) r.push(["warn", `HM ${k}: bij ${half} Racor-filter${half>1?"s":""} staat maar één kogelkraantje open.`]);
     if (peilPct(k) > 1.02) r.push(["warn", `Carter HM ${k} te vol (boven MAX op de peilstok).`]);
     const us = urenSinds(k); if (us != null && us >= GEGEVENS.verversinterval_uren) r.push(["warn", `HM ${k}: verversen nodig (${Math.floor(us)} uur sinds de laatste verversing, interval ${GEGEVENS.verversinterval_uren} uur).`]);
   }
@@ -3385,6 +3399,8 @@ for (const k of ["BB","SB"]) {
                : [{txt:"Methode 2: vul het nieuwe gasoliefilter voor de helft en plaats het handvast (niet natrekken).", ok:()=>f0().staat==="nieuw" && f0().vulling===0.5 && !f0().nat},
                   {txt:"Zet het ontluchtingskraantje open.", ok:()=>f0().vent},
                   {txt:"Geef slagen met het handmatige opvulpompje tot er gasolie uit de ontluchting komt (opvangen en schoonmaken). Sluit daarna het kraantje.", ok:()=>f0().lucht<=0 && !f0().vent}]),
+        {kop:"Racor-voorfilters gasolie", txt:"Vervang de 3 Racor-elementen. Per element: kogelkraantje voor én achter dicht, element vervangen, daarna beide kraantjes weer open.", ok:()=>O().racor.every(r=>r.staat==="nieuw")},
+        {txt:"Zet de Racor-filters in de bedrijfsstand: 2 elementen in gebruik (beide kraantjes open), 1 standby (beide kraantjes dicht).", ok:()=>racorInGebruik(O())===2 && O().racor.every(r=>r.voor===r.achter)},
         {kop:"Carterdampfilters", txt:'Vervang de carterdampfilters: 2 per kant van de motor, 1 klein en 1 groot. Bij het grote filter moet "TOP" aan de bovenkant staan.', ok:()=>O().damp.every(d=>d.staat==="nieuw" && d.top)},
         {kop:"Proefdraaien", txt:"Controleer of alle afsluiters weer in de bedrijfsstand staan en sluit de vuldop.", ok:()=>rustKranen() && O().vuldop && !PUMPS.CP.on, doel:RK},
         {txt:"Hef de lock-out op: ontgrendel de noodstop en reset met de groene knop.", ok:()=>!HM[k].nood && !HM[k].alarm},
@@ -3469,7 +3485,7 @@ function teken(forceer) {
   const deel = [DEEL[O.gas.schak], 1-DEEL[O.gas.schak]];
   const druk = i => { const f = O.gas.f[i]; return m.toestand!=="loopt" || f.staat==="weg" ? 0 : P_GAS*(1 - Math.max(f.lucht, f.vent?0.5:0)) * (O.luchtIn > 0.35 && deel[i] > 0 && f.lucht > 0.2 ? 0.6 : 1); };
   // alleen opnieuw opbouwen als de toestand verandert (anders gaan klikken verloren)
-  const key = JSON.stringify([k, O.vuldop, O.olie, O.gas.schak, O.gas.f.map(f=>[f.staat,f.vent,f.vulling,f.nat,f.lucht<=0]), O.damp, m.toestand, Math.round(peilPct(k)*100), Math.round(druk(0)/10), Math.round(druk(1)/10), O.meldingT>0?O.melding:"", Math.round(urenSinds(k)??-1)]);
+  const key = JSON.stringify([k, O.vuldop, O.olie, O.gas.schak, O.gas.f.map(f=>[f.staat,f.vent,f.vulling,f.nat,f.lucht<=0]), O.damp, O.racor, m.toestand, Math.round(peilPct(k)*100), Math.round(druk(0)/10), Math.round(druk(1)/10), O.meldingT>0?O.melding:"", Math.round(urenSinds(k)??-1)]);
   if (!forceer && key === sleutel) return; sleutel = key;
   const us = urenSinds(k);
   paneel.innerHTML = `<button id="ondSluit" data-a="sluit">✕ Sluiten</button>
@@ -3493,6 +3509,11 @@ function teken(forceer) {
         ${O.gas.f.map((f,i)=>`<div class="ond" style="display:flex;gap:8px;align-items:center"><div>${drukmeter(druk(i), "filter "+(i+1))}</div><div>Filter ${i+1}: ${stGas(f)} · aandeel ${Math.round(deel[i]*100)}%<br>${f.staat==="weg"
           ? knop("gasPlaats","Nieuw plaatsen, NIET gevuld (handvast)",[i,0,false]) + knop("gasPlaats","Nieuw plaatsen, half gevuld (handvast)",[i,0.5,false]) + knop("gasPlaats","Plaatsen + natrekken",[i,0,true])
           : knop("gasLos","Losdraaien",[i]) + knop("vent",f.vent?"Ontluchting dicht":"Ontluchting open",[i]) + knop("primer","Opvulpompje (5 slagen)",[i])}</div></div>`).join("")}
+      </div>
+      <div class="kaart"><h4>Racor-voorfilters gasolie (tussen de motoren)</h4>
+        ${O.racor.map((r,i)=>`<div class="ond">Element ${i+1}: <span class="st ${r.voor&&r.achter?"goed":r.voor||r.achter?"fout":"let"}">${r.voor&&r.achter?"in gebruik":r.voor||r.achter?"half open!":"standby (dicht)"}</span> · ${r.staat==="nieuw"?"nieuw element":"oud element"}<br>
+          ${knop("racorKraan",`Kraantje voor: ${r.voor?"open → dicht":"dicht → open"}`,[i,"voor"])}${knop("racorKraan",`Kraantje achter: ${r.achter?"open → dicht":"dicht → open"}`,[i,"achter"])}${knop("racorVervang","Element vervangen",[i])}</div>`).join("")}
+        <div class="noot">Standaard: 2 in gebruik, 1 standby. Vervangen op het interval van ${GEGEVENS.verversinterval_uren} uur.</div>
       </div>
       <div class="kaart"><h4>Carterdampfilters</h4>
         ${O.damp.map((d,i)=>`<div class="ond">${d.naam}: ${d.staat==="oud"?`<span class="st let">oud</span>`:d.staat==="weg"?`<span class="st fout">verwijderd</span>`:`<span class="st ${d.top?"goed":"fout"}">nieuw${d.groot?(d.top?", TOP boven":", TOP ONDER!"):""}</span>`}<br>${d.staat==="weg"
@@ -3730,19 +3751,20 @@ function hoofdmotor(zc, kant) {
   const OD = OND3[kant] = {olie:[], gas:[], damp:[]};
   const ond = (o) => { o.traverse(x => { if (x.isMesh) { x.userData = {ond:kant}; PICK.push(x); } }); return o; };
   const groep = () => { const q = new THREE.Group(); g.add(q); return q; };
-  mesh(box(0.42,0.08,0.13), Y, V3(2.1,0.99,si*0.6), g);                        // filterkop smeerolie
+  const fz = 1;   // smeerolie- en gasoliefilters hangen bij beide motoren aan de SB-kant (SB-motor: buitenkant)
+  mesh(box(0.42,0.08,0.13), Y, V3(2.1,0.99,fz*0.6), g);                        // filterkop smeerolie
   for (const x of [2.0,2.2]) { const q = groep();                               // 2 smeeroliefilters
-    mesh(cylY(0.075,0.3,32), MAT.filterGeel, V3(x,0.8,si*0.645), q); mesh(cylY(0.077,0.035,32), Z, V3(x,0.6,si*0.645), q);
-    mesh(cylY(0.077,0.03,32), D, V3(x,0.95,si*0.645), q); OD.olie.push(ond(q)); }
+    mesh(cylY(0.075,0.3,32), MAT.filterGeel, V3(x,0.8,fz*0.645), q); mesh(cylY(0.077,0.035,32), Z, V3(x,0.6,fz*0.645), q);
+    mesh(cylY(0.077,0.03,32), D, V3(x,0.95,fz*0.645), q); OD.olie.push(ond(q)); }
   // duplex-gasoliefilter (CAT 1R-0755) met omschakelaar, drukmeters, opvulpompje
-  ond(mesh(box(0.4,0.1,0.14), Y, V3(1.3,1.07,si*0.76), g));
-  ond(mesh(cylZ(0.075,0.02,32), MAT.staal, V3(1.3,1.07,si*0.84), g));          // draaiplaat met standen
-  { const h = new THREE.Group(); h.position.set(1.3,1.07,si*0.855); g.add(h); mesh(box(0.016,0.1,0.016), MAT.zwart, V3(0,0.04,0), h); ond(h); OD.schak = h; }
-  for (const x of [1.18,1.42]) ond(mesh(cylZ(0.025,0.015,20), MAT.staal, V3(x,1.12,si*0.84), g));   // drukmeters
-  ond(mesh(cylY(0.022,0.07,16), D, V3(1.3,1.15,si*0.74), g));                  // opvulpompje
+  ond(mesh(box(0.4,0.1,0.14), Y, V3(1.3,1.07,fz*0.76), g));
+  ond(mesh(cylZ(0.075,0.02,32), MAT.staal, V3(1.3,1.07,fz*0.84), g));          // draaiplaat met standen
+  { const h = new THREE.Group(); h.position.set(1.3,1.07,fz*0.855); g.add(h); mesh(box(0.016,0.1,0.016), MAT.zwart, V3(0,0.04,0), h); ond(h); OD.schak = h; }
+  for (const x of [1.18,1.42]) ond(mesh(cylZ(0.025,0.015,20), MAT.staal, V3(x,1.12,fz*0.84), g));   // drukmeters
+  ond(mesh(cylY(0.022,0.07,16), D, V3(1.3,1.15,fz*0.74), g));                  // opvulpompje
   for (const x of [1.18,1.42]) { const q = groep();
-    mesh(cylY(0.072,0.32,32), MAT.filterGeel, V3(x,0.86,si*0.76), q); mesh(cylY(0.074,0.035,32), Z, V3(x,0.75,si*0.76), q);
-    mesh(cylY(0.074,0.03,32), D, V3(x,1.01,si*0.76), q); OD.gas.push(ond(q)); }
+    mesh(cylY(0.072,0.32,32), MAT.filterGeel, V3(x,0.86,fz*0.76), q); mesh(cylY(0.074,0.035,32), Z, V3(x,0.75,fz*0.76), q);
+    mesh(cylY(0.074,0.03,32), D, V3(x,1.01,fz*0.76), q); OD.gas.push(ond(q)); }
   // carterdampfilters: 2 per kant (groot met "TOP", klein)
   for (const [idx, s2, groot] of [[0,-1,false],[1,-1,true],[2,1,false],[3,1,true]]) { const q = groep();
     if (groot) { mesh(cylZ(0.11,0.12,32), MAT.zwart, V3(0.62,1.42,s2*0.7), q); mesh(new THREE.TorusGeometry(0.11,0.01,8,32), MAT.staal, V3(0.62,1.42,s2*0.76), q); }
@@ -3765,17 +3787,31 @@ function hoofdmotor(zc, kant) {
   const plate = mesh(new THREE.PlaneGeometry(0.3,0.11), new THREE.MeshStandardMaterial({map:tex, roughness:0.6}), V3(2.752,1.9,0), g);
   plate.rotation.y = Math.PI/2;
   OCCL.push(new THREE.Box3(V3(0,0.3,zc-0.55), V3(2.5,1.7,zc+0.55)));
-  // brandstof-/waterafscheiders (3 witte bekers) op een frame aan de binnenboordzijde
+  // Racor-voorfilters gasolie (3 elementen, tussen de motoren): kogelkraantje voor (gangpad) en achter (motor)
   mesh(box(0.62,0.04,0.2), MAT.zink, V3(1.95,0.05,si*1.0), g);
-  for (const x of [1.75,1.95,2.15]) {
-    mesh(cylY(0.065,0.4,32), MAT.filter2, V3(x,0.33,si*1.0), g);
-    for (const y of [0.2,0.3,0.4]) mesh(new THREE.TorusGeometry(0.066,0.005,6,28).rotateX(Math.PI/2), MAT.filter2, V3(x,y,si*1.0), g);
-    mesh(cylY(0.07,0.05,32), Z, V3(x,0.555,si*1.0), g);
-    mesh(box(0.08,0.012,0.012), S, V3(x,0.6,si*1.0), g);
-    mesh(cylY(0.018,0.1,12), S, V3(x,0.1,si*1.0), g);
-  }
-  staaf(V3(1.6,0.1,si*1.08), V3(2.3,0.1,si*1.08), 0.015, S, g, 8);
-  mesh(cylZ(0.04,0.02,24), MAT.staal, V3(2.33,0.16,si*1.08), g);              // manometer
+  OD.racor = [];
+  [1.75,1.95,2.15].forEach((x, i) => { const q = groep();
+    mesh(cylY(0.065,0.4,32), MAT.filter2, V3(x,0.33,si*1.0), q);
+    for (const y of [0.2,0.3,0.4]) mesh(new THREE.TorusGeometry(0.066,0.005,6,28).rotateX(Math.PI/2), MAT.filter2, V3(x,y,si*1.0), q);
+    mesh(cylY(0.07,0.05,32), Z, V3(x,0.555,si*1.0), q);
+    mesh(box(0.08,0.012,0.012), S, V3(x,0.6,si*1.0), q);
+    mesh(cylY(0.018,0.1,12), S, V3(x,0.1,si*1.0), q);
+    ond(q);
+    const kr = {};
+    for (const [kant2, zz] of [["voor", si*1.17], ["achter", si*0.83]]) {
+      staaf(V3(x,0.1,si*1.0), V3(x,0.1,zz), 0.014, S, g, 8);
+      const kg = new THREE.Group(); kg.position.set(x,0.1,zz); g.add(kg);
+      mesh(new THREE.SphereGeometry(0.024,16,12), MAT.staal, V3(0,0,0), kg);
+      const hm = verf(0xb3151b, {r:0.4}); const hd = new THREE.Group(); hd.position.y = 0.03; kg.add(hd);
+      mesh(box(0.012,0.012,0.08), hm, V3(0,0,0.03), hd);
+      kg.traverse(o => { if (o.isMesh) { o.userData = {racor:[kant, i, kant2]}; PICK.push(o); } });
+      kr[kant2] = {hd, hm};
+    }
+    OD.racor.push(kr);
+  });
+  staaf(V3(1.6,0.1,si*1.17), V3(2.3,0.1,si*1.17), 0.015, S, g, 8);
+  staaf(V3(1.6,0.1,si*0.83), V3(2.3,0.1,si*0.83), 0.015, S, g, 8);
+  mesh(cylZ(0.04,0.02,24), MAT.staal, V3(2.33,0.16,si*1.17), g);              // manometer
   // koelwaterleidingen voor: zwart met gele flenzen en rubberen compensatoren
   for (const zz of [-0.22,0.22]) {
     staaf(V3(2.95,0.15,zz), V3(2.95,1.25,zz), 0.055, MAT.zwart, g);
@@ -3907,7 +3943,7 @@ const P3 = {
   k2:[[-0.45,0.3,1.6],[-0.45,0.18,1.6],[-0.45,0.18,2.6],[-0.45,0.3,2.6]],
   b5:[[-0.45,0.3,2.6],[-1.4,0.3,2.6],[-1.4,0.12,2.6],[-1.4,0.12,-0.3]],
   b3:[[0.4,0.3,2.6],[0.84,0.3,2.6]],
-  b4:[[0.95,0.41,2.6],[0.95,1.05,2.6],[0.95,1.05,2.4],[1.6,1.05,2.4],[1.6,1.05,2.15]],
+  b4:[[0.95,0.41,2.6],[0.95,1.3,2.6],[1.6,1.3,2.6],[1.6,1.3,2.25],[1.6,1.05,2.25],[1.6,1.05,2.15]],
 };
 const LUBE = new Set(["a2","a3","b3","b4"]);
 function bochtPad(pts, r=0.07) {   // rechte stukken met afgeronde bochten
@@ -4088,6 +4124,8 @@ VIEW.render = function(hints, dt) {
     D3.gas.forEach((q,i) => q.visible = O.gas.f[i].staat !== "weg");
     D3.damp.forEach((q,i) => { q.visible = O.damp[i].staat !== "weg"; q.rotation.x = 0; });
     D3.vuldop.visible = O.vuldop;
+    D3.racor.forEach((kr,i) => { for (const kk of ["voor","achter"]) { const open = O.racor[i][kk];
+      kr[kk].hd.rotation.y = open ? 0 : Math.PI/2; kr[kk].hm.color.set(open ? 0x2f9e44 : 0xb3151b); } });   // open = hendel in lijn met de leiding
     D3.schak.rotation.z = (O.gas.schak - 2) * -0.6; }
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];
@@ -4170,12 +4208,13 @@ canvas.addEventListener("pointerup", e => {
   if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
   const d = raak(e); if (!d) return;
   if (d.valve) bedienAfsluiter(d.valve); else if (d.pump) bedienPomp(d.pump);
+  else if (d.racor) ONDERHOUD_ACT.racorKraan(...d.racor);
   else if (d.ond) openOnderhoud(d.ond); else if (d.kast) openKast(d.kast); else if (d.noodstop) { HM.api.noodstop(HM[d.noodstop]); openKast(d.noodstop); }
 });
 canvas.addEventListener("pointermove", e => {
   const d = raak(e);
   canvas.style.cursor = d ? "pointer" : "";
-  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
+  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
     tip.style.left = (e.clientX-r.left+14)+"px"; tip.style.top = (e.clientY-r.top+14)+"px"; tip.style.opacity = 1; }
   else tip.style.opacity = 0;
 });
@@ -4188,7 +4227,7 @@ labelsEl.addEventListener("click", e => {
   const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
-    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
     for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;
