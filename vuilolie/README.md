@@ -13,6 +13,9 @@ Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 
 **Meldingen:** pomp gestart voordat alles klaarstaat, carterpomp droog, voorsmeerpomp droog of tegen dichte afsluiter, vuile-olietank (bijna) vol, lekbak leeg (open zuigeind).
 
+## Hoofdschakelbord (3D)
+Tussen de motoren staat het hoofdschakelbord (grijs, 4 deuren) met het EMS-paneel; klik op het scherm om het EMS te openen. Schakelaar "Hoofdschakelbord" om het te verbergen. De motoren staan 0,5 m verder uit elkaar (hart op ±2,1 m). Front naar SB is een aanname. Het generatorpaneel uit een eerdere sessie is nog niet gevonden.
+
 ## Bedieningskast hoofdmotoren
 In 2D en 3D (knoppen "Bedieningskast BB/SB" in het zijpaneel, of klik op de kast). Het scherm volgt de foto's van de echte kast:
 - **Home** (meters: uitlaat, olie­druk, toerental, olietemp, koelwater HT, schroef-RPM en de vakjes eronder), **Hendel** (hendel, PWM %, KK druk/temp), **Motordata 1 en 2**, **Draaiuren**. Bladeren met << / >> / Home.
