@@ -9,6 +9,7 @@ rd = lambda f: (here / f).read_text(encoding="utf-8")
 gedeeld = {
     "__GEGEVENS__": rd("gegevens.js").strip(),
     "__LOGICA__": rd("logica.js").strip(),
+    "__MOTOR__": rd("motor.js").strip(),
     "__ZIJPANEEL__": rd("zijpaneel.html").rstrip(),
     "__IMG_CARTER__": rd("carter.b64").strip(),
     "__IMG_VSMBB__": rd("vsmBB.b64").strip(),

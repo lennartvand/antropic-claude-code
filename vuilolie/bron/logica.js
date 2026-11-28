@@ -8,6 +8,9 @@
 const VALVES = {};   // id → {naam, type:2|3, open | pos:"vsm"|"afv"}   (gevuld door de weergave)
 const PUMPS = {};    // id → {naam, on}
 const VIEW = { render(){} };
+const EXTRA = { tick:[], msgs:[] };   // uitbreidingen (bedieningskast hoofdmotoren) haken hier in
+const MOTOR_VAN = {cbb:"BB", kbb:"BB", csb:"SB", ksb:"SB"};   // welke hoofdmotor hoort bij de taak
+const motorDraait = k => !!(window.HM && HM[k] && HM[k].rpm > 0);
 
 // inhoud in liter: bekend uit GEGEVENS, anders een indicatieve waarde (alleen voor de verhoudingen)
 function inh(v, indicatief) { return v>0 ? {vol:v, bekend:true} : {vol:indicatief, bekend:false}; }
@@ -97,7 +100,9 @@ function buildSteps() {
   const t = TAKEN[scn];
   if (!t) { renderSteps(); return; }
   const doel = doelStand();
-  STEPS.push({txt:"Ruststand controleren. Voorsmeerpompen uit.", ok:()=>!PUMPS.VB.on&&!PUMPS.VS.on, prep:1});
+  const mk = MOTOR_VAN[scn];
+  STEPS.push({txt:mk ? `Ruststand controleren. Hoofdmotor ${mk} gestopt, voorsmeerpompen uit.` : "Ruststand controleren. Voorsmeerpompen uit.",
+              ok:()=>!PUMPS.VB.on&&!PUMPS.VS.on&&!(mk&&motorDraait(mk)), prep:1});
   const order = ["v1B","v2B","v3B","v1S","v4B","v4S"].filter(k=>doel[k]!==RUST[k]);
   for (const k of order) STEPS.push({txt:`${vNaam(k)} ${standTxt(k,doel[k])}.`, ok:()=>getState(k)===doel[k], prep:1});
   const rest = Object.keys(RUST).filter(k=>!PUMPS[k] && doel[k]===RUST[k]);
@@ -145,6 +150,7 @@ function hints() {   // id → true als dit onderdeel nog anders moet
 /* ---------------- zijpaneel: meldingen en peilen ---------------- */
 function renderPaneel() {
   const msgs = [...FLOW.msgs];
+  for (const f of EXTRA.msgs) msgs.push(...f());
   const t = TAKEN[scn];
   if (PUMPS.CP.on && t && done[STEPS.findIndex(s=>s.start)]===false) msgs.unshift(["warn","Pomp gestart terwijl nog niet alles klaarstaat. Eerst alles klaarzetten, dan pas de pomp starten."]);
   if (TANK.VOT.lvl>=0.9 && TANK.VOT.lvl<0.999) msgs.push(["warn","Vuile-olietank bijna vol ("+Math.round(TANK.VOT.lvl*100)+" %)."]);
@@ -171,6 +177,7 @@ function tick(now) {
     for (const s of FLOW.src) { const T=TANK[s], dv=Math.min(per, T.lvl*T.vol); T.lvl=Math.max(0,T.lvl-dv/T.vol); moved+=dv; }
     TANK.VOT.lvl = Math.min(1, TANK.VOT.lvl + moved/TANK.VOT.vol); ONTVANGEN += moved;
   }
+  for (const f of EXTRA.tick) f(paused?0:dt, dtReal);
   updateSteps();
   VIEW.render(hints(), dtReal);
   renderPaneel();

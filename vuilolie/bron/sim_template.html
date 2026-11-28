@@ -78,6 +78,9 @@ __GEGEVENS__
 __LOGICA__
 </script>
 <script>
+__MOTOR__
+</script>
+<script>
 const IMG_CARTER = "__IMG_CARTER__";
 const IMG_VSMBB = "__IMG_VSMBB__";
 const IMG_VSMSB = "__IMG_VSMSB__";
@@ -129,7 +132,15 @@ const MOT = {
 for (const k in MOT) { const m=MOT[k];
   el("back","rect",{x:m.x,y:m.y,width:m.w,height:m.h,rx:42,fill:"#fff",stroke:BLK,"stroke-width":4});
   text("back",m.x+m.w/2,m.y+56,m.naam,34,"middle",{weight:"bold"});
-  text("back",m.x+m.w/2,m.y+82,"Caterpillar",17,"middle",{fill:"#555"});
+  text("back",m.x+m.w/2,m.y+82,"Caterpillar C32",17,"middle",{fill:"#555"});
+  // bedieningskast (klikbaar)
+  const kg = el("ui","g",{class:"kast", style:"cursor:pointer"}); kg.dataset.kast = k==="B"?"BB":"SB";
+  el(kg,"title",{},"Bedieningskast "+kg.dataset.kast+" hoofdmotor – klik om te openen");
+  el(kg,"rect",{x:m.x+m.w-86,y:m.y+16,width:56,height:66,rx:4,fill:"#1d1e22"});
+  el(kg,"rect",{x:m.x+m.w-78,y:m.y+24,width:40,height:26,fill:"#5b6578"});
+  m.lamp = el(kg,"circle",{cx:m.x+m.w-70,cy:m.y+64,r:5,fill:"#2a4"});
+  el(kg,"circle",{cx:m.x+m.w-46,cy:m.y+64,r:8,fill:"#f2c200"}); el(kg,"circle",{cx:m.x+m.w-46,cy:m.y+64,r:5,fill:"#d41414"});
+  m.st = text("back",m.x+28,m.y+82,"",15,"start",{weight:"bold",fill:"#888"});
 }
 // tanks (vulling wordt in render() getekend)
 function boxTank(id, x, y, w, h, title) {
@@ -274,11 +285,16 @@ VIEW.render = function(hints) {
   for (const id in PUMPS) { const p=PUMPS[id]; p.g.classList.toggle("run",p.on); p.st.textContent=p.on?"AAN":"UIT"; p.st.setAttribute("fill",p.on?"#1d7a2c":"#888"); }
   for (const id in TANK) TANK[id].draw(TANK[id].lvl);
   for (const id in hints) (VALVES[id]||PUMPS[id]).hint.classList.toggle("show", hints[id]);
+  for (const [k,mk] of [["B","BB"],["S","SB"]]) { const h = HM[mk], m = MOT[k];
+    m.st.textContent = h.nood ? "NOODSTOP" : h.toestand==="loopt" ? Math.round(h.rpm)+" rpm · "+HM.api.stand(h) : h.toestand==="start" ? "start…" : "stop";
+    m.st.setAttribute("fill", h.nood ? "#c4161c" : h.toestand==="loopt" ? "#1d7a2c" : "#888");
+    m.lamp.setAttribute("fill", h.alarm||h.nood ? (Math.floor(performance.now()/350)%2?"#2a4":"#173") : "#3d5"); }
 };
 /* ---------------- interactie (2D) ---------------- */
 svg.addEventListener("click", e=>{
   const v = e.target.closest(".valve, .vnum"), p = e.target.closest(".pump");
-  if (v) bedienAfsluiter(v.dataset.id); else if (p) bedienPomp(p.dataset.id);
+  const kast = e.target.closest(".kast");
+  if (kast) openKast(kast.dataset.kast); else if (v) bedienAfsluiter(v.dataset.id); else if (p) bedienPomp(p.dataset.id);
 });
 start();
 </script>

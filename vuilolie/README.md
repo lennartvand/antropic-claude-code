@@ -5,7 +5,7 @@ Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 | Bestand | Wat |
 |---|---|
 | `vuilolie_simulator.html` | 2D-schema, naar Illustrator-tekening `vuil olie mk achter 0.2` (22-03-2026). |
-| `vuilolie_3d.html` | 3D-machinekamer met dezelfde bediening: 2× Caterpillar C32 (geel, zonder uitlaatsysteem), 2× keerkoppeling Masson MMW 4250, carterpomp, lekbak, vuile-olietank, voorsmeerpompen en leidingen. Three.js zit in het bestand (geen internet nodig). |
+| `vuilolie_3d.html` | 3D-machinekamer met dezelfde bediening: 2× Caterpillar C32 (oker-geel zoals op de foto's, met luchtfilter, waterafscheiders, koelwaterleidingen en bedieningskast; zonder uitlaatsysteem), 2× keerkoppeling Masson MMW 4250, carterpomp, lekbak, vuile-olietank, voorsmeerpompen en leidingen. Three.js zit in het bestand (geen internet nodig). |
 
 **Bediening (beide):** klik op een afsluiter om hem open/dicht te zetten. Afsluiter **1** (BB en SB) is een driewegkraan: *voorsmeren* (carter → voorsmeerpomp) of *vuile olie* (carter → carterpomp). Klik op een pomp om hem aan/uit te zetten. In 3D kan ook op de labels geklikt worden; slepen = draaien, rechts slepen = schuiven, scrollen = zoomen. Knoppen voor standaardaanzichten, vloerplaten en doorzichtige motoren.
 
@@ -13,10 +13,19 @@ Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 
 **Meldingen:** pomp gestart voordat alles klaarstaat, carterpomp droog, voorsmeerpomp droog of tegen dichte afsluiter, vuile-olietank (bijna) vol, lekbak leeg (open zuigeind).
 
+## Bedieningskast hoofdmotoren
+In 2D en 3D (knoppen "Bedieningskast BB/SB" in het zijpaneel, of klik op de kast). Het scherm volgt de foto's van de echte kast:
+- **Home** (meters: uitlaat, olie­druk, toerental, olietemp, koelwater HT, schroef-RPM en de vakjes eronder), **Hendel** (hendel, PWM %, KK druk/temp), **Motordata 1 en 2**, **Draaiuren**. Bladeren met << / >> / Home.
+- Knoppen **Start**, **Stop**, **EM-STOP**, **NOOD CONTROL**; fysieke **noodstop** (rood, gele kraag) en groene **gereed/reset**-knop; een hendel (brug) om vooruit/neutraal/achteruit en gas te geven.
+- Stilstaande motor: het scherm toont wat de echte kast dan toont (J1939 "niet beschikbaar": -273 / -40 / 0).
+- Koppeling met de vuile olie: melding als het carter of de keerkoppeling wordt leeggepompt terwijl de motor draait, lage oliedruk bij een (bijna) leeg carter (de motor valt dan uit in de simulatie), het stappenplan controleert eerst dat de motor stilstaat.
+- **Alle waarden zijn een simulatie (indicatief)**, geen gegevens van de motor. Aangenomen: starten alleen in neutraal; groene knop = gereed/reset.
+
 ## Gegevens
 In `bron/gegevens.js` (één plek voor 2D en 3D):
 - `carter_hm_l: 138`: carter per hoofdmotor (Caterpillar C32), 138 L smeerolie (opgegeven door Lennart).
 - `keerkoppeling_l`, `lekbak_l`, `vuilolietank_l`, `carterpomp_l_min`: nog `null` (wordt opgezocht).
+- `hm_stationair_rpm`, `hm_max_rpm`, `kk_reductie`, `draaiuren_bb`, `draaiuren_sb` (1975, van de foto): voor de bedieningskast.
 - Bij `null` rekent de simulator met een indicatieve waarde (keerkoppeling 40 L, lekbak 30 L, vuile-olietank 1000 L, pomp 20 L/min) en toont hij alleen %.
 
 **3D:** realistische weergave (omgevingslicht met reflecties, filmische belichting, afgeronde randen, verf- en traanplaattexturen, op een rustige lichte ondergrond zonder wanden). Afsluiters zijn echte kleppen met handwiel: groen = open, rood = dicht; bij de driewegkraan wijst de hendel naar de open uitgang. Vaste onderdelen worden bij het laden samengevoegd, zodat het ook op een eenvoudige pc vlot draait. Maten en plaatsing zijn **schematisch**, afgeleid van de 2D-tekening, niet opgemeten. De kleur van de keerkoppelingen (grijsblauw) is een aanname.
@@ -32,6 +41,7 @@ python3 vuilolie/bron/build.py
 |---|---|
 | `gegevens.js` | Inhouden en pompcapaciteit. |
 | `logica.js` | Gedeeld: routes, stroming, stappenplan, meldingen, simulatielus. |
+| `motor.js` | Gedeeld: motorsimulatie en scherm van de bedieningskast. |
 | `zijpaneel.html` | Gedeeld zijpaneel. |
 | `sim_template.html` | 2D-weergave (SVG). |
 | `sim3d_template.html` | 3D-weergave (three.js r147). |

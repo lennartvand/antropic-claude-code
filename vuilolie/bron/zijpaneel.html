@@ -16,6 +16,13 @@
       <button id="btnRust">Ruststand</button>
     </div>
 
+    <h2>Hoofdmotoren</h2>
+    <div class="btns">
+      <button class="big" data-kast="BB">Bedieningskast BB</button>
+      <button class="big" data-kast="SB">Bedieningskast SB</button>
+    </div>
+    <div id="hmStatus" class="note"></div>
+
     <h2>Stappenplan</h2>
     <ol id="steps"></ol>
     <div class="note">Klik op een afsluiter (of het nummer) om hem te bedienen, op een pomp om hem aan of uit te zetten. Afsluiter 1 is een driewegkraan: klikken wisselt tussen <b>voorsmeren</b> en <b>vuile olie</b>.</div>
@@ -51,6 +58,7 @@
       <li><b>2 en 3 BB</b> zitten in dezelfde leiding, achter elkaar. Waarom twee? Moeten ze allebei open?</li>
       <li><b>Persafsluiter voorsmeerpomp BB</b> (zonder nummer): normaal open? Bij SB is er geen getekend.</li>
       <li><b>Voorsmeerpomp SB:</b> in de tekening naast de vuile-olieleiding. Hier aangenomen dat hij net als BB achter afsluiter 1 zit.</li>
+      <li><b>Bedieningskast:</b> waarden op het scherm zijn een <b>simulatie</b> (indicatief), geen gegevens van de motor. Aangenomen: starten alleen met de hendel in neutraal; de groene knop is "gereed" en reset een alarm; de motor valt in de simulatie uit als er geen oliedruk is.</li>
       <li><b>Lekbak:</b> de zuigleiding eindigt open in de lekbak, zonder afsluiter. Trekt de pomp lucht als de lekbak leeg is?</li>
     </ul>
   </aside>
