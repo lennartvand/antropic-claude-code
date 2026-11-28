@@ -14,7 +14,7 @@ Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 **Meldingen:** pomp gestart voordat alles klaarstaat, carterpomp droog, voorsmeerpomp droog of tegen dichte afsluiter, vuile-olietank (bijna) vol, lekbak leeg (open zuigeind).
 
 ## Hoofdschakelbord (3D)
-Tussen de motoren staat het hoofdschakelbord (grijs, 4 deuren) met het EMS-paneel; klik op het scherm om het EMS te openen. Schakelaar "Hoofdschakelbord" om het te verbergen. De motoren staan 0,9 m verder uit elkaar (hart op ±2,5 m). Front van het bord naar BB. Het generatorpaneel uit een eerdere sessie is nog niet gevonden.
+Tussen de motoren staat het hoofdschakelbord (grijs, 4 deuren) met het EMS-paneel; klik op het scherm om het EMS te openen. Schakelaar "Hoofdschakelbord" om het te verbergen. De motoren staan 0,9 m verder uit elkaar (hart op ±2,5 m). Front van het bord naar BB. 
 
 ## Bedieningskast hoofdmotoren
 In 2D en 3D (knoppen "Bedieningskast BB/SB" in het zijpaneel, of klik op de kast). Het scherm volgt de foto's van de echte kast:
@@ -38,7 +38,8 @@ Taken **Verversen HM BB / SB**, naar de gebruiksaanwijzing "C32 HOMO Verversen" 
 ## EMS-scherm (Weintek)
 Knop "EMS-scherm" in het zijpaneel. Naar de foto's: tabbladen INFO, GENERATOREN, MACHINEKAMER VS 1-2 (nog geen foto), MACHINEKAMER AS 1-5 (opnieuw klikken = volgende pagina), DEKVERLICHTING, ALARM, COMMUNICATIE.
 - Werkend: **carterpomp START/STOP** (MK AS 4-5), **vuiloliepomp** (aanname: pompt de vuile-olietank leeg voor afgifte, indicatief 40 L/min), alarmpagina met de alarmen uit de simulatie (tijd van eerste melding, RESET ALARM wist de opgeloste), dekverlichting aan/uit.
-- Overige waarden (diepgang, tanks, generatoren, ventilatoren) zijn **voorbeeldwaarden van de foto's**, geen simulatie.
+- **GENERATOREN** werkt: het black-outmodel uit `EMS_SCHERP_scenarios_Lennart.html` (Lennart van Dijkum; bron SI Blackout gecorrigeerd v2.pdf, rev. 1) is overgenomen in de opmaak van het EMS-paneel. START/STOP voor GS3, microgrid, asgenerator, GS1, GS2; synchronisatie en generatorovername AAN/UIT; groene/zwarte railen en schakelaars; STORING/COMAP rood. Onder het scherm: 11 scenario's (vaart, laden, lossen), Volgende stap, Herstelchecklist, Storingen, Open punten. Black-out en storingen komen in de alarmlijst. Instructiemodel, geen gevalideerde PLC-logica.
+- Overige waarden (diepgang, tanks, ventilatoren) zijn **voorbeeldwaarden van de foto's**, geen simulatie.
 
 ## Gegevens
 In `bron/gegevens.js` (één plek voor 2D en 3D):
