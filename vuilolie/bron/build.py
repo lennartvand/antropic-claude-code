@@ -12,6 +12,7 @@ gedeeld = {
     "__MOTOR__": rd("motor.js").strip(),
     "__ONDERHOUD__": rd("onderhoud.js").strip(),
     "__EMS__": rd("ems.js").strip(),
+    "__SCHADE__": rd("schade.js").strip(),
     "__ZIJPANEEL__": rd("zijpaneel.html").rstrip(),
     "__IMG_CARTER__": rd("carter.b64").strip(),
     "__IMG_VSMBB__": rd("vsmBB.b64").strip(),

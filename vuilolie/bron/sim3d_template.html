@@ -73,6 +73,9 @@
   .lbl.pomp { pointer-events:auto; cursor:pointer; font-weight:bold; }
   .lbl.pomp.aan { border-color:#39b54a; border-width:2px; }
   .lbl.pomp.hint { box-shadow:0 0 0 3px #ff8c00; }
+  .lbl.schade { background:#d01818; color:#fff; border-color:#7a0000; font-weight:bold; font-size:13px; animation: knip 0.8s steps(2) infinite; }
+  @keyframes knip { 50% { background:#7a0000; } }
+  #labels.uit .lbl.lbl.lbl.schade:not(.num):not(.pomp) { display:block; }
   #labels.uit .lbl:not(.num):not(.pomp) { display:none; }
   #tip { position:absolute; pointer-events:none; background:#222; color:#fff; font-size:13px; padding:5px 8px; border-radius:5px; opacity:0; transition:opacity .15s; white-space:nowrap; }
   #geenWebgl { display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:30px; text-align:center; font-size:16px; }
@@ -120,6 +123,9 @@ __ONDERHOUD__
 </script>
 <script>
 __EMS__
+</script>
+<script>
+__SCHADE__
 </script>
 <script>
 /* =====================================================================
@@ -525,7 +531,7 @@ keerkoppeling(ZM, "SB");
 const GS3 = {};
 { const g = new THREE.Group(); scene.add(g);
   const x0 = -4.5, x1 = -2.3, z0 = -0.35 + 0.9, z1 = z0 + 1.0, h = 1.35, xc = (x0+x1)/2, zc = (z0+z1)/2;
-  const kist = verf(0xd9a514, {r:0.45}), rooster = MAT.donker;
+  const kist = verf(0xf2f3f1, {r:0.4}), rooster = MAT.donker;   // fluisterkist: wit
   mesh(box(x1-x0+0.06, 0.12, z1-z0+0.06), MAT.zwart, V3(xc, 0.06, zc), g);                       // grondraam
   mesh(box(x1-x0, h, z1-z0), kist, V3(xc, 0.12+h/2, zc), g);                                       // fluisterkist
   mesh(box(x1-x0+0.02, 0.04, z1-z0+0.02), MAT.zwart, V3(xc, 0.12+h, zc), g);                        // dakrand
@@ -782,6 +788,61 @@ pomp("CP","Carterpomp",[-3.4,0.3,-0.9],"-x",[-3.6,0.75,-0.9]);
 pomp("VB","Voorsmeerpomp BB",[0.4,0.65,-2.6],"-x",[0.15,0.98,-2.85]);
 pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
 
+/* ---------- gevolgen van fouten: spuitende olie, plassen, rook, schadelabels ---------- */
+const EFFECT = (() => {
+  const zcOf = k => k==="BB" ? -ZM : ZM;
+  // plassen (schijven op de vloer die groeien met de hoeveelheid)
+  const olieMat = new THREE.MeshPhysicalMaterial({color:0x1d1206, roughness:0.05, metalness:0, clearcoat:1, transparent:true, opacity:0.93});
+  const gasMat  = new THREE.MeshPhysicalMaterial({color:0xc9a24a, roughness:0.05, metalness:0, clearcoat:1, transparent:true, opacity:0.55});
+  const PLASPOS = { motBB:[2.1, zcOf("BB")+1.0, olieMat], motSB:[2.1, zcOf("SB")+1.0, olieMat], gasBB:[1.3, zcOf("BB")+1.05, gasMat], gasSB:[1.3, zcOf("SB")+1.05, gasMat], VOT:[-0.6, 0.55, olieMat] };
+  const plassen = {};
+  for (const k in PLASPOS) { const [x,z,m] = PLASPOS[k]; const d = new THREE.Mesh(new THREE.CircleGeometry(1, 48), m);
+    d.rotation.x = -Math.PI/2; d.position.set(x, 0.004 + Object.keys(plassen).length*0.0008, z); d.visible = false; d.receiveShadow = true; scene.add(d); plassen[k] = d; }
+  // spuitbronnen: plek, richting, kleur
+  const BRON = {};
+  for (const k of ["BB","SB"]) { const zc = zcOf(k);
+    BRON["filter"+k] = {p:V3(2.1,0.96,zc+0.72), v:V3(0,1.2,2.6), spreid:1.2, n:6, mat:"olie"};
+    BRON["vuldop"+k] = {p:V3(2.05,1.27,zc+0.53), v:V3(0,1.8,0.3), spreid:0.8, n:2, mat:"olie"};
+    BRON["vent"+k]   = {p:V3(1.18,1.04,zc+0.76), v:V3(0,1.4,0.6), spreid:0.6, n:2, mat:"gas"}; }
+  BRON.VOT = {p:V3(-0.95,1.07,-0.25), v:V3(0.2,0.3,0), spreid:0.2, n:3, mat:"olie"};
+  const N = 700, dummy = new THREE.Object3D();
+  const druppels = {olie:new THREE.InstancedMesh(new THREE.SphereGeometry(0.022,8,6), new THREE.MeshPhysicalMaterial({color:0x3a2208, roughness:0.1, clearcoat:1}), N),
+                    gas:new THREE.InstancedMesh(new THREE.SphereGeometry(0.024,8,6), new THREE.MeshStandardMaterial({color:0xd8b25a, roughness:0.1, transparent:true, opacity:0.7}), N)};
+  const deel = {olie:[], gas:[]};
+  for (const k in druppels) { druppels[k].count = 0; druppels[k].frustumCulled = false; druppels[k].userData.dyn = true; scene.add(druppels[k]); }
+  // rook: sprites met een zachte ronde textuur
+  const rt = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+    const g = x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,"rgba(255,255,255,0.9)"); g.addColorStop(1,"rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0,0,64,64);
+    return new THREE.CanvasTexture(c); })();
+  const ROOKPOS = {motBB:V3(1.2,1.9,-ZM), motSB:V3(1.2,1.9,ZM), kkBB:V3(-0.6,1.5,-ZM), kkSB:V3(-0.6,1.5,ZM), CP:V3(-3.6,0.5,-0.9)};
+  const rookDeel = [], rookAcc = {};
+  // schadelabels
+  const LBL = {};
+  for (const k of ["BB","SB"]) { LBL["mot"+k] = label(V3(1.2,2.55,zcOf(k)), "MOTORSCHADE "+k, "schade"); LBL["kk"+k] = label(V3(-0.6,2.35,zcOf(k)), "KEERKOPPELING "+k+" DEFECT", "schade"); }
+  LBL.CP = label(V3(-3.6,1.15,-0.9), "CARTERPOMP DEFECT", "schade");
+  LBL.VOT = label(V3(-0.6,1.35,0), "TANK LOOPT OVER", "schade");
+  return { update(dt) {
+    dt = Math.min(dt, 0.05);
+    for (const k in plassen) { const l = SCHADE.plas[k] || 0, d = plassen[k]; d.visible = l > 0.05; const r = Math.min(1.6, 0.08 + 0.11*Math.sqrt(l)); d.scale.set(r, r, 1); }
+    for (const k in BRON) if (spuitAan(k)) { const b = BRON[k];
+      for (let i=0;i<b.n;i++) { const arr = deel[b.mat]; if (arr.length >= N) arr.shift();
+        arr.push({p:b.p.clone(), v:b.v.clone().add(V3((Math.random()-0.5)*b.spreid, (Math.random()-0.5)*b.spreid, (Math.random()-0.5)*b.spreid)), t:0}); } }
+    for (const m in deel) { const arr = deel[m];
+      for (let i=arr.length-1;i>=0;i--) { const q = arr[i]; q.t += dt; q.v.y -= 9.81*dt; q.p.addScaledVector(q.v, dt); if (q.p.y < 0.01 || q.t > 2.5) arr.splice(i,1); }
+      arr.forEach((q,i) => { dummy.position.copy(q.p); dummy.scale.set(1, 1 + Math.min(3, q.v.length()*0.4), 1); dummy.lookAt(q.p.clone().add(q.v)); dummy.rotateX(Math.PI/2); dummy.updateMatrix(); druppels[m].setMatrixAt(i, dummy.matrix); });
+      druppels[m].count = arr.length; druppels[m].instanceMatrix.needsUpdate = true; }
+    for (const k in ROOKPOS) { const s = SCHADE.rook[k] || 0; rookAcc[k] = (rookAcc[k]||0) + (s > 0.05 ? Math.min(12, 3 + s*1.5)*dt : 0);
+      while (rookAcc[k] >= 1) { rookAcc[k] -= 1;
+      const mat = new THREE.SpriteMaterial({map:rt, color: s > 3 ? 0x2b2b2b : 0x8a8a8a, transparent:true, opacity:0.55, depthWrite:false});
+      const sp = new THREE.Sprite(mat); sp.position.copy(ROOKPOS[k]).add(V3((Math.random()-0.5)*0.4, 0, (Math.random()-0.5)*0.4)); sp.scale.setScalar(0.25); scene.add(sp);
+      rookDeel.push({sp, t:0, v:V3((Math.random()-0.5)*0.15, 0.5+Math.random()*0.3, (Math.random()-0.5)*0.15)}); } }
+    for (let i=rookDeel.length-1;i>=0;i--) { const r = rookDeel[i]; r.t += dt; r.sp.position.addScaledVector(r.v, dt); r.sp.scale.setScalar(0.25 + r.t*0.6);
+      r.sp.material.opacity = Math.max(0, 0.55*(1 - r.t/3.5)); if (r.t > 3.5) { scene.remove(r.sp); r.sp.material.dispose(); rookDeel.splice(i,1); } }
+    for (const k of ["BB","SB"]) { LBL["mot"+k].el.style.visibility = HM[k].defect ? "" : "hidden"; LBL["kk"+k].el.style.visibility = HM[k].kkDefect ? "" : "hidden"; }
+    LBL.CP.el.style.visibility = PUMPS.CP.defect ? "" : "hidden"; LBL.VOT.el.style.visibility = spuitAan("VOT") ? "" : "hidden";
+  } };
+})();
+
 /* ---------- weergave per frame ---------- */
 const GRN3 = new THREE.Color(0x39b54a), RED3 = new THREE.Color(0xed1c24);
 let t3 = 0, frameNr = 0;
@@ -826,6 +887,7 @@ VIEW.render = function(hints, dt) {
   if (window.GENSTAT && GS3.lamp) { const st = GENSTAT();
     GS3.lamp.material.color.set(st.g3 ? 0x39d36a : 0x555555); GS3.lamp.material.emissive.set(st.g3 ? 0x1fbf4f : 0x000000);
     GS3.storing.material.color.set(st.storing3 ? 0xff3030 : 0x555555); GS3.storing.material.emissive.set(st.storing3 ? 0xcc1010 : 0x000000); }
+  EFFECT.update(dt);
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];
     if (DEMPER[k]) DEMPER[k].rotation.x -= Math.min(h.rpm, 900)/60*2*Math.PI*dt*0.15;
@@ -929,7 +991,7 @@ labelsEl.addEventListener("click", e => {
   const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
-    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
     for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN || p===SCHAKELBORD) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;

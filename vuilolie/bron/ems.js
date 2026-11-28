@@ -314,7 +314,7 @@ bg.querySelector("#emsSluit").onclick = sluit;
 bg.addEventListener("click", e => { if (e.target === bg) return sluit();
   const g = e.target.closest("[data-a]"); if (!g) return; const a = g.dataset.a;
   if (a.startsWith("tab:")) { const p = a.slice(4); if (p==="mkas" && pagina==="mkas") mkas = mkas%5 + 1; pagina = p; }
-  else if (a==="cpStart") PUMPS.CP.on = true; else if (a==="cpStop") PUMPS.CP.on = false;
+  else if (a==="cpStart") { if (!PUMPS.CP.defect) PUMPS.CP.on = true; } else if (a==="cpStop") PUMPS.CP.on = false;
   else if (a==="vpStart") vuilPomp = TANK.VOT.lvl > 0.001; else if (a==="vpStop") vuilPomp = false;
   else if (a==="licht") licht[g.dataset.n] = !licht[g.dataset.n]; else if (a==="licht0") licht["VAAR"] = !licht["VAAR"];
   else if (a.startsWith("gen:")) genKlik(a);

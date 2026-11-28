@@ -97,9 +97,13 @@ EXTRA.tick.push((dt, dtReal) => {
     if (O.naloop.klaar && FLOW.src.includes(cid)) O.naloop.weg = true;
     if (m.toestand === "stop") continue;
     // smeerolie bij draaiende motor
-    if (O.olie.some(f=>f.staat==="weg")) { m.pOlie = 0; HM.api.stop(m, "Motor gestopt: smeeroliefilter ontbreekt, olie spuit uit het filterhuis!"); continue; }
+    if (O.olie.some(f=>f.staat==="weg") && m.rpm > 80) {   // geen smeeroliefilter: olie spuit onder druk uit het filterhuis
+      const l = Math.min(T.lvl*T.vol, 5*dtReal); T.lvl -= l/T.vol; plas("mot"+k, l); spuit("filter"+k); m.pOlie *= 0.15; continue; }
     if (O.tekort > 0 && m.toestand==="loopt") { const d = Math.min(O.tekort, 0.5*dt, T.lvl*T.vol); O.tekort -= d; T.lvl -= d/T.vol;
       if (O.olie.some(f=>!f.gevuld)) m.pOlie *= 0.3; }
+    if (!O.vuldop && m.rpm > 80) { const l = Math.min(T.lvl*T.vol, 0.04*dtReal); T.lvl -= l/T.vol; plas("mot"+k, l); spuit("vuldop"+k); }   // olienevel uit de vulpijp
+    if ((O.olie.some(f=>f.nat) || O.gas.f.some(f=>f.nat)) && m.rpm > 80) plas("mot"+k, 0.01*dtReal);                                        // beschadigde pakking: druppelt
+    if (O.gas.f.some(f=>f.vent) && m.rpm > 80) { plas("gas"+k, 0.06*dtReal); spuit("vent"+k); }                                             // gasolie uit de ontluchting
     // gasolie: aandeel per filter, lucht in het filter
     const deel = [DEEL[O.gas.schak], 1 - DEEL[O.gas.schak]];
     let lucht = 0;

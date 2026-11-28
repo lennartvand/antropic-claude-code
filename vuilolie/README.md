@@ -17,7 +17,17 @@ Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 Tussen de motoren staat het hoofdschakelbord (grijs, 4 deuren) met het EMS-paneel; klik op het scherm om het EMS te openen. Schakelaar "Hoofdschakelbord" om het te verbergen. De motoren staan 0,9 m verder uit elkaar (hart op ±2,5 m). Front van het bord naar BB. 
 
 ## GS3 (3D)
-Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas van HM SB en de trap, met ±90 cm vrije ruimte naar de trap. Statuslampjes volgen het EMS (groen = in bedrijf, rood = storing); klik op GS3 opent het EMS op GENERATOREN. De lekbak staat nu onder de trap. Kleur van de kist (Cat-geel) en maten (2,2 × 1,0 × 1,35 m) zijn aannames.
+Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas van HM SB en de trap, met ±90 cm vrije ruimte naar de trap. Statuslampjes volgen het EMS (groen = in bedrijf, rood = storing); klik op GS3 opent het EMS op GENERATOREN. De lekbak staat nu onder de trap. Kist wit. Maten (2,2 × 1,0 × 1,35 m) zijn aannames.
+
+## Fouten hebben gevolgen (schade.js)
+Wat je ziet als het misgaat (2D en 3D; lesweergave, geen voorspelling van echte schade):
+- **Motor draaien zonder smeeroliefilter**: olie spuit uit het filterhuis (±5 L/s), plas op de vloer groeit, carter loopt leeg, oliedruk zakt.
+- **Motor starten zonder olie**: geen oliedruk, motor loopt onrustig en rookt, na ±3 s **motorschade** (lagers vast); motor start daarna niet meer.
+- **Keerkoppeling inschakelen zonder olie**: slipt, wordt heet en rookt, na ±5 s **keerkoppeling defect** (schakelt niet meer in).
+- **Vuldop eraf bij draaiende motor**: olienevel uit de vulpijp. **Ontluchting gasoliefilter open bij draaiende motor**: gasolie spuit eruit (gasolieplas). **Filter nagetrokken**: lekt.
+- **Carterpomp te lang droog**: na ±20 s warm (rook), na ±60 s **carterpomp defect**.
+- **Vuile-olietank vol en doorpompen**: tank **loopt over**, vuile olie op de vloer.
+- Knop **Schade herstellen + opruimen** (zijpaneel, voor de instructeur) zet alles weer heel en ruimt de plassen op.
 
 ## Bedieningskast hoofdmotoren
 In 2D en 3D (knoppen "Bedieningskast BB/SB" in het zijpaneel, of klik op de kast). Het scherm volgt de foto's van de echte kast:
@@ -68,6 +78,7 @@ python3 vuilolie/bron/build.py
 | `logica.js` | Gedeeld: routes, stroming, stappenplan, meldingen, simulatielus. |
 | `motor.js` | Gedeeld: motorsimulatie en scherm van de bedieningskast. |
 | `ems.js` | Gedeeld: EMS-scherm. |
+| `schade.js` | Gedeeld: gevolgen van fouten (schade, plassen, rook). |
 | `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
 | `zijpaneel.html` | Gedeeld zijpaneel. |
 | `sim_template.html` | 2D-weergave (SVG). |

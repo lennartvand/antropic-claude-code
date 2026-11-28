@@ -16,15 +16,18 @@ const naar = (v, doel, k) => v + (doel - v) * Math.min(1, k);   // eerste-orde b
 function nieuweMotor(k) {
   return { kant:k, toestand:"stop", rpm:0, crank:0, hendel:0, nood:false, noodcontrol:false,
     tOlie:22, tHT:40, tUit:31, tKK:9, pOlie:0, pKK:0, pTurbo:0, pBrandstof:0, last:0, verbruik:0,
-    uren:(k==="BB"?GEGEVENS.draaiuren_bb:GEGEVENS.draaiuren_sb) || 0, m3:0, melding:"", meldingT:0, alarm:"" };
+    uren:(k==="BB"?GEGEVENS.draaiuren_bb:GEGEVENS.draaiuren_sb) || 0, m3:0, melding:"", meldingT:0, alarm:"",
+    defect:false, kkDefect:false, droog:0, kkDroog:0, opgebouwd:false };
 }
 const HM = window.HM = { BB:nieuweMotor("BB"), SB:nieuweMotor("SB") };
 const carter = k => TANK[k==="BB"?"CBB":"CSB"].lvl, kkCarter = k => TANK[k==="BB"?"KBB":"KSB"].lvl;
-const stand = m => Math.abs(m.hendel) < 10 ? "N" : (m.hendel > 0 ? "V" : "A");
+const hendelStand = m => Math.abs(m.hendel) < 10 ? "N" : (m.hendel > 0 ? "V" : "A");
+const stand = m => m.kkDefect ? "N" : hendelStand(m);   // kapotte keerkoppeling: schakelt niet meer in
 const gas = m => stand(m)==="N" ? 0 : Math.max(0, (Math.abs(m.hendel)-30)/70);
 const meld = (m, t) => { m.melding = t; m.meldingT = 4; };
 
 function start(m) {
+  if (m.defect) return meld(m, "Motor DEFECT (motorschade): start niet mogelijk. Eerst schade herstellen.");
   if (m.nood) return meld(m, "Start geblokkeerd: noodstop ingedrukt.");
   if (m.toestand !== "stop") return;
   if (stand(m) !== "N") return meld(m, "Start geblokkeerd: hendel niet in neutraal.");
@@ -41,7 +44,7 @@ EXTRA.tick.push((dt, dtReal) => {
     const loopt = m.toestand === "loopt", cr = carter(k);
     // toerental (echte tijd, zodat het natuurlijk aanvoelt)
     if (m.toestand === "start") { m.crank += dtReal; m.rpm = Math.min(180, m.rpm + 400*dtReal);
-      if (m.crank > 1.8) { if (cr < 0.1) stop(m, "Start mislukt: geen olie in het carter (simulatie)."); else { m.toestand = "loopt"; meld(m, "Motor loopt."); } } }
+      if (m.crank > 1.8) { m.toestand = "loopt"; m.opgebouwd = false; m.droog = 0; meld(m, "Motor loopt."); } }
     else if (loopt) { const doel = IDLE + gas(m)*(MAXR-IDLE); m.rpm += Math.sign(doel-m.rpm)*Math.min(Math.abs(doel-m.rpm), 350*dtReal); }
     else m.rpm = Math.max(0, m.rpm - 500*dtReal);
     const f = loopt ? (m.rpm-IDLE)/(MAXR-IDLE) : 0;           // 0 = stationair, 1 = vol
@@ -61,8 +64,16 @@ EXTRA.tick.push((dt, dtReal) => {
     m.tUit = naar(m.tUit, loopt ? 140 + 330*f : 31, dt/40);
     m.tKK  = naar(m.tKK,  loopt && stand(m)!=="N" ? 50 + 15*f : (loopt ? 35 : 9), dt/300);
     if (m.rpm > 100) { m.uren += dt/3600; m.m3 += m.verbruik*dt/3600/1000; }
-    // beveiliging (simulatie): geen oliedruk → motor valt uit
-    if (loopt && cr < 0.15) stop(m, `Motor ${k} gestopt: lage oliedruk (carter bijna leeg).`);
+    if (m.pOlie > 150) m.opgebouwd = true;
+    // gestart zonder olie: geen oliedruk, lagers lopen binnen enkele seconden vast → motorschade
+    if (loopt && cr < 0.15 && !m.opgebouwd) { m.droog += dtReal; m.rpm += (Math.random()-0.5)*260; rook("mot"+k, 0.6 + m.droog/3);
+      if (m.droog > 3) { m.defect = true; stop(m, `MOTORSCHADE HM ${k}: gestart zonder olie, lagers vastgelopen. Motor geblokkeerd.`); rook("mot"+k, 10); } }
+    // beveiliging (simulatie): oliedruk was er, valt weg → motor valt uit (geen schade)
+    else if (loopt && cr < 0.15) stop(m, `Motor ${k} gestopt: lage oliedruk (carter bijna leeg).`);
+    // keerkoppeling ingeschakeld zonder olie → slipt, wordt heet, gaat kapot
+    if (m.toestand==="loopt" && hendelStand(m)!=="N" && kkCarter(k) < 0.15 && !m.kkDefect) { m.kkDroog += dtReal; rook("kk"+k, 0.5 + m.kkDroog/4);
+      if (m.kkDroog > 5) { m.kkDefect = true; m.alarm = `KEERKOPPELING ${k} DEFECT: ingeschakeld zonder olie, platen verbrand.`; meld(m, m.alarm); rook("kk"+k, 8); } }
+    else if (!m.kkDefect) m.kkDroog = Math.max(0, m.kkDroog - dtReal);
   }
 });
 
@@ -249,4 +260,5 @@ EXTRA.tick.push((dt, dtReal) => {
   }
 });
 HM.api = { start, stop, noodstop, reset, stand, gas, IDLE, MAXR };
+HM.api.herstel = () => { for (const k of ["BB","SB"]) Object.assign(HM[k], {defect:false, kkDefect:false, droog:0, kkDroog:0, alarm:""}); };
 })();

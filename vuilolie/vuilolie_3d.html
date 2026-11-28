@@ -73,6 +73,9 @@
   .lbl.pomp { pointer-events:auto; cursor:pointer; font-weight:bold; }
   .lbl.pomp.aan { border-color:#39b54a; border-width:2px; }
   .lbl.pomp.hint { box-shadow:0 0 0 3px #ff8c00; }
+  .lbl.schade { background:#d01818; color:#fff; border-color:#7a0000; font-weight:bold; font-size:13px; animation: knip 0.8s steps(2) infinite; }
+  @keyframes knip { 50% { background:#7a0000; } }
+  #labels.uit .lbl.lbl.lbl.schade:not(.num):not(.pomp) { display:block; }
   #labels.uit .lbl:not(.num):not(.pomp) { display:none; }
   #tip { position:absolute; pointer-events:none; background:#222; color:#fff; font-size:13px; padding:5px 8px; border-radius:5px; opacity:0; transition:opacity .15s; white-space:nowrap; }
   #geenWebgl { display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:30px; text-align:center; font-size:16px; }
@@ -141,6 +144,7 @@
     <div class="btns" style="margin-top:8px">
       <button id="lvFull">Alles vol</button>
       <button id="lvVot">Vuile-olietank 20 %</button>
+      <button data-schade="1" title="Instructeur: defecten herstellen, plassen opruimen">Schade herstellen + opruimen</button>
     </div>
     <div class="btns" style="margin-top:8px;align-items:center">
       <button id="btnPause">⏸ Pauze</button>
@@ -2740,7 +2744,12 @@ const GEGEVENS = {
 const VALVES = {};   // id → {naam, type:2|3, open | pos:"vsm"|"afv"}   (gevuld door de weergave)
 const PUMPS = {};    // id → {naam, on}
 const VIEW = { render(){} };
-const EXTRA = { tick:[], msgs:[] };   // uitbreidingen (bedieningskast hoofdmotoren) haken hier in
+const EXTRA = { tick:[], msgs:[] };
+// SCHADE: gevolgen van fouten (plassen in liters, rook/spuiten als tijdstempel, defecten). Zie schade.js.
+const SCHADE = window.SCHADE = { plas:{}, spuit:{}, rook:{}, cpDroog:0 };
+const spuit = (k) => { SCHADE.spuit[k] = performance.now(); };
+const rook = (k, sterk=1) => { SCHADE.rook[k] = Math.max(SCHADE.rook[k]||0, sterk); };
+const plas = (k, l) => { SCHADE.plas[k] = (SCHADE.plas[k]||0) + l; };   // uitbreidingen (bedieningskast hoofdmotoren) haken hier in
 const MOTOR_VAN = {cbb:"BB", kbb:"BB", csb:"SB", ksb:"SB"};   // welke hoofdmotor hoort bij de taak
 const motorDraait = k => !!(window.HM && HM[k] && HM[k].rpm > 0);
 
@@ -2791,7 +2800,7 @@ const RATE = (POMP_BEKEND ? GEGEVENS.carterpomp_l_min : 20)/60;   // liter per s
 function getState(id) { if (PUMPS[id]) return PUMPS[id].on; const v=VALVES[id]; return v.type===3?v.pos:v.open; }
 function setState(id,val) { if (PUMPS[id]) PUMPS[id].on=val; else if (VALVES[id].type===3) VALVES[id].pos=val; else VALVES[id].open=val; }
 function bedienAfsluiter(id) { const V=VALVES[id]; if (V.type===3) V.pos = V.pos==="vsm"?"afv":"vsm"; else V.open=!V.open; }
-function bedienPomp(id) { PUMPS[id].on = !PUMPS[id].on; }
+function bedienPomp(id) { if (PUMPS[id].defect && !PUMPS[id].on) return; PUMPS[id].on = !PUMPS[id].on; }
 function doelStand() {
   const t=TAKEN[scn]; if (!t) return null;
   if (t.stappen) { const s = STEPS[done.indexOf(false)]; const d = s && (typeof s.doel==="function" ? s.doel() : s.doel); return d ? {...huidig(), ...d} : null; }
@@ -2817,8 +2826,8 @@ function solve() {
       if (TANK[k].lvl>0.001) { src.push(k); ROUTES[k].e.forEach(e=>act.add(e)); }
     }
     const votVol = TANK.VOT.lvl>=0.999;
-    if (votVol) { src.length=0; act.clear(); msgs.push(["alarm","Vuile-olietank is VOL. De carterpomp perst tegen een volle tank: pomp direct stoppen."]); }
-    else if (src.length) act.add("p1");
+    if (votVol && src.length) msgs.push(["alarm","Vuile-olietank is VOL en LOOPT OVER via de ontluchting! Carterpomp direct stoppen."]);
+    if (src.length) act.add("p1");
     if (!votVol && !src.length) msgs.push(["alarm","Carterpomp draait zonder aanvoer (droog). Staan de juiste afsluiters open? Is de bron al leeg?"]);
     if (!votVol && TANK.LEK.lvl<=0.001 && src.length) msgs.push(["info","Lekbak is leeg. De zuigleiding staat daar open: de pomp kan lucht trekken en minder goed uit de andere leidingen zuigen (aan boord controleren)."]);
     if (VALVES.v1B.pos==="afv" && !(VALVES.v2B.open&&VALVES.v3B.open)) msgs.push(["warn","1 BB staat op vuile olie, maar "+(!VALVES.v2B.open&&!VALVES.v3B.open?"2 en 3":!VALVES.v2B.open?"2":"3")+" BB is dicht: er komt niets uit carter BB."]);
@@ -2927,7 +2936,8 @@ function tick(now) {
   if (!paused && FLOW.src.length) {
     const per = RATE*dt/FLOW.src.length; let moved=0;
     for (const s of FLOW.src) { const T=TANK[s], dv=Math.min(per*(DEBIET[s]??1), T.lvl*T.vol); T.lvl=Math.max(0,T.lvl-dv/T.vol); moved+=dv; }
-    TANK.VOT.lvl = Math.min(1, TANK.VOT.lvl + moved/TANK.VOT.vol); ONTVANGEN += moved;
+    const nv = TANK.VOT.lvl + moved/TANK.VOT.vol; if (nv > 1) { plas("VOT", (nv-1)*TANK.VOT.vol); spuit("VOT"); }
+    TANK.VOT.lvl = Math.min(1, nv); ONTVANGEN += moved;
   }
   for (const f of EXTRA.tick) f(paused?0:dt, dtReal);
   updateSteps();
@@ -2982,15 +2992,18 @@ const naar = (v, doel, k) => v + (doel - v) * Math.min(1, k);   // eerste-orde b
 function nieuweMotor(k) {
   return { kant:k, toestand:"stop", rpm:0, crank:0, hendel:0, nood:false, noodcontrol:false,
     tOlie:22, tHT:40, tUit:31, tKK:9, pOlie:0, pKK:0, pTurbo:0, pBrandstof:0, last:0, verbruik:0,
-    uren:(k==="BB"?GEGEVENS.draaiuren_bb:GEGEVENS.draaiuren_sb) || 0, m3:0, melding:"", meldingT:0, alarm:"" };
+    uren:(k==="BB"?GEGEVENS.draaiuren_bb:GEGEVENS.draaiuren_sb) || 0, m3:0, melding:"", meldingT:0, alarm:"",
+    defect:false, kkDefect:false, droog:0, kkDroog:0, opgebouwd:false };
 }
 const HM = window.HM = { BB:nieuweMotor("BB"), SB:nieuweMotor("SB") };
 const carter = k => TANK[k==="BB"?"CBB":"CSB"].lvl, kkCarter = k => TANK[k==="BB"?"KBB":"KSB"].lvl;
-const stand = m => Math.abs(m.hendel) < 10 ? "N" : (m.hendel > 0 ? "V" : "A");
+const hendelStand = m => Math.abs(m.hendel) < 10 ? "N" : (m.hendel > 0 ? "V" : "A");
+const stand = m => m.kkDefect ? "N" : hendelStand(m);   // kapotte keerkoppeling: schakelt niet meer in
 const gas = m => stand(m)==="N" ? 0 : Math.max(0, (Math.abs(m.hendel)-30)/70);
 const meld = (m, t) => { m.melding = t; m.meldingT = 4; };
 
 function start(m) {
+  if (m.defect) return meld(m, "Motor DEFECT (motorschade): start niet mogelijk. Eerst schade herstellen.");
   if (m.nood) return meld(m, "Start geblokkeerd: noodstop ingedrukt.");
   if (m.toestand !== "stop") return;
   if (stand(m) !== "N") return meld(m, "Start geblokkeerd: hendel niet in neutraal.");
@@ -3007,7 +3020,7 @@ EXTRA.tick.push((dt, dtReal) => {
     const loopt = m.toestand === "loopt", cr = carter(k);
     // toerental (echte tijd, zodat het natuurlijk aanvoelt)
     if (m.toestand === "start") { m.crank += dtReal; m.rpm = Math.min(180, m.rpm + 400*dtReal);
-      if (m.crank > 1.8) { if (cr < 0.1) stop(m, "Start mislukt: geen olie in het carter (simulatie)."); else { m.toestand = "loopt"; meld(m, "Motor loopt."); } } }
+      if (m.crank > 1.8) { m.toestand = "loopt"; m.opgebouwd = false; m.droog = 0; meld(m, "Motor loopt."); } }
     else if (loopt) { const doel = IDLE + gas(m)*(MAXR-IDLE); m.rpm += Math.sign(doel-m.rpm)*Math.min(Math.abs(doel-m.rpm), 350*dtReal); }
     else m.rpm = Math.max(0, m.rpm - 500*dtReal);
     const f = loopt ? (m.rpm-IDLE)/(MAXR-IDLE) : 0;           // 0 = stationair, 1 = vol
@@ -3027,8 +3040,16 @@ EXTRA.tick.push((dt, dtReal) => {
     m.tUit = naar(m.tUit, loopt ? 140 + 330*f : 31, dt/40);
     m.tKK  = naar(m.tKK,  loopt && stand(m)!=="N" ? 50 + 15*f : (loopt ? 35 : 9), dt/300);
     if (m.rpm > 100) { m.uren += dt/3600; m.m3 += m.verbruik*dt/3600/1000; }
-    // beveiliging (simulatie): geen oliedruk → motor valt uit
-    if (loopt && cr < 0.15) stop(m, `Motor ${k} gestopt: lage oliedruk (carter bijna leeg).`);
+    if (m.pOlie > 150) m.opgebouwd = true;
+    // gestart zonder olie: geen oliedruk, lagers lopen binnen enkele seconden vast → motorschade
+    if (loopt && cr < 0.15 && !m.opgebouwd) { m.droog += dtReal; m.rpm += (Math.random()-0.5)*260; rook("mot"+k, 0.6 + m.droog/3);
+      if (m.droog > 3) { m.defect = true; stop(m, `MOTORSCHADE HM ${k}: gestart zonder olie, lagers vastgelopen. Motor geblokkeerd.`); rook("mot"+k, 10); } }
+    // beveiliging (simulatie): oliedruk was er, valt weg → motor valt uit (geen schade)
+    else if (loopt && cr < 0.15) stop(m, `Motor ${k} gestopt: lage oliedruk (carter bijna leeg).`);
+    // keerkoppeling ingeschakeld zonder olie → slipt, wordt heet, gaat kapot
+    if (m.toestand==="loopt" && hendelStand(m)!=="N" && kkCarter(k) < 0.15 && !m.kkDefect) { m.kkDroog += dtReal; rook("kk"+k, 0.5 + m.kkDroog/4);
+      if (m.kkDroog > 5) { m.kkDefect = true; m.alarm = `KEERKOPPELING ${k} DEFECT: ingeschakeld zonder olie, platen verbrand.`; meld(m, m.alarm); rook("kk"+k, 8); } }
+    else if (!m.kkDefect) m.kkDroog = Math.max(0, m.kkDroog - dtReal);
   }
 });
 
@@ -3215,6 +3236,7 @@ EXTRA.tick.push((dt, dtReal) => {
   }
 });
 HM.api = { start, stop, noodstop, reset, stand, gas, IDLE, MAXR };
+HM.api.herstel = () => { for (const k of ["BB","SB"]) Object.assign(HM[k], {defect:false, kkDefect:false, droog:0, kkDroog:0, alarm:""}); };
 })();
 </script>
 <script>
@@ -3317,9 +3339,13 @@ EXTRA.tick.push((dt, dtReal) => {
     if (O.naloop.klaar && FLOW.src.includes(cid)) O.naloop.weg = true;
     if (m.toestand === "stop") continue;
     // smeerolie bij draaiende motor
-    if (O.olie.some(f=>f.staat==="weg")) { m.pOlie = 0; HM.api.stop(m, "Motor gestopt: smeeroliefilter ontbreekt, olie spuit uit het filterhuis!"); continue; }
+    if (O.olie.some(f=>f.staat==="weg") && m.rpm > 80) {   // geen smeeroliefilter: olie spuit onder druk uit het filterhuis
+      const l = Math.min(T.lvl*T.vol, 5*dtReal); T.lvl -= l/T.vol; plas("mot"+k, l); spuit("filter"+k); m.pOlie *= 0.15; continue; }
     if (O.tekort > 0 && m.toestand==="loopt") { const d = Math.min(O.tekort, 0.5*dt, T.lvl*T.vol); O.tekort -= d; T.lvl -= d/T.vol;
       if (O.olie.some(f=>!f.gevuld)) m.pOlie *= 0.3; }
+    if (!O.vuldop && m.rpm > 80) { const l = Math.min(T.lvl*T.vol, 0.04*dtReal); T.lvl -= l/T.vol; plas("mot"+k, l); spuit("vuldop"+k); }   // olienevel uit de vulpijp
+    if ((O.olie.some(f=>f.nat) || O.gas.f.some(f=>f.nat)) && m.rpm > 80) plas("mot"+k, 0.01*dtReal);                                        // beschadigde pakking: druppelt
+    if (O.gas.f.some(f=>f.vent) && m.rpm > 80) { plas("gas"+k, 0.06*dtReal); spuit("vent"+k); }                                             // gasolie uit de ontluchting
     // gasolie: aandeel per filter, lucht in het filter
     const deel = [DEEL[O.gas.schak], 1 - DEEL[O.gas.schak]];
     let lucht = 0;
@@ -3849,7 +3875,7 @@ bg.querySelector("#emsSluit").onclick = sluit;
 bg.addEventListener("click", e => { if (e.target === bg) return sluit();
   const g = e.target.closest("[data-a]"); if (!g) return; const a = g.dataset.a;
   if (a.startsWith("tab:")) { const p = a.slice(4); if (p==="mkas" && pagina==="mkas") mkas = mkas%5 + 1; pagina = p; }
-  else if (a==="cpStart") PUMPS.CP.on = true; else if (a==="cpStop") PUMPS.CP.on = false;
+  else if (a==="cpStart") { if (!PUMPS.CP.defect) PUMPS.CP.on = true; } else if (a==="cpStop") PUMPS.CP.on = false;
   else if (a==="vpStart") vuilPomp = TANK.VOT.lvl > 0.001; else if (a==="vpStop") vuilPomp = false;
   else if (a==="licht") licht[g.dataset.n] = !licht[g.dataset.n]; else if (a==="licht0") licht["VAAR"] = !licht["VAAR"];
   else if (a.startsWith("gen:")) genKlik(a);
@@ -3880,6 +3906,53 @@ EXTRA.tick.push((dt, dtReal) => { tl += dtReal; if (tl < 0.3) return; tl = 0;
   teken(); });
 const msgFn = () => vuilPomp ? [["info", `Vuiloliepomp draait: vuile-olietank wordt leeggepompt (aanname: afgifte). Nog ${Math.round(TANK.VOT.lvl*TANK.VOT.vol)} L.`]] : [];
 EXTRA.msgs.push(msgFn);
+})();
+</script>
+<script>
+/* =====================================================================
+   SCHADE – gevolgen van fouten, gedeeld door 2D en 3D.
+   Bijgehouden in window.SCHADE (gemaakt in logica.js):
+     plas[k]   liters op de vloer (mot BB/SB = smeerolie bij de motor, gas BB/SB = gasolie, VOT = overloop vuile-olietank)
+     spuit[k]  tijdstempel: er spuit nu iets (filterBB, vuldopBB, ventBB, VOT ...)
+     rook[k]   sterkte rook (motBB, kkBB, CP ...), neemt vanzelf af
+   Defecten: HM[k].defect (motorschade), HM[k].kkDefect (keerkoppeling), PUMPS.CP.defect (carterpomp).
+   Alle gevolgen zijn een vereenvoudigde lesweergave, geen voorspelling van echte schade.
+   ===================================================================== */
+(function () {
+const spuitAan = k => performance.now() - (SCHADE.spuit[k] || -1e9) < 350;
+window.spuitAan = spuitAan;
+EXTRA.tick.push((dt, dtReal) => {
+  for (const k in SCHADE.rook) SCHADE.rook[k] = Math.max(0, SCHADE.rook[k] - dtReal*0.35);
+  // carterpomp droog: wordt warm, gaat na een minuut kapot
+  const CP = PUMPS.CP;
+  if (CP.defect) CP.on = false;
+  if (CP.on && !FLOW.src.length) { SCHADE.cpDroog += dtReal; if (SCHADE.cpDroog > 20) rook("CP", 0.4 + (SCHADE.cpDroog-20)/30);
+    if (SCHADE.cpDroog > 60) { CP.defect = true; CP.on = false; rook("CP", 6); } }
+  else SCHADE.cpDroog = Math.max(0, SCHADE.cpDroog - dtReal*2);
+});
+EXTRA.msgs.push(() => {
+  const r = [];
+  for (const k of ["BB","SB"]) { const m = HM[k];
+    if (m.defect) r.push(["alarm", `MOTORSCHADE HM ${k}: gestart zonder olie, lagers vastgelopen. Motor kan niet meer starten.`]);
+    else if (m.droog > 0) r.push(["alarm", `HM ${k} draait ZONDER OLIEDRUK! Direct stoppen!`]);
+    if (m.kkDefect) r.push(["alarm", `KEERKOPPELING ${k} DEFECT: ingeschakeld zonder olie, platen verbrand. Schakelt niet meer in.`]);
+    else if (m.kkDroog > 0.5) r.push(["alarm", `Keerkoppeling ${k} slipt en wordt heet: geen olie! Hendel direct naar neutraal.`]);
+    if (spuitAan("filter"+k)) r.push(["alarm", `HM ${k}: SMEEROLIE SPUIT uit het filterhuis (geen filter)! Motor direct stoppen!`]);
+    if (spuitAan("vent"+k)) r.push(["alarm", `HM ${k}: gasolie spuit uit de ontluchting van het gasoliefilter!`]);
+    const pm = SCHADE.plas["mot"+k] || 0, pg = SCHADE.plas["gas"+k] || 0;
+    if (pm > 0.5) r.push(["warn", `Olieplas bij HM ${k}: ≈ ${Math.round(pm)} L smeerolie op de vloer. Opruimen (glijgevaar, milieu).`]);
+    if (pg > 0.5) r.push(["warn", `Gasolieplas bij HM ${k}: ≈ ${Math.round(pg)} L. Opruimen (brandgevaar).`]);
+  }
+  if (PUMPS.CP.defect) r.push(["alarm", "CARTERPOMP DEFECT: te lang drooggedraaid. Pomp start niet meer."]);
+  else if (SCHADE.cpDroog > 20) r.push(["alarm", "Carterpomp loopt warm: draait al te lang droog! Stoppen."]);
+  if ((SCHADE.plas.VOT || 0) > 0.5) r.push(["alarm", `Vuile-olietank overgelopen: ≈ ${Math.round(SCHADE.plas.VOT)} L vuile olie op de vloer.`]);
+  return r;
+});
+window.schadeHerstellen = () => {
+  HM.api.herstel(); PUMPS.CP.defect = false; SCHADE.cpDroog = 0;
+  for (const k of ["plas","spuit","rook"]) SCHADE[k] = {};
+};
+document.querySelectorAll("[data-schade]").forEach(b => b.onclick = () => window.schadeHerstellen());
 })();
 </script>
 <script>
@@ -4286,7 +4359,7 @@ keerkoppeling(ZM, "SB");
 const GS3 = {};
 { const g = new THREE.Group(); scene.add(g);
   const x0 = -4.5, x1 = -2.3, z0 = -0.35 + 0.9, z1 = z0 + 1.0, h = 1.35, xc = (x0+x1)/2, zc = (z0+z1)/2;
-  const kist = verf(0xd9a514, {r:0.45}), rooster = MAT.donker;
+  const kist = verf(0xf2f3f1, {r:0.4}), rooster = MAT.donker;   // fluisterkist: wit
   mesh(box(x1-x0+0.06, 0.12, z1-z0+0.06), MAT.zwart, V3(xc, 0.06, zc), g);                       // grondraam
   mesh(box(x1-x0, h, z1-z0), kist, V3(xc, 0.12+h/2, zc), g);                                       // fluisterkist
   mesh(box(x1-x0+0.02, 0.04, z1-z0+0.02), MAT.zwart, V3(xc, 0.12+h, zc), g);                        // dakrand
@@ -4543,6 +4616,61 @@ pomp("CP","Carterpomp",[-3.4,0.3,-0.9],"-x",[-3.6,0.75,-0.9]);
 pomp("VB","Voorsmeerpomp BB",[0.4,0.65,-2.6],"-x",[0.15,0.98,-2.85]);
 pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
 
+/* ---------- gevolgen van fouten: spuitende olie, plassen, rook, schadelabels ---------- */
+const EFFECT = (() => {
+  const zcOf = k => k==="BB" ? -ZM : ZM;
+  // plassen (schijven op de vloer die groeien met de hoeveelheid)
+  const olieMat = new THREE.MeshPhysicalMaterial({color:0x1d1206, roughness:0.05, metalness:0, clearcoat:1, transparent:true, opacity:0.93});
+  const gasMat  = new THREE.MeshPhysicalMaterial({color:0xc9a24a, roughness:0.05, metalness:0, clearcoat:1, transparent:true, opacity:0.55});
+  const PLASPOS = { motBB:[2.1, zcOf("BB")+1.0, olieMat], motSB:[2.1, zcOf("SB")+1.0, olieMat], gasBB:[1.3, zcOf("BB")+1.05, gasMat], gasSB:[1.3, zcOf("SB")+1.05, gasMat], VOT:[-0.6, 0.55, olieMat] };
+  const plassen = {};
+  for (const k in PLASPOS) { const [x,z,m] = PLASPOS[k]; const d = new THREE.Mesh(new THREE.CircleGeometry(1, 48), m);
+    d.rotation.x = -Math.PI/2; d.position.set(x, 0.004 + Object.keys(plassen).length*0.0008, z); d.visible = false; d.receiveShadow = true; scene.add(d); plassen[k] = d; }
+  // spuitbronnen: plek, richting, kleur
+  const BRON = {};
+  for (const k of ["BB","SB"]) { const zc = zcOf(k);
+    BRON["filter"+k] = {p:V3(2.1,0.96,zc+0.72), v:V3(0,1.2,2.6), spreid:1.2, n:6, mat:"olie"};
+    BRON["vuldop"+k] = {p:V3(2.05,1.27,zc+0.53), v:V3(0,1.8,0.3), spreid:0.8, n:2, mat:"olie"};
+    BRON["vent"+k]   = {p:V3(1.18,1.04,zc+0.76), v:V3(0,1.4,0.6), spreid:0.6, n:2, mat:"gas"}; }
+  BRON.VOT = {p:V3(-0.95,1.07,-0.25), v:V3(0.2,0.3,0), spreid:0.2, n:3, mat:"olie"};
+  const N = 700, dummy = new THREE.Object3D();
+  const druppels = {olie:new THREE.InstancedMesh(new THREE.SphereGeometry(0.022,8,6), new THREE.MeshPhysicalMaterial({color:0x3a2208, roughness:0.1, clearcoat:1}), N),
+                    gas:new THREE.InstancedMesh(new THREE.SphereGeometry(0.024,8,6), new THREE.MeshStandardMaterial({color:0xd8b25a, roughness:0.1, transparent:true, opacity:0.7}), N)};
+  const deel = {olie:[], gas:[]};
+  for (const k in druppels) { druppels[k].count = 0; druppels[k].frustumCulled = false; druppels[k].userData.dyn = true; scene.add(druppels[k]); }
+  // rook: sprites met een zachte ronde textuur
+  const rt = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+    const g = x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,"rgba(255,255,255,0.9)"); g.addColorStop(1,"rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0,0,64,64);
+    return new THREE.CanvasTexture(c); })();
+  const ROOKPOS = {motBB:V3(1.2,1.9,-ZM), motSB:V3(1.2,1.9,ZM), kkBB:V3(-0.6,1.5,-ZM), kkSB:V3(-0.6,1.5,ZM), CP:V3(-3.6,0.5,-0.9)};
+  const rookDeel = [], rookAcc = {};
+  // schadelabels
+  const LBL = {};
+  for (const k of ["BB","SB"]) { LBL["mot"+k] = label(V3(1.2,2.55,zcOf(k)), "MOTORSCHADE "+k, "schade"); LBL["kk"+k] = label(V3(-0.6,2.35,zcOf(k)), "KEERKOPPELING "+k+" DEFECT", "schade"); }
+  LBL.CP = label(V3(-3.6,1.15,-0.9), "CARTERPOMP DEFECT", "schade");
+  LBL.VOT = label(V3(-0.6,1.35,0), "TANK LOOPT OVER", "schade");
+  return { update(dt) {
+    dt = Math.min(dt, 0.05);
+    for (const k in plassen) { const l = SCHADE.plas[k] || 0, d = plassen[k]; d.visible = l > 0.05; const r = Math.min(1.6, 0.08 + 0.11*Math.sqrt(l)); d.scale.set(r, r, 1); }
+    for (const k in BRON) if (spuitAan(k)) { const b = BRON[k];
+      for (let i=0;i<b.n;i++) { const arr = deel[b.mat]; if (arr.length >= N) arr.shift();
+        arr.push({p:b.p.clone(), v:b.v.clone().add(V3((Math.random()-0.5)*b.spreid, (Math.random()-0.5)*b.spreid, (Math.random()-0.5)*b.spreid)), t:0}); } }
+    for (const m in deel) { const arr = deel[m];
+      for (let i=arr.length-1;i>=0;i--) { const q = arr[i]; q.t += dt; q.v.y -= 9.81*dt; q.p.addScaledVector(q.v, dt); if (q.p.y < 0.01 || q.t > 2.5) arr.splice(i,1); }
+      arr.forEach((q,i) => { dummy.position.copy(q.p); dummy.scale.set(1, 1 + Math.min(3, q.v.length()*0.4), 1); dummy.lookAt(q.p.clone().add(q.v)); dummy.rotateX(Math.PI/2); dummy.updateMatrix(); druppels[m].setMatrixAt(i, dummy.matrix); });
+      druppels[m].count = arr.length; druppels[m].instanceMatrix.needsUpdate = true; }
+    for (const k in ROOKPOS) { const s = SCHADE.rook[k] || 0; rookAcc[k] = (rookAcc[k]||0) + (s > 0.05 ? Math.min(12, 3 + s*1.5)*dt : 0);
+      while (rookAcc[k] >= 1) { rookAcc[k] -= 1;
+      const mat = new THREE.SpriteMaterial({map:rt, color: s > 3 ? 0x2b2b2b : 0x8a8a8a, transparent:true, opacity:0.55, depthWrite:false});
+      const sp = new THREE.Sprite(mat); sp.position.copy(ROOKPOS[k]).add(V3((Math.random()-0.5)*0.4, 0, (Math.random()-0.5)*0.4)); sp.scale.setScalar(0.25); scene.add(sp);
+      rookDeel.push({sp, t:0, v:V3((Math.random()-0.5)*0.15, 0.5+Math.random()*0.3, (Math.random()-0.5)*0.15)}); } }
+    for (let i=rookDeel.length-1;i>=0;i--) { const r = rookDeel[i]; r.t += dt; r.sp.position.addScaledVector(r.v, dt); r.sp.scale.setScalar(0.25 + r.t*0.6);
+      r.sp.material.opacity = Math.max(0, 0.55*(1 - r.t/3.5)); if (r.t > 3.5) { scene.remove(r.sp); r.sp.material.dispose(); rookDeel.splice(i,1); } }
+    for (const k of ["BB","SB"]) { LBL["mot"+k].el.style.visibility = HM[k].defect ? "" : "hidden"; LBL["kk"+k].el.style.visibility = HM[k].kkDefect ? "" : "hidden"; }
+    LBL.CP.el.style.visibility = PUMPS.CP.defect ? "" : "hidden"; LBL.VOT.el.style.visibility = spuitAan("VOT") ? "" : "hidden";
+  } };
+})();
+
 /* ---------- weergave per frame ---------- */
 const GRN3 = new THREE.Color(0x39b54a), RED3 = new THREE.Color(0xed1c24);
 let t3 = 0, frameNr = 0;
@@ -4587,6 +4715,7 @@ VIEW.render = function(hints, dt) {
   if (window.GENSTAT && GS3.lamp) { const st = GENSTAT();
     GS3.lamp.material.color.set(st.g3 ? 0x39d36a : 0x555555); GS3.lamp.material.emissive.set(st.g3 ? 0x1fbf4f : 0x000000);
     GS3.storing.material.color.set(st.storing3 ? 0xff3030 : 0x555555); GS3.storing.material.emissive.set(st.storing3 ? 0xcc1010 : 0x000000); }
+  EFFECT.update(dt);
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];
     if (DEMPER[k]) DEMPER[k].rotation.x -= Math.min(h.rpm, 900)/60*2*Math.PI*dt*0.15;
@@ -4690,7 +4819,7 @@ labelsEl.addEventListener("click", e => {
   const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
-    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
     for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN || p===SCHAKELBORD) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;

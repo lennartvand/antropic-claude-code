@@ -93,6 +93,9 @@ __ONDERHOUD__
 __EMS__
 </script>
 <script>
+__SCHADE__
+</script>
+<script>
 const IMG_CARTER = "__IMG_CARTER__";
 const IMG_VSMBB = "__IMG_VSMBB__";
 const IMG_VSMSB = "__IMG_VSMSB__";
@@ -286,7 +289,25 @@ pump("VS","Voorsmeerpomp SB",IMG_VSMSB,1545,1156,84,62,1592,1188,1587,1242);
 }
 
 /* ---------------- weergave (2D) ---------------- */
+/* ---------- gevolgen van fouten (2D): plassen, spuiten, schadeteksten ---------- */
+const SCH2D = (() => {
+  const pl = (cx, cy, kl) => el("tanks","ellipse",{cx, cy, rx:0, ry:0, fill:kl, opacity:0.75});
+  const P = { motBB:pl(MOT.B.x+MOT.B.w-60, MOT.B.y+MOT.B.h+18, "#1d1206"), motSB:pl(MOT.S.x+MOT.S.w-60, MOT.S.y-18, "#1d1206"),
+              gasBB:pl(MOT.B.x+120, MOT.B.y+MOT.B.h+18, "#c9a24a"), gasSB:pl(MOT.S.x+120, MOT.S.y-18, "#c9a24a"), VOT:pl(1180, 870, "#1d1206") };
+  const sp = (x, y) => { const g = el("ui","g",{style:"display:none"}); for (let i=0;i<7;i++) el(g,"line",{x1:x, y1:y, x2:x+(i-3)*14, y2:y-38+Math.abs(i-3)*6, stroke:"#2a1806", "stroke-width":4, "stroke-linecap":"round", "stroke-dasharray":"6 6"}); return g; };
+  const S = { filterBB:sp(MOT.B.x+MOT.B.w-60, MOT.B.y+MOT.B.h), filterSB:sp(MOT.S.x+MOT.S.w-60, MOT.S.y+18), VOT:sp(1180, 716) };
+  const tx = (x, y, t) => { const e = text("ui", x, y, t, 20, "middle", {weight:"bold", fill:"#d01818"}); e.style.display = "none"; return e; };
+  const T = { motBB:tx(MOT.B.x+MOT.B.w/2, MOT.B.y-12, "MOTORSCHADE HM BB"), motSB:tx(MOT.S.x+MOT.S.w/2, MOT.S.y+MOT.S.h+26, "MOTORSCHADE HM SB"),
+              kkBB:tx(900, 445, "KEERKOPPELING DEFECT"), kkSB:tx(890, 1125, "KEERKOPPELING DEFECT"), CP:tx(376, 650, "CARTERPOMP DEFECT") };
+  return () => { const knip = Math.floor(performance.now()/400) % 2;
+    for (const k in P) { const l = SCHADE.plas[k] || 0, r = l > 0.05 ? Math.min(140, 10 + 14*Math.sqrt(l)) : 0; P[k].setAttribute("rx", r); P[k].setAttribute("ry", r*0.35); }
+    for (const k in S) S[k].style.display = spuitAan(k) ? "" : "none";
+    const zie = { motBB:HM.BB.defect, motSB:HM.SB.defect, kkBB:HM.BB.kkDefect, kkSB:HM.SB.kkDefect, CP:PUMPS.CP.defect };
+    for (const k in T) { T[k].style.display = zie[k] ? "" : "none"; T[k].setAttribute("fill", knip ? "#d01818" : "#7a0000"); }
+    for (const k of ["BB","SB"]) if ((SCHADE.rook["mot"+k]||0) > 0.05 || (SCHADE.rook["kk"+k]||0) > 0.05) MOT[k[0]].st.textContent = "ROOK!"; };
+})();
 VIEW.render = function(hints) {
+  SCH2D();
   for (const id in E) E[id].flow.style.display = FLOW.active.has(id)?"":"none";
   document.querySelectorAll(".flow").forEach(f=>f.classList.toggle("paused",paused));
   for (const id in VALVES) { const v=VALVES[id];

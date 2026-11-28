@@ -8,7 +8,12 @@
 const VALVES = {};   // id → {naam, type:2|3, open | pos:"vsm"|"afv"}   (gevuld door de weergave)
 const PUMPS = {};    // id → {naam, on}
 const VIEW = { render(){} };
-const EXTRA = { tick:[], msgs:[] };   // uitbreidingen (bedieningskast hoofdmotoren) haken hier in
+const EXTRA = { tick:[], msgs:[] };
+// SCHADE: gevolgen van fouten (plassen in liters, rook/spuiten als tijdstempel, defecten). Zie schade.js.
+const SCHADE = window.SCHADE = { plas:{}, spuit:{}, rook:{}, cpDroog:0 };
+const spuit = (k) => { SCHADE.spuit[k] = performance.now(); };
+const rook = (k, sterk=1) => { SCHADE.rook[k] = Math.max(SCHADE.rook[k]||0, sterk); };
+const plas = (k, l) => { SCHADE.plas[k] = (SCHADE.plas[k]||0) + l; };   // uitbreidingen (bedieningskast hoofdmotoren) haken hier in
 const MOTOR_VAN = {cbb:"BB", kbb:"BB", csb:"SB", ksb:"SB"};   // welke hoofdmotor hoort bij de taak
 const motorDraait = k => !!(window.HM && HM[k] && HM[k].rpm > 0);
 
@@ -59,7 +64,7 @@ const RATE = (POMP_BEKEND ? GEGEVENS.carterpomp_l_min : 20)/60;   // liter per s
 function getState(id) { if (PUMPS[id]) return PUMPS[id].on; const v=VALVES[id]; return v.type===3?v.pos:v.open; }
 function setState(id,val) { if (PUMPS[id]) PUMPS[id].on=val; else if (VALVES[id].type===3) VALVES[id].pos=val; else VALVES[id].open=val; }
 function bedienAfsluiter(id) { const V=VALVES[id]; if (V.type===3) V.pos = V.pos==="vsm"?"afv":"vsm"; else V.open=!V.open; }
-function bedienPomp(id) { PUMPS[id].on = !PUMPS[id].on; }
+function bedienPomp(id) { if (PUMPS[id].defect && !PUMPS[id].on) return; PUMPS[id].on = !PUMPS[id].on; }
 function doelStand() {
   const t=TAKEN[scn]; if (!t) return null;
   if (t.stappen) { const s = STEPS[done.indexOf(false)]; const d = s && (typeof s.doel==="function" ? s.doel() : s.doel); return d ? {...huidig(), ...d} : null; }
@@ -85,8 +90,8 @@ function solve() {
       if (TANK[k].lvl>0.001) { src.push(k); ROUTES[k].e.forEach(e=>act.add(e)); }
     }
     const votVol = TANK.VOT.lvl>=0.999;
-    if (votVol) { src.length=0; act.clear(); msgs.push(["alarm","Vuile-olietank is VOL. De carterpomp perst tegen een volle tank: pomp direct stoppen."]); }
-    else if (src.length) act.add("p1");
+    if (votVol && src.length) msgs.push(["alarm","Vuile-olietank is VOL en LOOPT OVER via de ontluchting! Carterpomp direct stoppen."]);
+    if (src.length) act.add("p1");
     if (!votVol && !src.length) msgs.push(["alarm","Carterpomp draait zonder aanvoer (droog). Staan de juiste afsluiters open? Is de bron al leeg?"]);
     if (!votVol && TANK.LEK.lvl<=0.001 && src.length) msgs.push(["info","Lekbak is leeg. De zuigleiding staat daar open: de pomp kan lucht trekken en minder goed uit de andere leidingen zuigen (aan boord controleren)."]);
     if (VALVES.v1B.pos==="afv" && !(VALVES.v2B.open&&VALVES.v3B.open)) msgs.push(["warn","1 BB staat op vuile olie, maar "+(!VALVES.v2B.open&&!VALVES.v3B.open?"2 en 3":!VALVES.v2B.open?"2":"3")+" BB is dicht: er komt niets uit carter BB."]);
@@ -195,7 +200,8 @@ function tick(now) {
   if (!paused && FLOW.src.length) {
     const per = RATE*dt/FLOW.src.length; let moved=0;
     for (const s of FLOW.src) { const T=TANK[s], dv=Math.min(per*(DEBIET[s]??1), T.lvl*T.vol); T.lvl=Math.max(0,T.lvl-dv/T.vol); moved+=dv; }
-    TANK.VOT.lvl = Math.min(1, TANK.VOT.lvl + moved/TANK.VOT.vol); ONTVANGEN += moved;
+    const nv = TANK.VOT.lvl + moved/TANK.VOT.vol; if (nv > 1) { plas("VOT", (nv-1)*TANK.VOT.vol); spuit("VOT"); }
+    TANK.VOT.lvl = Math.min(1, nv); ONTVANGEN += moved;
   }
   for (const f of EXTRA.tick) f(paused?0:dt, dtReal);
   updateSteps();
