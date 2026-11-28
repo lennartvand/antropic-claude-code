@@ -1,0 +1,56 @@
+  <aside>
+    <h2>Situatie</h2>
+    <div class="btns" id="scnBtns">
+      <button class="big" data-scn="cbb">Carter HM BB leeg</button>
+      <button class="big" data-scn="csb">Carter HM SB leeg</button>
+      <button class="big" data-scn="kbb">Keerkoppeling BB leeg</button>
+      <button class="big" data-scn="ksb">Keerkoppeling SB leeg</button>
+      <button class="big" data-scn="lek">Lekbak leeg</button>
+      <button class="big" data-scn="vrij">Vrij oefenen</button>
+    </div>
+    <div id="taak"></div>
+
+    <label class="chk"><input type="checkbox" id="showTarget" checked> Toon wat er nog moet veranderen (oranje)</label>
+    <div class="btns">
+      <button id="btnTarget">Zet alles in doelstand</button>
+      <button id="btnRust">Ruststand</button>
+    </div>
+
+    <h2>Stappenplan</h2>
+    <ol id="steps"></ol>
+    <div class="note">Klik op een afsluiter (of het nummer) om hem te bedienen, op een pomp om hem aan of uit te zetten. Afsluiter 1 is een driewegkraan: klikken wisselt tussen <b>voorsmeren</b> en <b>vuile olie</b>.</div>
+
+    <h2>Meldingen</h2>
+    <ul id="msgs"></ul>
+
+    <h2>Peilen &amp; simulatie</h2>
+    <table class="peil" id="peilTab"></table>
+    <div class="btns" style="margin-top:8px">
+      <button id="lvFull">Alles vol</button>
+      <button id="lvVot">Vuile-olietank 20 %</button>
+    </div>
+    <div class="btns" style="margin-top:8px;align-items:center">
+      <button id="btnPause">⏸ Pauze</button>
+      <span style="font-size:14px">Snelheid</span>
+      <select id="speed"><option value="1">1×</option><option value="3">3×</option><option value="10" selected>10×</option><option value="30">30×</option></select>
+    </div>
+    <div class="note">Carter hoofdmotor: <b>138 L</b> smeerolie. Keerkoppelingen, lekbak, vuile-olietank en de pompcapaciteit zijn nog niet bekend: die staan in %, en het tempo is <b>indicatief</b>. Invullen in het blok <code>GEGEVENS</code> bovenin het bestand.</div>
+
+    <h2>Legenda</h2>
+    <div class="leg"><span class="sw" style="background:#ed1c24"></span> vuile-olieleiding (zuigleiding carterpomp)</div>
+    <div class="leg"><span class="sw" style="background:#231f20"></span> leiding voorsmeerpomp → motor</div>
+    <div class="leg"><span class="sw" style="background:repeating-linear-gradient(90deg,#2e3192 0 10px,transparent 10px 16px)"></span> stroming vuile olie</div>
+    <div class="leg"><span class="sw" style="background:repeating-linear-gradient(90deg,#8a5a00 0 10px,transparent 10px 16px)"></span> stroming smeerolie (voorsmeren)</div>
+    <div class="leg"><span class="sw" style="background:#39b54a"></span> afsluiter open &nbsp; <span class="sw" style="background:#ed1c24"></span> dicht</div>
+
+    <h2>Aannames &amp; open vragen</h2>
+    <ul class="open">
+      <li><b>BB/SB:</b> bovenste motor = BB, onderste = SB (zoals in het ballastschema). Klopt dat?</li>
+      <li><b>Afsluiter 1</b> is getekend als driewegkraan met twee standen: carter → voorsmeerpomp, of carter → vuile-olieleiding. Is er ook een stand "dicht"?</li>
+      <li><b>Ruststand</b> (aanname): carterpomp en voorsmeerpompen uit, 1 BB en 1 SB op voorsmeren, 2, 3 en 4 dicht, persafsluiter voorsmeerpomp BB open.</li>
+      <li><b>2 en 3 BB</b> zitten in dezelfde leiding, achter elkaar. Waarom twee? Moeten ze allebei open?</li>
+      <li><b>Persafsluiter voorsmeerpomp BB</b> (zonder nummer): normaal open? Bij SB is er geen getekend.</li>
+      <li><b>Voorsmeerpomp SB:</b> in de tekening naast de vuile-olieleiding. Hier aangenomen dat hij net als BB achter afsluiter 1 zit.</li>
+      <li><b>Lekbak:</b> de zuigleiding eindigt open in de lekbak, zonder afsluiter. Trekt de pomp lucht als de lekbak leeg is?</li>
+    </ul>
+  </aside>

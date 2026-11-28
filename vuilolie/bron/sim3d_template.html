@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vuile olie MK-achter 3D</title>
+<style>
+  :root { --blue:#2e3192; --grn:#39b54a; --red:#ed1c24; --ink:#231f20; --panel:#f4f5f7; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font-family: "Myriad Pro", "Segoe UI", Arial, sans-serif; color:var(--ink); background:#e9ebee; }
+  #app { display:grid; grid-template-columns: 1fr 360px; height:100vh; }
+  #stage { position:relative; overflow:hidden; background:#dfe4ea; }
+  #stage canvas { width:100%; height:100%; display:block; touch-action:none; }
+  aside { background:var(--panel); border-left:1px solid #cfd3d8; overflow-y:auto; padding:14px 14px 30px; }
+  aside h2 { font-size:15px; margin:18px 0 8px; text-transform:uppercase; letter-spacing:.04em; color:#555; }
+  aside h2:first-child { margin-top:0; }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; font-size:14px; padding:8px 11px; border:1px solid #b9bec5; background:#fff; border-radius:6px; cursor:pointer; color:var(--ink); }
+  button:hover { background:#eef2ff; }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.big { font-size:14px; font-weight:600; flex:1 1 45%; }
+  label.chk { display:flex; align-items:center; gap:8px; font-size:14px; margin:10px 0 6px; cursor:pointer; }
+  select { font:inherit; font-size:14px; padding:6px; border-radius:6px; border:1px solid #b9bec5; background:#fff; }
+  #taak { font-size:14px; margin-top:8px; background:#fff; border:1px solid #dde0e4; border-radius:6px; padding:8px 10px; line-height:1.35; }
+  ol#steps { padding-left:0; list-style:none; margin:0; counter-reset: s; }
+  ol#steps li { counter-increment: s; position:relative; padding:7px 8px 7px 38px; margin:4px 0; border-radius:6px; background:#fff; border:1px solid #dde0e4; font-size:14px; line-height:1.3; }
+  ol#steps li::before { content: counter(s); position:absolute; left:8px; top:6px; width:22px; height:22px; border-radius:50%; background:#ccd; color:#fff; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  ol#steps li.ok { border-color:#9bd3a4; background:#effaf1; }
+  ol#steps li.ok::before { content:"✓"; background:var(--grn); }
+  ol#steps li.cur { border-color:var(--blue); box-shadow:0 0 0 2px #c9cbf0; }
+  ol#steps li.cur::before { background:var(--blue); }
+  .note { font-size:12px; color:#666; margin-top:6px; }
+  #msgs { list-style:none; padding:0; margin:0; }
+  #msgs li { font-size:14px; padding:7px 9px; margin:4px 0; border-radius:6px; border-left:5px solid; background:#fff; }
+  #msgs li.info { border-color:#7a8; }
+  #msgs li.warn { border-color:#f0a020; background:#fff8e8; }
+  #msgs li.alarm { border-color:var(--red); background:#fdecec; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { background:#fff; } }
+  table.peil { border-collapse:collapse; width:100%; font-size:13px; }
+  table.peil td { padding:3px 4px; border-bottom:1px solid #e3e5e8; }
+  .bar { position:relative; width:110px; height:12px; border:1px solid #999; background:#fff; }
+  .bar i { position:absolute; left:0; top:0; bottom:0; background:#6b4a1c; }
+  .leeg { color:#b06000; }
+  ul.open { padding-left:18px; margin:4px 0; font-size:13px; line-height:1.35; }
+  ul.open li { margin:3px 0; }
+  .leg { display:flex; align-items:center; gap:8px; font-size:13px; margin:3px 0; }
+  .leg span.sw { display:inline-block; width:30px; height:6px; }
+
+  /* 3D: werkbalk, labels, tooltip */
+  #bar3d { position:absolute; left:10px; top:10px; right:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; pointer-events:none; }
+  #bar3d > * { pointer-events:auto; }
+  #bar3d .seg { display:inline-flex; border:1px solid #b9bec5; border-radius:6px; overflow:hidden; background:#fff; }
+  #bar3d .seg button { border:0; border-radius:0; padding:6px 10px; border-right:1px solid #d5d9de; font-size:13px; }
+  #bar3d .seg button:last-child { border-right:0; }
+  #bar3d label { background:rgba(255,255,255,.9); border:1px solid #b9bec5; border-radius:6px; padding:5px 8px; font-size:13px; display:flex; gap:5px; align-items:center; cursor:pointer; }
+  #titel3d { position:absolute; left:12px; bottom:10px; font-size:13px; color:#333; background:rgba(255,255,255,.85); padding:6px 9px; border-radius:6px; line-height:1.35; pointer-events:none; }
+  #titel3d b { font-size:16px; }
+  #labels { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  .lbl { position:absolute; left:0; top:0; transform:translate(-50%,-100%); white-space:nowrap; font-size:12px; line-height:1.2; padding:3px 6px; border-radius:5px; background:rgba(255,255,255,.88); border:1px solid #c5cad1; color:#222; text-align:center; }
+  .lbl.groot { font-size:13px; font-weight:600; }
+  .lbl.groot small { display:block; font-weight:normal; color:#555; font-size:11px; }
+  .lbl .lvl { display:block; font-weight:bold; color:#6b4a1c; }
+  .lbl.num { pointer-events:auto; cursor:pointer; font-weight:bold; font-size:13px; padding:2px 6px; border-width:2px; }
+  .lbl.num.open { border-color:#39b54a; color:#1d7a2c; }
+  .lbl.num.dicht { border-color:#ed1c24; color:#c4161c; }
+  .lbl.num.hint { box-shadow:0 0 0 3px #ff8c00; }
+  .lbl.pomp { pointer-events:auto; cursor:pointer; font-weight:bold; }
+  .lbl.pomp.aan { border-color:#39b54a; border-width:2px; }
+  .lbl.pomp.hint { box-shadow:0 0 0 3px #ff8c00; }
+  #labels.uit .lbl:not(.num):not(.pomp) { display:none; }
+  #tip { position:absolute; pointer-events:none; background:#222; color:#fff; font-size:13px; padding:5px 8px; border-radius:5px; opacity:0; transition:opacity .15s; white-space:nowrap; }
+  #geenWebgl { display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:30px; text-align:center; font-size:16px; }
+  @media (max-width: 1000px) { #app { grid-template-columns: 1fr; height:auto; } #stage { height:75vw; min-height:420px; } aside { border-left:0; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+    <div id="bar3d">
+      <span class="seg" id="views">
+        <button data-v="over" class="on">Overzicht</button><button data-v="boven">Van boven</button><button data-v="achter">Van achteren</button><button data-v="bb">BB-zijde</button><button data-v="sb">SB-zijde</button>
+      </span>
+      <label><input type="checkbox" id="chkPlaten"> Vloerplaten</label>
+      <label><input type="checkbox" id="chkDoor"> Motoren doorzichtig</label>
+      <label><input type="checkbox" id="chkLabels" checked> Namen</label>
+    </div>
+    <div id="titel3d"><b>Vuile olie MK-achter · 3D</b><br>Slepen = draaien · rechts slepen = schuiven · scrollen = zoomen<br>Klik op een afsluiter of pomp om te bedienen. Maten en plaatsing zijn schematisch.</div>
+    <div id="tip"></div>
+    <div id="geenWebgl">Deze browser of computer ondersteunt geen 3D (WebGL). Gebruik de 2D-versie: vuilolie_simulator.html.</div>
+  </div>
+__ZIJPANEEL__
+</div>
+
+<script>__THREE__</script>
+<script>__ORBIT__</script>
+<script id="gegevens">
+__GEGEVENS__
+</script>
+<script>
+__LOGICA__
+</script>
+<script>
+/* =====================================================================
+   3D-WEERGAVE. Assen: x = vooruit (motoren voor, keerkoppelingen achter),
+   y = omhoog, z = naar SB. Maten in meters, schematisch.
+   ===================================================================== */
+const stage = document.getElementById("stage"), canvas = document.getElementById("c");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); }
+catch (e) { document.getElementById("geenWebgl").style.display="flex"; throw e; }
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe4ea);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.maxPolarAngle = Math.PI*0.495; controls.minDistance = 1.5; controls.maxDistance = 25;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7a8696, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+sun.position.set(3, 9, 4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera, {left:-7,right:7,top:6,bottom:-6,near:1,far:25});
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(-6,4,-5); scene.add(fill);
+
+/* ---------- materialen ---------- */
+const V3 = (x,y,z) => new THREE.Vector3(x,y,z);
+const std = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:o.r??0.55, metalness:o.m??0.15, ...(o.extra||{})});
+const MAT = {
+  cat:   std(0x2f6e3b, {r:0.45, m:0.2}),          // Caterpillar-groen (zoals aan boord)
+  catD:  std(0x245a2f, {r:0.5,  m:0.2}),
+  masson:std(0x5d6f80, {r:0.5,  m:0.25}),          // kleur keerkoppeling: aanname
+  staal: std(0xa7adb3, {r:0.35, m:0.7}),
+  donker:std(0x33373c, {r:0.6,  m:0.3}),
+  fund:  std(0x5a5f66, {r:0.7,  m:0.2}),
+  rood:  std(0xc4161c, {r:0.6, m:0.05}),
+  zwart: std(0x2b2b2b, {r:0.5,  m:0.2}),
+  motor: std(0x3c5f8f, {r:0.5,  m:0.25}),
+  olie:  new THREE.MeshStandardMaterial({color:0x5b3a12, roughness:0.25, metalness:0.0, transparent:true, opacity:0.92}),
+  glas:  new THREE.MeshStandardMaterial({color:0x8fa3b5, roughness:0.2, metalness:0.1, transparent:true, opacity:0.22, depthWrite:false, side:THREE.DoubleSide}),
+};
+const ENGINE_MATS = [MAT.cat, MAT.catD, MAT.masson];
+const carterMat = c => new THREE.MeshStandardMaterial({color:c, roughness:0.4, metalness:0.1, transparent:true, opacity:0.3, depthWrite:false, side:THREE.DoubleSide});
+
+function mesh(geo, mat, pos, parent=scene, rot) {
+  const m = new THREE.Mesh(geo, mat);
+  if (pos) m.position.copy(pos);
+  if (rot) m.rotation.set(rot[0]||0, rot[1]||0, rot[2]||0);
+  m.castShadow = !mat.transparent; m.receiveShadow = true;
+  parent.add(m); return m;
+}
+const box = (w,h,d) => new THREE.BoxGeometry(w,h,d);
+const cylX = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s).rotateZ(Math.PI/2);   // as langs x
+const cylY = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s);
+const cylZ = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s).rotateX(Math.PI/2);
+
+/* ---------- labels (HTML boven het 3D-beeld) ---------- */
+const LABELS = [];
+const labelsEl = document.getElementById("labels");
+function label(pos, html, cls="", data) {
+  const d = document.createElement("div"); d.className = "lbl "+cls; d.innerHTML = html;
+  if (data) Object.assign(d.dataset, data);
+  labelsEl.appendChild(d);
+  const L = {el:d, pos:pos.clone()}; LABELS.push(L); return L;
+}
+
+/* ---------- ruimte: bilge, vloerplaten, trap ---------- */
+mesh(box(10,0.04,7.4), std(0x9aa2ab,{r:0.9,m:0.05}), V3(-0.9,-0.02,0));
+{ const g = new THREE.Group(); scene.add(g);
+  const pm = new THREE.MeshStandardMaterial({color:0x9ea6ad, roughness:0.6, metalness:0.5, transparent:true, opacity:0.35, depthWrite:false});
+  for (let x=-4.4; x<2.9; x+=0.62) for (let z=-3.0; z<3.0; z+=0.62) {
+    if (Math.abs(Math.abs(z+0.31)-1.6)<0.75 && x>-1.0 && x<2.6) continue;   // gat rond motoren en keerkoppelingen
+    const p = mesh(box(0.6,0.02,0.6), pm, V3(x+0.31,1.0,z+0.31), g); p.castShadow=false;
+  }
+  window.PLATEN = g; g.visible = false;
+}
+{ // trap van de vloerplaten naar boven; de carterpomp en de lekbak zitten eronder
+  const g = new THREE.Group(); scene.add(g);
+  const m = new THREE.MeshStandardMaterial({color:0x8b939b, roughness:0.5, metalness:0.6, transparent:true, opacity:0.45, depthWrite:false});
+  const x0=-2.5, x1=-4.3, y0=1.0, y1=3.2, z0=-1.25, z1=-0.35, n=10;
+  const len = Math.hypot(x1-x0,y1-y0), ang = Math.atan2(y1-y0, x1-x0);
+  for (const z of [z0,z1]) { const s = mesh(box(len,0.16,0.03), m, V3((x0+x1)/2,(y0+y1)/2,z), g); s.rotation.z = ang; }
+  for (let i=1;i<=n;i++) { const t=i/(n+1); mesh(box(0.22,0.025,z1-z0), m, V3(x0+(x1-x0)*t, y0+(y1-y0)*t, (z0+z1)/2), g); }
+  for (const z of [z0,z1]) mesh(cylY(0.03,y1), m, V3(x1,y1/2,z), g);           // staanders bovenaan
+  label(V3(-3.4,2.3,-0.8), "trap", "");
+}
+
+/* ---------- hoofdmotoren: Caterpillar C32 (V12) ---------- */
+const TANKMESH = {};   // tankid → {mesh, y0, h}  (olie die met het peil meebeweegt)
+function hoofdmotor(zc, kant) {
+  const g = new THREE.Group(); g.position.z = zc; scene.add(g);
+  const so = Math.sign(zc);   // buitenboordzijde
+  // fundatie
+  for (const s of [-1,1]) mesh(box(2.9,0.55,0.18), MAT.fund, V3(1.2,0.275,s*0.62), g);
+  for (const x of [0.35,1.25,2.15]) for (const s of [-1,1]) mesh(box(0.3,0.12,0.26), MAT.donker, V3(x,0.61,s*0.6), g);
+  // carter (doorzichtig, met olie)
+  const cm = carterMat(0x2f6e3b);
+  mesh(box(2.2,0.36,0.9), cm, V3(1.25,0.43,0), g);
+  const oil = mesh(box(2.14,1,0.84), MAT.olie, V3(1.25,0.26,0), g);
+  TANKMESH[kant==="BB"?"CBB":"CSB"] = {mesh:oil, y0:0.255, h:0.34};
+  // blok
+  mesh(box(2.45,0.55,1.1), MAT.cat, V3(1.225,0.885,0), g);
+  // cilinderbanken in V (60°), kleppendeksels, uitlaatspruitstukken
+  for (const s of [-1,1]) {
+    const a = s*0.52, up = V3(0, Math.cos(a), Math.sin(a));
+    const c = V3(1.2,1.3,s*0.3);
+    mesh(box(2.25,0.48,0.42), MAT.cat, c, g, [a]);
+    mesh(box(2.2,0.09,0.36), MAT.catD, c.clone().add(up.clone().multiplyScalar(0.285)), g, [a]);
+    for (let i=0;i<6;i++) mesh(cylY(0.035,0.06,10), MAT.donker, c.clone().add(up.clone().multiplyScalar(0.34)).add(V3(0.2+i*0.36-1.1+0.03,0,0)), g, [a]);
+    mesh(cylX(0.085,2.1), MAT.staal, V3(1.2,1.22,s*0.66), g);
+  }
+  mesh(box(2.0,0.2,0.34), MAT.cat, V3(1.25,1.58,0), g);                       // inlaat/nakoeler
+  // turbo's en uitlaat (achterzijde)
+  for (const s of [-1,1]) {
+    mesh(cylZ(0.17,0.2), MAT.staal, V3(0.18,1.86,s*0.3), g);
+    mesh(new THREE.TorusGeometry(0.15,0.06,10,24), MAT.staal, V3(0.18,1.86,s*0.42), g);
+    mesh(cylY(0.11,0.9), MAT.staal, V3(0.18,2.45,s*0.3), g);
+  }
+  // vliegwielhuis, voorzijde met trillingsdemper, warmtewisselaar en expansietank
+  mesh(cylX(0.56,0.18,40), MAT.cat, V3(-0.06,0.95,0), g);
+  mesh(cylX(0.24,0.1,32), MAT.donker, V3(2.5,0.85,0), g);
+  mesh(cylX(0.13,0.08,24), MAT.staal, V3(2.57,1.2,0), g);
+  mesh(cylZ(0.16,1.0,24), MAT.cat, V3(2.55,1.55,0), g);
+  mesh(box(0.3,0.3,0.9), MAT.cat, V3(2.55,1.86,0), g);
+  // typeplaatje
+  const cv = document.createElement("canvas"); cv.width=256; cv.height=96;
+  const cx = cv.getContext("2d"); cx.fillStyle="#e9e3c8"; cx.fillRect(0,0,256,96); cx.fillStyle="#111"; cx.font="bold 52px Arial"; cx.textAlign="center"; cx.fillText("C32",128,66);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  const plate = mesh(new THREE.PlaneGeometry(0.3,0.11), new THREE.MeshStandardMaterial({map:tex, roughness:0.6}), V3(1.6,0.95,so*0.552), g);
+  plate.rotation.y = so>0 ? 0 : Math.PI;
+  label(V3(1.2,2.15,zc), `Hoofdmotor ${kant}<small>Caterpillar C32</small><span class=lvl data-t="${kant==="BB"?"CBB":"CSB"}" data-pre="carter "></span>`, "groot");
+}
+hoofdmotor(-1.6, "BB");
+hoofdmotor(1.6, "SB");
+
+/* ---------- keerkoppelingen: Masson MMW 4250 ---------- */
+function keerkoppeling(zc, kant) {
+  const g = new THREE.Group(); g.position.z = zc; scene.add(g);
+  const so = Math.sign(zc);
+  mesh(cylX(0.46,0.15,40), MAT.masson, V3(-0.22,0.95,0), g);             // aansluithuis op vliegwielhuis
+  mesh(box(0.62,0.66,0.86), MAT.masson, V3(-0.6,0.93,0), g);              // hoofdhuis
+  mesh(cylX(0.36,0.62,32), MAT.masson, V3(-0.6,1.18,0), g);               // bovenkant rond
+  mesh(box(0.2,0.12,0.26), MAT.donker, V3(-0.6,1.6,0), g);                // stuurventiel
+  mesh(box(0.03,0.14,0.03), MAT.rood, V3(-0.6,1.72,0.08), g);
+  mesh(cylX(0.075,0.5,18), MAT.staal, V3(-0.6,0.95,so*0.5), g);           // oliekoeler
+  for (const x of [-0.8,-0.4]) mesh(cylZ(0.02,0.1,8), MAT.staal, V3(x,0.95,so*0.46), g);
+  const cm = carterMat(0x5d6f80);                                          // carter keerkoppeling (doorzichtig)
+  mesh(box(0.62,0.3,0.86), cm, V3(-0.6,0.45,0), g);
+  const oil = mesh(box(0.58,1,0.82), MAT.olie, V3(-0.6,0.31,0), g);
+  TANKMESH[kant==="BB"?"KBB":"KSB"] = {mesh:oil, y0:0.305, h:0.29};
+  for (const s of [-1,1]) mesh(box(0.7,0.08,0.14), MAT.donker, V3(-0.6,0.62,s*0.5), g);   // voeten
+  mesh(cylX(0.21,0.08,32), MAT.staal, V3(-0.95,0.55,0), g);               // uitgaande flens
+  mesh(cylX(0.07,3.6,16), MAT.staal, V3(-2.8,0.55,0), g);                 // schroefas
+  label(V3(-0.6,1.95,zc), `Keerkoppeling ${kant}<small>Masson MMW 4250</small><span class=lvl data-t="${kant==="BB"?"KBB":"KSB"}" data-pre="carter "></span>`, "groot");
+}
+keerkoppeling(-1.6, "BB");
+keerkoppeling(1.6, "SB");
+
+/* ---------- vuile-olietank en lekbak ---------- */
+{ // vuile-olietank tussen de keerkoppelingen
+  const x0=-1.1, x1=-0.1, z=0.8, h=0.7;
+  mesh(box(x1-x0,h,z), MAT.glas, V3((x0+x1)/2,h/2+0.01,0));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(box(x1-x0,h,z)), new THREE.LineBasicMaterial({color:0x3a4048}));
+  e.position.set((x0+x1)/2,h/2+0.01,0); scene.add(e);
+  const oil = mesh(box(x1-x0-0.03,1,z-0.03), MAT.olie, V3((x0+x1)/2,0.02,0));
+  TANKMESH.VOT = {mesh:oil, y0:0.015, h:h-0.03};
+  mesh(cylY(0.1,0.04,20), MAT.donker, V3(-0.35,h+0.03,0.15));            // mangat
+  label(V3(-0.6,0.85,0), "Vuile-olietank <span class=lvl data-t='VOT'></span>", "groot");
+}
+{ // lekbak onder de trap
+  const x0=-3.0, x1=-2.3, z0=0.1, z1=0.8, h=0.22, t=0.02, m=std(0x7b838a,{r:0.6,m:0.5});
+  mesh(box(x1-x0,t,z1-z0), m, V3((x0+x1)/2,t/2,(z0+z1)/2));
+  for (const [w,d,x,z] of [[x1-x0,t,(x0+x1)/2,z0],[x1-x0,t,(x0+x1)/2,z1],[t,z1-z0,x0,(z0+z1)/2],[t,z1-z0,x1,(z0+z1)/2]])
+    mesh(box(w,h,d), m, V3(x,h/2,z));
+  const oil = mesh(box(x1-x0-0.04,1,z1-z0-0.04), MAT.olie, V3((x0+x1)/2,0.02,(z0+z1)/2));
+  TANKMESH.LEK = {mesh:oil, y0:0.02, h:0.17};
+  label(V3(-2.65,0.35,0.95), "Lekbak <span class=lvl data-t='LEK'></span>", "groot");
+}
+
+/* ---------- leidingen ---------- */
+// punten in stroomrichting; zelfde namen als in de 2D-versie (zie logica.js)
+const RR = 0.032, RB = 0.028;
+const P3 = {
+  a1:[[0.4,0.25,-1.6],[0.4,0.12,-1.6],[0.4,0.12,-2.6],[0.4,0.3,-2.6]],
+  a2:[[0.4,0.3,-2.6],[0.4,0.54,-2.6]],
+  a3:[[0.4,0.76,-2.6],[0.4,1.05,-2.6],[0.4,1.05,-2.4],[1.6,1.05,-2.4],[1.6,1.05,-2.15]],
+  a4:[[0.4,0.3,-2.6],[0.95,0.3,-2.6],[0.95,1.6,-2.6]],
+  a5:[[0.95,1.6,-2.6],[-1.4,1.6,-2.6],[-1.4,0.12,-2.6],[-1.4,0.12,-1.6]],
+  k1:[[-0.45,0.3,-1.6],[-0.45,0.12,-1.6],[-1.4,0.12,-1.6]],
+  c2:[[-1.4,0.12,-1.6],[-1.4,0.12,-0.3]],
+  l1:[[-1.4,0.12,-0.3],[-3.4,0.12,-0.3],[-3.4,0.4,-0.3]],
+  l2:[[-2.65,0.04,0.45],[-2.65,0.4,0.45],[-3.4,0.4,0.45],[-3.4,0.4,-0.3]],
+  l3:[[-3.4,0.4,-0.3],[-3.4,0.4,-0.9],[-3.4,0.42,-0.9]],
+  p1:[[-3.32,0.3,-0.9],[-3.0,0.3,-0.9],[-3.0,0.9,-0.9],[-3.0,0.9,0],[-0.95,0.9,0],[-0.95,0.71,0]],
+  b1:[[0.4,0.25,1.6],[0.4,0.12,1.6],[0.4,0.12,2.6],[0.4,0.3,2.6]],
+  b2:[[0.4,0.3,2.6],[-0.45,0.3,2.6]],
+  k2:[[-0.45,0.3,1.6],[-0.45,0.18,1.6],[-0.45,0.18,2.6],[-0.45,0.3,2.6]],
+  b5:[[-0.45,0.3,2.6],[-1.4,0.3,2.6],[-1.4,0.12,2.6],[-1.4,0.12,-0.3]],
+  b3:[[0.4,0.3,2.6],[0.84,0.3,2.6]],
+  b4:[[0.95,0.41,2.6],[0.95,1.05,2.6],[0.95,1.05,2.4],[1.6,1.05,2.4],[1.6,1.05,2.15]],
+};
+const LUBE = new Set(["a2","a3","b3","b4"]);
+function bochtPad(pts, r=0.07) {   // rechte stukken met afgeronde bochten
+  const v = pts.map(p=>V3(...p)), path = new THREE.CurvePath();
+  let cur = v[0].clone();
+  for (let i=1;i<v.length;i++) {
+    const p = v[i];
+    if (i < v.length-1) {
+      const n = v[i+1], d1 = p.clone().sub(v[i-1]), d2 = n.clone().sub(p);
+      const rr = Math.min(r, d1.length()/2, d2.length()/2);
+      const a = p.clone().sub(d1.normalize().multiplyScalar(rr)), b = p.clone().add(d2.normalize().multiplyScalar(rr));
+      if (a.distanceTo(cur)>1e-4) path.add(new THREE.LineCurve3(cur.clone(), a));
+      path.add(new THREE.QuadraticBezierCurve3(a, p.clone(), b)); cur = b;
+    } else path.add(new THREE.LineCurve3(cur.clone(), p.clone()));
+  }
+  return path;
+}
+function streepTex(kleur) {
+  const c = document.createElement("canvas"); c.width=64; c.height=4;
+  const x = c.getContext("2d"); x.fillStyle=kleur; x.fillRect(0,0,38,4);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+}
+const E3 = {};
+for (const id in P3) {
+  const path = bochtPad(P3[id]), len = path.getLength(), seg = Math.max(12, Math.round(len*30));
+  const lube = LUBE.has(id), r = lube ? RB : RR;
+  mesh(new THREE.TubeGeometry(path, seg, r, 12, false), lube ? MAT.zwart : MAT.rood);
+  for (const p of [P3[id][0], P3[id][P3[id].length-1]]) mesh(new THREE.SphereGeometry(r*1.15,12,8), lube?MAT.zwart:MAT.rood, V3(...p));
+  const tex = streepTex(lube ? "#b07a10" : "#2e3192"); tex.repeat.set(len/0.2, 1);
+  const fm = new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false});
+  const f = new THREE.Mesh(new THREE.TubeGeometry(path, seg, r*1.45, 12, false), fm);
+  f.visible = false; f.renderOrder = 2; scene.add(f);
+  E3[id] = {flow:f, tex};
+}
+
+/* ---------- afsluiters ---------- */
+const PICK = [];   // klikbare meshes
+const DIR = {"+x":V3(1,0,0),"-x":V3(-1,0,0),"+y":V3(0,1,0),"-y":V3(0,-1,0),"+z":V3(0,0,1),"-z":V3(0,0,-1)};
+function kegel(g, dir, mat) {   // kegel met de punt in het midden, basis naar 'dir'
+  const k = new THREE.Mesh(new THREE.ConeGeometry(0.062,0.1,20), mat);
+  k.position.copy(DIR[dir].clone().multiplyScalar(0.05));
+  k.quaternion.setFromUnitVectors(V3(0,1,0), DIR[dir].clone().negate());
+  k.castShadow = true; g.add(k); return k;
+}
+function hintBol(g) {
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.17,20,14), new THREE.MeshBasicMaterial({color:0xff8c00, transparent:true, opacity:0.35, depthWrite:false}));
+  h.visible = false; g.add(h); return h;
+}
+function raakBol(g, data) {
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.15,12,8), new THREE.MeshBasicMaterial({visible:false}));
+  h.userData = data; g.add(h); PICK.push(h); return h;
+}
+function afsluiter2(id, naam, num, pos, as, steel, labelOff=[0,0.2,0]) {
+  const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
+  const mats = [std(0xed1c24), std(0xed1c24)];
+  const [a,b] = as==="x"?["-x","+x"]:as==="y"?["-y","+y"]:["-z","+z"];
+  const k = [kegel(g,a,mats[0]), kegel(g,b,mats[1])];
+  mesh(new THREE.SphereGeometry(0.03,12,8), MAT.donker, V3(0,0,0), g);
+  const sd = DIR[steel]; const st = mesh(cylY(0.012,0.12,8), MAT.donker, sd.clone().multiplyScalar(0.06), g);
+  st.quaternion.setFromUnitVectors(V3(0,1,0), sd);
+  const wiel = mesh(new THREE.TorusGeometry(0.06,0.012,8,24), std(0x444a52), sd.clone().multiplyScalar(0.12), g);
+  wiel.quaternion.setFromUnitVectors(V3(0,0,1), sd);
+  const hint = hintBol(g);
+  g.traverse(o=>{ if (o.isMesh && o!==hint) { o.userData={valve:id}; } });
+  raakBol(g, {valve:id});
+  const lbl = label(V3(pos[0]+labelOff[0],pos[1]+labelOff[1],pos[2]+labelOff[2]), "", "num", {valve:id});
+  VALVES[id] = {id, naam, type:2, open:false, mats, hint, lbl, num};
+}
+function afsluiter3(id, naam, num, pos, ports, labelOff=[0,0.22,0]) {
+  const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
+  const mats = {c:std(0x39b54a), vsm:std(0x39b54a), afv:std(0xed1c24)};
+  for (const k of ["c","vsm","afv"]) kegel(g, ports[k], mats[k]);
+  mesh(new THREE.SphereGeometry(0.035,12,8), MAT.donker, V3(0,0,0), g);
+  // hendel: wijst naar de open uitgang
+  const hendel = new THREE.Group(); g.add(hendel);
+  const hm = mesh(box(0.16,0.02,0.025), std(0xd9b400), V3(0.08,0,0), hendel);
+  const hint = hintBol(g);
+  raakBol(g, {valve:id});
+  g.traverse(o=>{ if (o.isMesh && o!==hint) o.userData={valve:id}; });
+  const lbl = label(V3(pos[0]+labelOff[0],pos[1]+labelOff[1],pos[2]+labelOff[2]), "", "num", {valve:id});
+  VALVES[id] = {id, naam, type:3, pos:"vsm", mats, hint, lbl, num, hendel, ports};
+}
+afsluiter3("v1B","1 BB – driewegkraan carter HM BB","1 BB",[0.4,0.3,-2.6],{c:"-y",vsm:"+y",afv:"+x"},[-0.3,-0.1,-0.2]);
+afsluiter2("v2B","2 BB – afsluiter vuile olie HM BB","2 BB",[0.68,0.3,-2.6],"x","-z",[0,-0.12,-0.25]);
+afsluiter2("v3B","3 BB – afsluiter vuile olie HM BB","3 BB",[0.95,0.65,-2.6],"y","-z",[0,0.05,-0.25]);
+afsluiter2("pvB","Persafsluiter voorsmeerpomp BB","pers",[0.4,0.9,-2.6],"y","-z",[0,0.05,-0.25]);
+afsluiter2("v4B","4 BB – aftap keerkoppeling BB","4 BB",[-0.9,0.12,-1.6],"x","+y",[0,0.25,0]);
+afsluiter3("v1S","1 SB – driewegkraan carter HM SB","1 SB",[0.4,0.3,2.6],{c:"-y",vsm:"+x",afv:"-x"},[0,-0.12,0.25]);
+afsluiter2("v4S","4 SB – aftap keerkoppeling SB","4 SB",[-0.45,0.18,2.1],"z","+y",[0,0.22,0]);
+
+/* ---------- pompen ---------- */
+function pomp(id, naam, pos, motorDir, labelPos) {
+  const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
+  const d = DIR[motorDir];
+  const q = new THREE.Quaternion().setFromUnitVectors(V3(0,1,0), d);
+  const kop = mesh(cylY(0.11,0.13,28), MAT.staal, V3(0,0,0), g); kop.quaternion.copy(q);
+  const mot = mesh(cylY(0.1,0.3,28), MAT.motor, d.clone().multiplyScalar(0.23), g); mot.quaternion.copy(q);
+  const kap = mesh(cylY(0.09,0.05,28), MAT.donker, d.clone().multiplyScalar(0.405), g); kap.quaternion.copy(q);
+  mesh(box(0.1,0.08,0.1), MAT.motor, d.clone().multiplyScalar(0.23).add(V3(0,0.12,0)), g);
+  // draai-indicator: blauwe ring om de pompkop
+  const ring = new THREE.Group(); ring.quaternion.copy(q); g.add(ring);
+  for (let i=0;i<6;i++) { const b = new THREE.Mesh(box(0.03,0.02,0.05), new THREE.MeshBasicMaterial({color:0x2e3192})); const a=i/6*Math.PI*2; b.position.set(Math.cos(a)*0.15,0,Math.sin(a)*0.15); b.rotation.y=-a; ring.add(b); }
+  ring.visible = false;
+  const lamp = mesh(new THREE.SphereGeometry(0.025,12,8), new THREE.MeshStandardMaterial({color:0x777777}), d.clone().multiplyScalar(0.23).add(V3(0,0.18,0)), g);
+  const hint = hintBol(g); hint.scale.setScalar(1.6);
+  g.traverse(o=>{ if (o.isMesh && o!==hint) o.userData={pump:id}; });
+  const hit = raakBol(g, {pump:id}); hit.scale.setScalar(1.5);
+  const lbl = label(V3(...labelPos), "", "pomp", {pump:id});
+  PUMPS[id] = {id, naam, on:false, ring, lamp, hint, lbl};
+}
+pomp("CP","Carterpomp",[-3.4,0.3,-0.9],"-x",[-3.6,0.75,-0.9]);
+pomp("VB","Voorsmeerpomp BB",[0.4,0.65,-2.6],"-x",[0.15,0.98,-2.85]);
+pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
+
+/* ---------- weergave per frame ---------- */
+const GRN3 = new THREE.Color(0x39b54a), RED3 = new THREE.Color(0xed1c24);
+let t3 = 0;
+VIEW.render = function(hints, dt) {
+  t3 += dt;
+  const puls = 0.25 + 0.2*Math.sin(t3*6);
+  for (const id in E3) {
+    const on = FLOW.active.has(id); E3[id].flow.visible = on;
+    if (on && !paused) E3[id].tex.offset.x -= dt*1.6;
+  }
+  for (const id in VALVES) { const v = VALVES[id];
+    if (v.type===2) { v.mats.forEach(m=>m.color.copy(v.open?GRN3:RED3)); }
+    else {
+      v.mats.vsm.color.copy(v.pos==="vsm"?GRN3:RED3); v.mats.afv.color.copy(v.pos==="afv"?GRN3:RED3);
+      v.hendel.quaternion.setFromUnitVectors(V3(1,0,0), DIR[v.ports[v.pos]]);
+    }
+    v.hint.visible = !!hints[id]; v.hint.material.opacity = puls;
+    const st = v.type===3 ? (v.pos==="afv"?"vuile olie":"voorsmeren") : (v.open?"open":"dicht");
+    const html = `${v.num} · ${st}`; if (v.lbl.el.innerHTML!==html) v.lbl.el.innerHTML = html;
+    v.lbl.el.className = "lbl num " + ((v.type===3 ? true : v.open) ? "open" : "dicht") + (hints[id]?" hint":"");
+  }
+  for (const id in PUMPS) { const p = PUMPS[id];
+    p.ring.visible = p.on; if (p.on && !paused) p.ring.rotation.y += dt*8;
+    p.lamp.material.color.set(p.on?0x39b54a:0x777777); p.lamp.material.emissive.set(p.on?0x1f8a2e:0x000000);
+    p.hint.visible = !!hints[id]; p.hint.material.opacity = puls;
+    const html = `${p.naam} · ${p.on?"AAN":"UIT"}`; if (p.lbl.el.innerHTML!==html) p.lbl.el.innerHTML = html;
+    p.lbl.el.className = "lbl pomp" + (p.on?" aan":"") + (hints[id]?" hint":"");
+  }
+  for (const k in TANKMESH) { const T = TANKMESH[k], l = Math.max(0.002, TANK[k].lvl);
+    T.mesh.scale.y = T.h*l; T.mesh.position.y = T.y0 + T.h*l/2; T.mesh.visible = TANK[k].lvl>0.002; }
+  document.querySelectorAll(".lvl").forEach(s=>{ const T=TANK[s.dataset.t]; const t = (s.dataset.pre||"")+peilTxt(T)+(T.bekend?" van "+T.vol+" L":" (inhoud ?)"); if (s.textContent!==t) s.textContent=t; });
+  // camera-overgang
+  if (camAnim) { camAnim.t = Math.min(1, camAnim.t + dt*1.8); const e = 1-Math.pow(1-camAnim.t,3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+    if (camAnim.t>=1) camAnim = null; }
+  controls.update();
+  renderer.render(scene, camera);
+  // labels plaatsen
+  const w = stage.clientWidth, h = stage.clientHeight, v = new THREE.Vector3();
+  for (const L of LABELS) { v.copy(L.pos).project(camera);
+    if (v.z>1 || v.x<-1.2 || v.x>1.2 || v.y<-1.2 || v.y>1.2) { L.el.style.display="none"; continue; }
+    L.el.style.display=""; L.el.style.transform = `translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`; }
+};
+
+/* ---------- camera ---------- */
+const VIEWS = {
+  over:  [V3(-6.2,4.6,6.4), V3(-0.7,0.6,0)],
+  boven: [V3(-0.8,12.5,0.01), V3(-0.8,0,0)],
+  achter:[V3(-8.0,2.6,0), V3(-0.2,0.8,0)],
+  bb:    [V3(-0.6,2.8,-7.2), V3(-0.6,0.7,0)],
+  sb:    [V3(-0.6,2.8,7.2), V3(-0.6,0.7,0)],
+};
+let camAnim = null;
+function zetView(k, direct) {
+  const [p,t] = VIEWS[k];
+  document.querySelectorAll("#views button").forEach(b=>b.classList.toggle("on", b.dataset.v===k));
+  if (direct) { camera.position.copy(p); controls.target.copy(t); return; }
+  camAnim = {t:0, p0:camera.position.clone(), p1:p.clone(), t0:controls.target.clone(), t1:t.clone()};
+}
+document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>zetView(b.dataset.v));
+zetView("over", true);
+function resize() { const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+
+/* ---------- schakelaars ---------- */
+document.getElementById("chkPlaten").onchange = e => { PLATEN.visible = e.target.checked; };
+document.getElementById("chkLabels").onchange = e => { labelsEl.classList.toggle("uit", !e.target.checked); };
+document.getElementById("chkDoor").onchange = e => {
+  for (const m of ENGINE_MATS) { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.22 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; }
+};
+
+/* ---------- klikken en aanwijzen ---------- */
+const ray = new THREE.Raycaster(), muis = new THREE.Vector2(), tip = document.getElementById("tip");
+function raak(ev) {
+  const r = canvas.getBoundingClientRect();
+  muis.set(((ev.clientX-r.left)/r.width)*2-1, -((ev.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(muis, camera);
+  const hit = ray.intersectObjects(PICK, false)[0];
+  return hit ? hit.object.userData : null;
+}
+let down = null;
+canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener("pointerup", e => {
+  if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
+  const d = raak(e); if (!d) return;
+  if (d.valve) bedienAfsluiter(d.valve); else if (d.pump) bedienPomp(d.pump);
+});
+canvas.addEventListener("pointermove", e => {
+  const d = raak(e);
+  canvas.style.cursor = d ? "pointer" : "";
+  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.valve ? VALVES[d.valve].naam : PUMPS[d.pump].naam+" – klik om aan/uit te zetten";
+    tip.style.left = (e.clientX-r.left+14)+"px"; tip.style.top = (e.clientY-r.top+14)+"px"; tip.style.opacity = 1; }
+  else tip.style.opacity = 0;
+});
+labelsEl.addEventListener("click", e => {
+  const l = e.target.closest(".lbl"); if (!l) return;
+  if (l.dataset.valve) bedienAfsluiter(l.dataset.valve); else if (l.dataset.pump) bedienPomp(l.dataset.pump);
+});
+
+start();
+</script>
+</body>
+</html>
