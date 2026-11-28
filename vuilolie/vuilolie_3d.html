@@ -2914,7 +2914,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.9;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xc9cfd6);
+scene.background = new THREE.Color(0xdfe4ea);
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture; pm.dispose(); }
 const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
 const controls = new THREE.OrbitControls(camera, canvas);
@@ -2949,19 +2949,6 @@ const TRAAN = canvasTex(128,128,(x,w,h)=>{      // traanplaat (bump)
     const g=x.createLinearGradient(-12,0,12,0); g.addColorStop(0,"#9a9a9a"); g.addColorStop(0.5,"#e0e0e0"); g.addColorStop(1,"#9a9a9a");
     x.fillStyle=g; x.beginPath(); x.ellipse(0,0,12,3.2,0,0,Math.PI*2); x.fill(); x.restore(); }
 },[1,1],false);
-const BILGE = canvasTex(256,256,(x,w,h)=>{     // bodem met wrangen, wat vuil
-  x.fillStyle="#585c60"; x.fillRect(0,0,w,h);
-  for (let i=0;i<260;i++) { const r=6+Math.random()*50, px=Math.random()*w, py=Math.random()*h, v=Math.random()<0.6?0:255;
-    const g=x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,`rgba(${v},${v},${v},0.07)`); g.addColorStop(1,`rgba(${v},${v},${v},0)`); x.fillStyle=g; x.fillRect(px-r,py-r,2*r,2*r); }
-  for (const y of [0,128]) { x.fillStyle="rgba(30,32,35,.55)"; x.fillRect(0,y,w,10); x.fillStyle="rgba(255,255,255,.12)"; x.fillRect(0,y+10,w,3); }
-  for (let i=0;i<14;i++) { x.fillStyle=`rgba(40,25,10,${0.05+Math.random()*0.12})`; x.beginPath(); x.ellipse(Math.random()*w,Math.random()*h,10+Math.random()*40,6+Math.random()*20,Math.random()*3,0,Math.PI*2); x.fill(); }
-},[4,6.8]);
-const WAND = canvasTex(256,512,(x,w,h)=>{      // geschilderde huid met spanten en langsverband
-  ruis(x,w,h,"#dcd9d2",120,0.03,10,80);
-  for (const X of [0,128]) { const g=x.createLinearGradient(X,0,X+22,0); g.addColorStop(0,"rgba(0,0,0,.28)"); g.addColorStop(0.4,"rgba(255,255,255,.25)"); g.addColorStop(1,"rgba(0,0,0,.05)"); x.fillStyle=g; x.fillRect(X,0,22,h); }
-  x.fillStyle="rgba(0,0,0,.18)"; x.fillRect(0,300,w,8); x.fillStyle="rgba(255,255,255,.3)"; x.fillRect(0,308,w,3);
-  const g=x.createLinearGradient(0,h-90,0,h); g.addColorStop(0,"rgba(80,60,40,0)"); g.addColorStop(1,"rgba(80,60,40,.35)"); x.fillStyle=g; x.fillRect(0,h-90,w,90);
-},[4,1]);
 
 /* ---------- materialen ---------- */
 const V3 = (x,y,z) => new THREE.Vector3(x,y,z);
@@ -3011,28 +2998,12 @@ function label(pos, html, cls="", data) {
   const L = {el:d, pos:pos.clone()}; LABELS.push(L); return L;
 }
 
-/* ---------- ruimte: bodem, huid, schotten (poppenhuis: de wand aan jouw kant is onzichtbaar) ---------- */
-const RX0=-4.8, RX1=3.2, RZ=3.4, RH=3.2;
-function wand(w, h, pos, rotY, rotX=0, mat) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), mat); m.position.copy(pos); m.rotation.set(rotX, rotY, 0, "YXZ");
-  m.receiveShadow = true; scene.add(m); return m;
-}
-{ const bodem = std(0xffffff,{r:0.8,m:0.2,extra:{map:BILGE}}); bodem.map = BILGE;
-  wand(RX1-RX0, 2*RZ, V3((RX0+RX1)/2,0,0), 0, -Math.PI/2, bodem);
-  const wm = (rx) => { const t = WAND.clone(); t.needsUpdate = true; t.repeat.set(rx,1); return std(0xffffff,{r:0.7,m:0.05,extra:{map:t}}); };
-  wand(RX1-RX0, RH, V3((RX0+RX1)/2,RH/2,-RZ), 0, 0, wm((RX1-RX0)/1));          // huid BB
-  wand(RX1-RX0, RH, V3((RX0+RX1)/2,RH/2, RZ), Math.PI, 0, wm((RX1-RX0)/1));    // huid SB
-  wand(2*RZ, RH, V3(RX0,RH/2,0), Math.PI/2, 0, wm(2*RZ));                      // achterschot
-  wand(2*RZ, RH, V3(RX1,RH/2,0), -Math.PI/2, 0, wm(2*RZ));                     // voorschot
-  // huidverbanden onderaan (kim)
-  for (const s of [-1,1]) mesh(box(RX1-RX0,0.25,0.12), MAT.fund, V3((RX0+RX1)/2,0.12,s*(RZ-0.06)));
-  // TL-armaturen boven tegen het dek
-  window.LAMPEN = new THREE.Group(); scene.add(LAMPEN);   // verborgen als je van boven het dek kijkt
-  for (const x of [-3,-0.5,2]) for (const z of [-1.6,1.6]) {
-    mesh(box(1.2,0.06,0.16), std(0xdfe3e6,{r:0.5,m:0.3}), V3(x,RH-0.05,z), LAMPEN);
-    mesh(box(1.1,0.02,0.1), new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xfff8e8, emissiveIntensity:1.2}), V3(x,RH-0.09,z), LAMPEN);
-  }
-}
+/* ---------- ruimte: ondergrond en vloerplaten ---------- */
+const RH = 3.2;   // hoogte tot het dek (boven deze hoogte vallen de lampen weg)
+// eenvoudige lichte ondergrond, alleen om schaduwen op te vangen
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(14,10), new THREE.MeshStandardMaterial({color:0xd5dae0, roughness:0.95, metalness:0}));
+  m.rotation.x = -Math.PI/2; m.position.set(-0.8,0,0); m.receiveShadow = true; scene.add(m); }
+window.LAMPEN = new THREE.Group(); scene.add(LAMPEN);
 { const g = new THREE.Group(); scene.add(g);
   const tm = TRAAN.clone(); tm.needsUpdate = true; tm.repeat.set(2.4,2.4);
   const pm = new THREE.MeshStandardMaterial({color:0xa9afb5, roughness:0.38, metalness:0.85, bumpMap:tm, bumpScale:0.004, roughnessMap:RUIS, transparent:true, opacity:0.92});
