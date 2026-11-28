@@ -504,7 +504,7 @@ function meter(cx, cy, r, val, min, max, labels, zones, eenheid, digitaal, icoon
     s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="${lang?2:1}"/>`; }
   labels.forEach((l,i)=>{ const v = min + (max-min)*i/(labels.length-1), [x,y]=P(v,r*0.6);
     s += `<text x="${x}" y="${y+4}" font-size="${Math.min(r*0.17, labels.length>7 ? 13 : 99)}" text-anchor="middle" fill="#222">${l}</text>`; });
-  const [nx,ny] = P(val, r*0.78), [bx,by] = P(val+(max-min)*0.5, r*0.12);
+  const an = ang(val), [nx,ny] = [cx + Math.cos(an)*r*0.78, cy - Math.sin(an)*r*0.78], [bx,by] = [cx - Math.cos(an)*r*0.16, cy + Math.sin(an)*r*0.16];   // naald door het midden, staartje er recht tegenover
   s += `<line x1="${bx}" y1="${by}" x2="${nx}" y2="${ny}" stroke="#d01818" stroke-width="${r*0.045}" stroke-linecap="round"/>
     <circle cx="${cx}" cy="${cy}" r="${r*0.13}" fill="#222"/>
     <text x="${cx-r*0.45}" y="${cy+r*0.42}" font-size="${r*0.17}" fill="#333">${eenheid}</text>
