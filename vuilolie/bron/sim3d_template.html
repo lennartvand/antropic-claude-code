@@ -84,6 +84,7 @@
       </span>
       <label><input type="checkbox" id="chkPlaten"> Vloerplaten</label>
       <label><input type="checkbox" id="chkDoor"> Motoren doorzichtig</label>
+      <label title="Carters en vuile-olietank doorzichtig, zodat je het oliepeil ziet"><input type="checkbox" id="chkPeil" checked> Peilen zien</label>
       <label><input type="checkbox" id="chkLabels" checked> Namen</label>
     </div>
     <div id="titel3d"><b>Vuile olie MK-achter · 3D</b><br>Slepen = draaien · rechts slepen = schuiven · scrollen = zoomen<br>Klik op een afsluiter of pomp om te bedienen. Maten en plaatsing zijn schematisch.</div>
@@ -95,6 +96,9 @@ __ZIJPANEEL__
 
 <script>__THREE__</script>
 <script>__ORBIT__</script>
+<script>__ROOMENV__</script>
+<script>__RBOX__</script>
+<script>__BGU__</script>
 <script id="gegevens">
 __GEGEVENS__
 </script>
@@ -114,43 +118,83 @@ renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.9;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdfe4ea);
+scene.background = new THREE.Color(0xc9cfd6);
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture; pm.dispose(); }
 const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.12;
 controls.maxPolarAngle = Math.PI*0.495; controls.minDistance = 1.5; controls.maxDistance = 25;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7a8696, 0.6));
-const sun = new THREE.DirectionalLight(0xffffff, 0.85);
-sun.position.set(3, 9, 4); sun.castShadow = true;
+scene.add(new THREE.HemisphereLight(0xfff6e8, 0x5d6670, 0.2));
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.1);      // als de TL-verlichting boven in de machinekamer
+sun.position.set(2.5, 9, 3.5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
 sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera, {left:-7,right:7,top:6,bottom:-6,near:1,far:25});
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(-6,4,-5); scene.add(fill);
+const fill = new THREE.DirectionalLight(0xdde6ff, 0.35); fill.position.set(-6,4,-5); scene.add(fill);
+
+/* ---------- texturen (in de browser getekend, geen bestanden nodig) ---------- */
+function canvasTex(w, h, draw, rep=[1,1], srgb=true) {
+  const c = document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep);
+  if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+}
+function ruis(x, w, h, basis, n, amp, rmin, rmax) {   // zachte vlekken
+  x.fillStyle = basis; x.fillRect(0,0,w,h);
+  for (let i=0;i<n;i++) { const v = Math.random()<0.5?0:255, r = rmin+Math.random()*(rmax-rmin), px=Math.random()*w, py=Math.random()*h;
+    const g = x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,`rgba(${v},${v},${v},${amp})`); g.addColorStop(1,`rgba(${v},${v},${v},0)`);
+    x.fillStyle = g; x.fillRect(px-r,py-r,2*r,2*r); }
+}
+const RUIS = canvasTex(256,256,(x,w,h)=>ruis(x,w,h,"#8a8a8a",500,0.12,4,30),[2,2],false);
+const KORREL = canvasTex(128,128,(x,w,h)=>{ const id=x.createImageData(w,h); for (let i=0;i<w*h;i++){ const v=118+Math.random()*20|0; id.data.set([v,v,v,255],i*4);} x.putImageData(id,0,0); },[4,4],false);
+const TRAAN = canvasTex(128,128,(x,w,h)=>{      // traanplaat (bump)
+  x.fillStyle="#808080"; x.fillRect(0,0,w,h);
+  for (let i=0;i<4;i++) for (let j=0;j<4;j++) { x.save(); x.translate(i*32+16,j*32+16); x.rotate(((i+j)%2?1:-1)*Math.PI/4);
+    const g=x.createLinearGradient(-12,0,12,0); g.addColorStop(0,"#9a9a9a"); g.addColorStop(0.5,"#e0e0e0"); g.addColorStop(1,"#9a9a9a");
+    x.fillStyle=g; x.beginPath(); x.ellipse(0,0,12,3.2,0,0,Math.PI*2); x.fill(); x.restore(); }
+},[1,1],false);
+const BILGE = canvasTex(256,256,(x,w,h)=>{     // bodem met wrangen, wat vuil
+  x.fillStyle="#585c60"; x.fillRect(0,0,w,h);
+  for (let i=0;i<260;i++) { const r=6+Math.random()*50, px=Math.random()*w, py=Math.random()*h, v=Math.random()<0.6?0:255;
+    const g=x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,`rgba(${v},${v},${v},0.07)`); g.addColorStop(1,`rgba(${v},${v},${v},0)`); x.fillStyle=g; x.fillRect(px-r,py-r,2*r,2*r); }
+  for (const y of [0,128]) { x.fillStyle="rgba(30,32,35,.55)"; x.fillRect(0,y,w,10); x.fillStyle="rgba(255,255,255,.12)"; x.fillRect(0,y+10,w,3); }
+  for (let i=0;i<14;i++) { x.fillStyle=`rgba(40,25,10,${0.05+Math.random()*0.12})`; x.beginPath(); x.ellipse(Math.random()*w,Math.random()*h,10+Math.random()*40,6+Math.random()*20,Math.random()*3,0,Math.PI*2); x.fill(); }
+},[4,6.8]);
+const WAND = canvasTex(256,512,(x,w,h)=>{      // geschilderde huid met spanten en langsverband
+  ruis(x,w,h,"#dcd9d2",120,0.03,10,80);
+  for (const X of [0,128]) { const g=x.createLinearGradient(X,0,X+22,0); g.addColorStop(0,"rgba(0,0,0,.28)"); g.addColorStop(0.4,"rgba(255,255,255,.25)"); g.addColorStop(1,"rgba(0,0,0,.05)"); x.fillStyle=g; x.fillRect(X,0,22,h); }
+  x.fillStyle="rgba(0,0,0,.18)"; x.fillRect(0,300,w,8); x.fillStyle="rgba(255,255,255,.3)"; x.fillRect(0,308,w,3);
+  const g=x.createLinearGradient(0,h-90,0,h); g.addColorStop(0,"rgba(80,60,40,0)"); g.addColorStop(1,"rgba(80,60,40,.35)"); x.fillStyle=g; x.fillRect(0,h-90,w,90);
+},[4,1]);
 
 /* ---------- materialen ---------- */
 const V3 = (x,y,z) => new THREE.Vector3(x,y,z);
-const std = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:o.r??0.55, metalness:o.m??0.15, ...(o.extra||{})});
+const std = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:o.r??0.55, metalness:o.m??0.15, ...(o.rm?{roughnessMap:o.rm}:{}), ...(o.bm?{bumpMap:o.bm, bumpScale:o.bs??0.001}:{}), ...(o.extra||{})});
+const verf = (color, o={}) => new THREE.MeshPhysicalMaterial({color, roughness:o.r??0.45, metalness:0, clearcoat:o.cc??0.3, clearcoatRoughness:0.35, roughnessMap:RUIS, bumpMap:RUIS, bumpScale:0.0006});
 const MAT = {
-  cat:   std(0xe0a000, {r:0.5, m:0.12}),         // Caterpillar-geel
-  catD:  std(0xc28800, {r:0.55, m:0.12}),
-  geel:  std(0xffd21a, {r:0.4,  m:0.1}),
-  rubber:std(0x1b1b1b, {r:0.9,  m:0.0}),
-  filter:std(0x3a3d40, {r:0.7,  m:0.1}),         // luchtfilter
-  filter2:std(0xe9e6dc, {r:0.5, m:0.1}),         // olie- en brandstoffilters
-  masson:std(0x5d6f80, {r:0.5,  m:0.25}),          // kleur keerkoppeling: aanname
-  staal: std(0xa7adb3, {r:0.35, m:0.7}),
-  donker:std(0x33373c, {r:0.6,  m:0.3}),
-  fund:  std(0x5a5f66, {r:0.7,  m:0.2}),
-  rood:  std(0xc4161c, {r:0.6, m:0.05}),
-  zwart: std(0x2b2b2b, {r:0.5,  m:0.2}),
-  motor: std(0x3c5f8f, {r:0.5,  m:0.25}),
-  olie:  new THREE.MeshStandardMaterial({color:0x5b3a12, roughness:0.25, metalness:0.0, transparent:true, opacity:0.92}),
-  glas:  new THREE.MeshStandardMaterial({color:0x8fa3b5, roughness:0.2, metalness:0.1, transparent:true, opacity:0.22, depthWrite:false, side:THREE.DoubleSide}),
+  cat:   verf(0xc98600, {r:0.4}),                       // Caterpillar-geel
+  catD:  verf(0xa86d00, {r:0.45}),
+  geel:  verf(0xffd21a),
+  rubber:std(0x161616, {r:0.95, m:0.0}),
+  filter:std(0x2f3235, {r:0.8,  m:0.05, rm:KORREL}),   // luchtfilter
+  filter2:verf(0xe9e6dc, {r:0.4}),             // olie- en brandstoffilters
+  masson:verf(0x485868, {r:0.45}),              // kleur keerkoppeling: aanname
+  staal: std(0xb9bec4, {r:0.28, m:0.9, rm:RUIS}),
+  gietijzer: std(0x4a4f55, {r:0.6, m:0.6, rm:KORREL, bm:KORREL, bs:0.0015}),
+  donker:std(0x2e3236, {r:0.55, m:0.35, rm:RUIS}),
+  fund:  verf(0x555b62, {r:0.6, cc:0.1}),
+  rood:  verf(0x8e0c10, {r:0.5, cc:0.1}),
+  zwart: verf(0x242424, {r:0.45}),
+  motor: verf(0x2f5285, {r:0.4}),
+  olie:  new THREE.MeshPhysicalMaterial({color:0x2b1a08, roughness:0.08, metalness:0.0, clearcoat:1, transparent:true, opacity:0.95}),
+  glas:  new THREE.MeshStandardMaterial({color:0x8fa3b5, roughness:0.15, metalness:0.1, transparent:true, opacity:0.22, depthWrite:false, side:THREE.DoubleSide}),
 };
 const ENGINE_MATS = [MAT.cat, MAT.catD, MAT.masson];
-const carterMat = c => new THREE.MeshStandardMaterial({color:c, roughness:0.4, metalness:0.1, transparent:true, opacity:0.3, depthWrite:false, side:THREE.DoubleSide});
+const PEIL_MATS = [];   // doorzichtige carters en tank (schakelaar "Peilen zien")
+const carterMat = c => { const m = new THREE.MeshStandardMaterial({color:c, roughness:0.35, metalness:0.1, transparent:true, opacity:0.3, depthWrite:false, side:THREE.DoubleSide}); PEIL_MATS.push(m); return m; };
 
 function mesh(geo, mat, pos, parent=scene, rot) {
   const m = new THREE.Mesh(geo, mat);
@@ -159,10 +203,10 @@ function mesh(geo, mat, pos, parent=scene, rot) {
   m.castShadow = !mat.transparent; m.receiveShadow = true;
   parent.add(m); return m;
 }
-const box = (w,h,d) => new THREE.BoxGeometry(w,h,d);
-const cylX = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s).rotateZ(Math.PI/2);   // as langs x
-const cylY = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s);
-const cylZ = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s).rotateX(Math.PI/2);
+const box = (w,h,d) => { const r = Math.min(0.02, Math.min(w,h,d)*0.2); return r>0.002 ? new THREE.RoundedBoxGeometry(w,h,d,2,r) : new THREE.BoxGeometry(w,h,d); };
+const cylX = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s).rotateZ(Math.PI/2);   // as langs x
+const cylY = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s);
+const cylZ = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s).rotateX(Math.PI/2);
 
 /* ---------- labels (HTML boven het 3D-beeld) ---------- */
 const LABELS = [];
@@ -174,19 +218,40 @@ function label(pos, html, cls="", data) {
   const L = {el:d, pos:pos.clone()}; LABELS.push(L); return L;
 }
 
-/* ---------- ruimte: bilge, vloerplaten, trap ---------- */
-mesh(box(10,0.04,7.4), std(0x9aa2ab,{r:0.9,m:0.05}), V3(-0.9,-0.02,0));
+/* ---------- ruimte: bodem, huid, schotten (poppenhuis: de wand aan jouw kant is onzichtbaar) ---------- */
+const RX0=-4.8, RX1=3.2, RZ=3.4, RH=3.2;
+function wand(w, h, pos, rotY, rotX=0, mat) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), mat); m.position.copy(pos); m.rotation.set(rotX, rotY, 0, "YXZ");
+  m.receiveShadow = true; scene.add(m); return m;
+}
+{ const bodem = std(0xffffff,{r:0.8,m:0.2,extra:{map:BILGE}}); bodem.map = BILGE;
+  wand(RX1-RX0, 2*RZ, V3((RX0+RX1)/2,0,0), 0, -Math.PI/2, bodem);
+  const wm = (rx) => { const t = WAND.clone(); t.needsUpdate = true; t.repeat.set(rx,1); return std(0xffffff,{r:0.7,m:0.05,extra:{map:t}}); };
+  wand(RX1-RX0, RH, V3((RX0+RX1)/2,RH/2,-RZ), 0, 0, wm((RX1-RX0)/1));          // huid BB
+  wand(RX1-RX0, RH, V3((RX0+RX1)/2,RH/2, RZ), Math.PI, 0, wm((RX1-RX0)/1));    // huid SB
+  wand(2*RZ, RH, V3(RX0,RH/2,0), Math.PI/2, 0, wm(2*RZ));                      // achterschot
+  wand(2*RZ, RH, V3(RX1,RH/2,0), -Math.PI/2, 0, wm(2*RZ));                     // voorschot
+  // huidverbanden onderaan (kim)
+  for (const s of [-1,1]) mesh(box(RX1-RX0,0.25,0.12), MAT.fund, V3((RX0+RX1)/2,0.12,s*(RZ-0.06)));
+  // TL-armaturen boven tegen het dek
+  window.LAMPEN = new THREE.Group(); scene.add(LAMPEN);   // verborgen als je van boven het dek kijkt
+  for (const x of [-3,-0.5,2]) for (const z of [-1.6,1.6]) {
+    mesh(box(1.2,0.06,0.16), std(0xdfe3e6,{r:0.5,m:0.3}), V3(x,RH-0.05,z), LAMPEN);
+    mesh(box(1.1,0.02,0.1), new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xfff8e8, emissiveIntensity:1.2}), V3(x,RH-0.09,z), LAMPEN);
+  }
+}
 { const g = new THREE.Group(); scene.add(g);
-  const pm = new THREE.MeshStandardMaterial({color:0x9ea6ad, roughness:0.6, metalness:0.5, transparent:true, opacity:0.35, depthWrite:false});
+  const tm = TRAAN.clone(); tm.needsUpdate = true; tm.repeat.set(2.4,2.4);
+  const pm = new THREE.MeshStandardMaterial({color:0xa9afb5, roughness:0.38, metalness:0.85, bumpMap:tm, bumpScale:0.004, roughnessMap:RUIS, transparent:true, opacity:0.92});
   for (let x=-4.4; x<2.9; x+=0.62) for (let z=-3.0; z<3.0; z+=0.62) {
     if (Math.abs(Math.abs(z+0.31)-1.6)<0.75 && x>-1.0 && x<2.6) continue;   // gat rond motoren en keerkoppelingen
-    const p = mesh(box(0.6,0.02,0.6), pm, V3(x+0.31,1.0,z+0.31), g); p.castShadow=false;
+    const p = mesh(box(0.6,0.012,0.6), pm, V3(x+0.31,1.0,z+0.31), g);
   }
   window.PLATEN = g; g.visible = false;
 }
 { // trap van de vloerplaten naar boven; de carterpomp en de lekbak zitten eronder
   const g = new THREE.Group(); scene.add(g);
-  const m = new THREE.MeshStandardMaterial({color:0x8b939b, roughness:0.5, metalness:0.6, transparent:true, opacity:0.45, depthWrite:false});
+  const m = new THREE.MeshStandardMaterial({color:0x9aa1a8, roughness:0.4, metalness:0.8, roughnessMap:RUIS, transparent:true, opacity:0.55, depthWrite:false});
   const x0=-2.5, x1=-4.3, y0=1.0, y1=3.2, z0=-1.25, z1=-0.35, n=10;
   const len = Math.hypot(x1-x0,y1-y0), ang = Math.atan2(y1-y0, x1-x0);
   for (const z of [z0,z1]) { const s = mesh(box(len,0.16,0.03), m, V3((x0+x1)/2,(y0+y1)/2,z), g); s.rotation.z = ang; }
@@ -297,29 +362,49 @@ function hoofdmotor(zc, kant) {
   const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
   const plate = mesh(new THREE.PlaneGeometry(0.3,0.11), new THREE.MeshStandardMaterial({map:tex, roughness:0.6}), V3(2.752,1.9,0), g);
   plate.rotation.y = Math.PI/2;
+  OCCL.push(new THREE.Box3(V3(0,0.3,zc-0.55), V3(2.5,1.7,zc+0.55)));
   label(V3(1.2,2.15,zc), `Hoofdmotor ${kant}<small>Caterpillar C32</small><span class=lvl data-t="${kant==="BB"?"CBB":"CSB"}" data-pre="carter "></span>`, "groot");
 }
+const OCCL = [];   // grove kisten voor het verbergen van labels achter motoren
 hoofdmotor(-1.6, "BB");
 hoofdmotor(1.6, "SB");
 
 /* ---------- keerkoppelingen: Masson MMW 4250 ---------- */
 function keerkoppeling(zc, kant) {
   const g = new THREE.Group(); g.position.z = zc; scene.add(g);
-  const so = Math.sign(zc);
-  mesh(cylX(0.46,0.15,40), MAT.masson, V3(-0.22,0.95,0), g);             // aansluithuis op vliegwielhuis
-  mesh(box(0.62,0.66,0.86), MAT.masson, V3(-0.6,0.93,0), g);              // hoofdhuis
-  mesh(cylX(0.36,0.62,32), MAT.masson, V3(-0.6,1.18,0), g);               // bovenkant rond
-  mesh(box(0.2,0.12,0.26), MAT.donker, V3(-0.6,1.6,0), g);                // stuurventiel
+  const so = Math.sign(zc), M = MAT.masson, D = MAT.donker, S = MAT.staal;
+  mesh(cylX(0.46,0.15,48), M, V3(-0.22,0.95,0), g);                       // aansluithuis op vliegwielhuis
+  for (let i=0;i<16;i++) { const a=i/16*Math.PI*2; mesh(cylX(0.014,0.03,8), D, V3(-0.14,0.95+Math.sin(a)*0.43,Math.cos(a)*0.43), g); }
+  mesh(box(0.62,0.66,0.86), M, V3(-0.6,0.93,0), g);                        // hoofdhuis
+  mesh(cylX(0.36,0.62,40), M, V3(-0.6,1.18,0), g);                         // bovenkant rond
+  for (const x of [-0.82,-0.6,-0.38]) for (const s of [-1,1]) mesh(box(0.025,0.5,0.03), M, V3(x,0.88,s*0.44), g);   // ribben
+  mesh(box(0.66,0.025,0.9), M, V3(-0.6,0.6,0), g);                          // deelvlak
+  for (let i=0;i<6;i++) for (const s of [-1,1]) mesh(cylY(0.012,0.04,8), D, V3(-0.86+i*0.105,0.625,s*0.44), g);
+  mesh(box(0.2,0.12,0.26), D, V3(-0.6,1.6,0), g);                           // stuurventiel
   mesh(box(0.03,0.14,0.03), MAT.rood, V3(-0.6,1.72,0.08), g);
-  mesh(cylX(0.075,0.5,18), MAT.staal, V3(-0.6,0.95,so*0.5), g);           // oliekoeler
-  for (const x of [-0.8,-0.4]) mesh(cylZ(0.02,0.1,8), MAT.staal, V3(x,0.95,so*0.46), g);
+  mesh(cylY(0.03,0.08,12), D, V3(-0.78,1.56,-0.08), g);                     // ontluchter
+  mesh(cylX(0.075,0.5,24), S, V3(-0.6,0.95,so*0.5), g);                     // oliekoeler
+  for (const x of [-0.85,-0.35]) mesh(cylX(0.085,0.03,24), M, V3(x,0.95,so*0.5), g);
+  for (const x of [-0.8,-0.4]) mesh(cylZ(0.02,0.1,8), S, V3(x,0.95,so*0.46), g);
+  mesh(cylZ(0.035,0.02,20), MAT.glas, V3(-0.45,0.5,so*0.44), g);           // kijkglas
+  const cv = document.createElement("canvas"); cv.width=256; cv.height=80;
+  const cx = cv.getContext("2d"); cx.fillStyle="#cfd3d6"; cx.fillRect(0,0,256,80); cx.fillStyle="#222"; cx.font="bold 34px Arial"; cx.textAlign="center"; cx.fillText("MMW 4250",128,52);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  const plate = mesh(new THREE.PlaneGeometry(0.22,0.07), new THREE.MeshStandardMaterial({map:tex, roughness:0.5, metalness:0.3}), V3(-0.6,1.1,-so*0.432), g);
+  plate.rotation.y = so>0 ? Math.PI : 0;
   const cm = carterMat(0x5d6f80);                                          // carter keerkoppeling (doorzichtig)
   mesh(box(0.62,0.3,0.86), cm, V3(-0.6,0.45,0), g);
   const oil = mesh(box(0.58,1,0.82), MAT.olie, V3(-0.6,0.31,0), g);
   TANKMESH[kant==="BB"?"KBB":"KSB"] = {mesh:oil, y0:0.305, h:0.29};
-  for (const s of [-1,1]) mesh(box(0.7,0.08,0.14), MAT.donker, V3(-0.6,0.62,s*0.5), g);   // voeten
-  mesh(cylX(0.21,0.08,32), MAT.staal, V3(-0.95,0.55,0), g);               // uitgaande flens
-  mesh(cylX(0.07,3.6,16), MAT.staal, V3(-2.8,0.55,0), g);                 // schroefas
+  for (const s of [-1,1]) { mesh(box(0.7,0.08,0.14), D, V3(-0.6,0.62,s*0.5), g); mesh(box(0.6,0.06,0.16), MAT.rubber, V3(-0.6,0.57,s*0.5), g); }
+  mesh(cylX(0.21,0.08,40), S, V3(-0.95,0.55,0), g);                         // uitgaande flens
+  mesh(cylX(0.21,0.08,40), S, V3(-1.04,0.55,0), g);                         // schroefasflens
+  for (let i=0;i<8;i++) { const a=i/8*Math.PI*2; mesh(cylX(0.016,0.2,8), D, V3(-1.0,0.55+Math.sin(a)*0.16,Math.cos(a)*0.16), g); }
+  mesh(cylX(0.07,3.72,24), S, V3(-2.94,0.55,0), g);                         // schroefas
+  mesh(cylX(0.16,0.12,32), D, V3(-4.74,0.55,0), g);                         // keerring schroefaskoker
+  mesh(box(0.12,0.5,0.35), MAT.fund, V3(-3.0,0.25,0), g);                   // asdrager
+  mesh(cylX(0.1,0.14,24), MAT.gietijzer, V3(-3.0,0.55,0), g);
+  OCCL.push(new THREE.Box3(V3(-0.9,0.3,zc-0.42), V3(-0.15,1.4,zc+0.42)));
   label(V3(-0.6,1.95,zc), `Keerkoppeling ${kant}<small>Masson MMW 4250</small><span class=lvl data-t="${kant==="BB"?"KBB":"KSB"}" data-pre="carter "></span>`, "groot");
 }
 keerkoppeling(-1.6, "BB");
@@ -327,17 +412,26 @@ keerkoppeling(1.6, "SB");
 
 /* ---------- vuile-olietank en lekbak ---------- */
 { // vuile-olietank tussen de keerkoppelingen
-  const x0=-1.1, x1=-0.1, z=0.8, h=0.7;
-  mesh(box(x1-x0,h,z), MAT.glas, V3((x0+x1)/2,h/2+0.01,0));
-  const e = new THREE.LineSegments(new THREE.EdgesGeometry(box(x1-x0,h,z)), new THREE.LineBasicMaterial({color:0x3a4048}));
-  e.position.set((x0+x1)/2,h/2+0.01,0); scene.add(e);
-  const oil = mesh(box(x1-x0-0.03,1,z-0.03), MAT.olie, V3((x0+x1)/2,0.02,0));
+  const x0=-1.1, x1=-0.1, z=0.8, h=0.7, cx=(x0+x1)/2;
+  const tm = carterMat(0x7d868f); tm.opacity = 0.28;
+  mesh(box(x1-x0,h,z), tm, V3(cx,h/2+0.01,0));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1-x0,h,z)), new THREE.LineBasicMaterial({color:0x3a4048}));
+  e.position.set(cx,h/2+0.01,0); scene.add(e);
+  const oil = mesh(box(x1-x0-0.03,1,z-0.03), MAT.olie, V3(cx,0.02,0));
   TANKMESH.VOT = {mesh:oil, y0:0.015, h:h-0.03};
-  mesh(cylY(0.1,0.04,20), MAT.donker, V3(-0.35,h+0.03,0.15));            // mangat
+  mesh(cylY(0.12,0.03,32), MAT.fund, V3(-0.35,h+0.025,0.15));                // mangat
+  for (let i=0;i<8;i++) { const a=i/8*Math.PI*2; mesh(cylY(0.01,0.03,6), MAT.donker, V3(-0.35+Math.cos(a)*0.1,h+0.045,0.15+Math.sin(a)*0.1)); }
+  mesh(cylY(0.03,0.35,16), MAT.fund, V3(-0.95,h+0.18,-0.25));               // ontluchting
+  mesh(cylX(0.035,0.08,16), MAT.fund, V3(-0.95+0.03,h+0.36,-0.25));
+  // peilglas aan de voorkant
+  const pg = mesh(cylY(0.018,h-0.1,16), MAT.glas, V3(x1+0.05,h/2,0.25));
+  for (const y of [0.06,h-0.04]) mesh(cylX(0.012,0.06,8), MAT.staal, V3(x1+0.025,y,0.25));
+  const pgOil = mesh(cylY(0.013,1,12), MAT.olie, V3(x1+0.05,0.05,0.25));
+  TANKMESH.VOTglas = {mesh:pgOil, y0:0.05, h:h-0.1, tank:"VOT"};
   label(V3(-0.6,0.85,0), "Vuile-olietank <span class=lvl data-t='VOT'></span>", "groot");
 }
 { // lekbak onder de trap
-  const x0=-3.0, x1=-2.3, z0=0.1, z1=0.8, h=0.22, t=0.02, m=std(0x7b838a,{r:0.6,m:0.5});
+  const x0=-3.0, x1=-2.3, z0=0.1, z1=0.8, h=0.22, t=0.02, m=std(0x8a9299,{r:0.35,m:0.85,rm:RUIS});
   mesh(box(x1-x0,t,z1-z0), m, V3((x0+x1)/2,t/2,(z0+z1)/2));
   for (const [w,d,x,z] of [[x1-x0,t,(x0+x1)/2,z0],[x1-x0,t,(x0+x1)/2,z1],[t,z1-z0,x0,(z0+z1)/2],[t,z1-z0,x1,(z0+z1)/2]])
     mesh(box(w,h,d), m, V3(x,h/2,z));
@@ -394,7 +488,14 @@ for (const id in P3) {
   const path = bochtPad(P3[id]), len = path.getLength(), seg = Math.max(12, Math.round(len*30));
   const lube = LUBE.has(id), r = lube ? RB : RR;
   mesh(new THREE.TubeGeometry(path, seg, r, 12, false), lube ? MAT.zwart : MAT.rood);
-  for (const p of [P3[id][0], P3[id][P3[id].length-1]]) mesh(new THREE.SphereGeometry(r*1.15,12,8), lube?MAT.zwart:MAT.rood, V3(...p));
+  for (const p of [P3[id][0], P3[id][P3[id].length-1]]) mesh(new THREE.SphereGeometry(r*1.05,16,12), lube?MAT.zwart:MAT.rood, V3(...p));
+  // pijpbeugels met steun naar de bodem op lange, hooggelegen stukken
+  const pts = P3[id].map(q=>V3(...q));
+  for (let i=1;i<pts.length;i++) { const A=pts[i-1], B=pts[i], L=A.distanceTo(B);
+    if (Math.abs(A.y-B.y)>0.01 || A.y<0.35 || L<0.9) continue;
+    for (let t=0.5/L*1; t<1; t+= 1.0/L) { const q = A.clone().lerp(B,t);
+      const ring = mesh(new THREE.TorusGeometry(r*1.25,0.007,8,20), MAT.staal, q); ring.quaternion.setFromUnitVectors(V3(0,0,1), B.clone().sub(A).normalize());
+      mesh(box(0.035,q.y-r*1.3,0.035), MAT.fund, V3(q.x,(q.y-r*1.3)/2,q.z)); } }
   const tex = streepTex(lube ? "#b07a10" : "#2e3192"); tex.repeat.set(len/0.2, 1);
   const fm = new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false});
   const f = new THREE.Mesh(new THREE.TubeGeometry(path, seg, r*1.45, 12, false), fm);
@@ -405,11 +506,15 @@ for (const id in P3) {
 /* ---------- afsluiters ---------- */
 const PICK = [];   // klikbare meshes
 const DIR = {"+x":V3(1,0,0),"-x":V3(-1,0,0),"+y":V3(0,1,0),"-y":V3(0,-1,0),"+z":V3(0,0,1),"-z":V3(0,0,-1)};
-function kegel(g, dir, mat) {   // kegel met de punt in het midden, basis naar 'dir'
-  const k = new THREE.Mesh(new THREE.ConeGeometry(0.062,0.1,20), mat);
-  k.position.copy(DIR[dir].clone().multiplyScalar(0.05));
-  k.quaternion.setFromUnitVectors(V3(0,1,0), DIR[dir].clone().negate());
-  k.castShadow = true; g.add(k); return k;
+function lijn(g, dir, len, r, mat, from=0) {   // cilinder vanuit het midden in richting dir
+  const d = DIR[dir], m = mesh(cylY(r,len,24), mat, d.clone().multiplyScalar(from+len/2), g);
+  m.quaternion.setFromUnitVectors(V3(0,1,0), d); return m;
+}
+function flens(g, dir, at, mat=MAT.gietijzer) {
+  lijn(g, dir, 0.018, 0.064, mat, at);
+  const d = DIR[dir], q = new THREE.Quaternion().setFromUnitVectors(V3(0,1,0), d);
+  for (let i=0;i<4;i++) { const a=i/4*Math.PI*2+Math.PI/4, o = V3(Math.cos(a)*0.048,0,Math.sin(a)*0.048).applyQuaternion(q);
+    const b = mesh(cylY(0.008,0.03,8), MAT.staal, d.clone().multiplyScalar(at+0.009).add(o), g); b.quaternion.copy(q); }
 }
 function hintBol(g) {
   const h = new THREE.Mesh(new THREE.SphereGeometry(0.17,20,14), new THREE.MeshBasicMaterial({color:0xff8c00, transparent:true, opacity:0.35, depthWrite:false}));
@@ -421,33 +526,43 @@ function raakBol(g, data) {
 }
 function afsluiter2(id, naam, num, pos, as, steel, labelOff=[0,0.2,0]) {
   const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
-  const mats = [std(0xed1c24), std(0xed1c24)];
   const [a,b] = as==="x"?["-x","+x"]:as==="y"?["-y","+y"]:["-z","+z"];
-  const k = [kegel(g,a,mats[0]), kegel(g,b,mats[1])];
-  mesh(new THREE.SphereGeometry(0.03,12,8), MAT.donker, V3(0,0,0), g);
-  const sd = DIR[steel]; const st = mesh(cylY(0.012,0.12,8), MAT.donker, sd.clone().multiplyScalar(0.06), g);
-  st.quaternion.setFromUnitVectors(V3(0,1,0), sd);
-  const wiel = mesh(new THREE.TorusGeometry(0.06,0.012,8,24), std(0x444a52), sd.clone().multiplyScalar(0.12), g);
-  wiel.quaternion.setFromUnitVectors(V3(0,0,1), sd);
+  const lijf = mesh(new THREE.SphereGeometry(0.05,24,16), MAT.gietijzer, V3(0,0,0), g);
+  lijf.scale.copy(V3(1,1,1).add(DIR[b].clone().multiply(DIR[b]).multiplyScalar(0.45)));
+  for (const d of [a,b]) { lijn(g, d, 0.05, 0.038, MAT.gietijzer, 0.03); flens(g, d, 0.07); }
+  lijn(g, steel, 0.07, 0.028, MAT.gietijzer, 0.03);                   // deksel
+  lijn(g, steel, 0.008, 0.04, MAT.gietijzer, 0.095);
+  lijn(g, steel, 0.06, 0.007, MAT.staal, 0.1);                         // spindel
+  const wm = verf(0xb3151b, {r:0.35});                                  // handwiel: groen = open, rood = dicht
+  const sd = DIR[steel], wiel = new THREE.Group(); wiel.position.copy(sd.clone().multiplyScalar(0.15)); wiel.quaternion.setFromUnitVectors(V3(0,1,0), sd); g.add(wiel);
+  mesh(new THREE.TorusGeometry(0.06,0.01,10,32).rotateX(Math.PI/2), wm, V3(0,0,0), wiel);
+  for (let i=0;i<3;i++) { const sp = mesh(box(0.12,0.008,0.012), wm, V3(0,0,0), wiel); sp.rotation.y = i*Math.PI/3; }
+  mesh(cylY(0.014,0.02,12), wm, V3(0,0,0), wiel);
   const hint = hintBol(g);
   g.traverse(o=>{ if (o.isMesh && o!==hint) { o.userData={valve:id}; } });
   raakBol(g, {valve:id});
   const lbl = label(V3(pos[0]+labelOff[0],pos[1]+labelOff[1],pos[2]+labelOff[2]), "", "num", {valve:id});
-  VALVES[id] = {id, naam, type:2, open:false, mats, hint, lbl, num};
+  VALVES[id] = {id, naam, type:2, open:false, mats:[wm], hint, lbl, num, wiel, sd};
 }
 function afsluiter3(id, naam, num, pos, ports, labelOff=[0,0.22,0]) {
   const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
-  const mats = {c:std(0x39b54a), vsm:std(0x39b54a), afv:std(0xed1c24)};
-  for (const k of ["c","vsm","afv"]) kegel(g, ports[k], mats[k]);
-  mesh(new THREE.SphereGeometry(0.035,12,8), MAT.donker, V3(0,0,0), g);
-  // hendel: wijst naar de open uitgang
-  const hendel = new THREE.Group(); g.add(hendel);
-  const hm = mesh(box(0.16,0.02,0.025), std(0xd9b400), V3(0.08,0,0), hendel);
+  mesh(new THREE.SphereGeometry(0.058,24,16), MAT.gietijzer, V3(0,0,0), g);
+  const mats = {c:verf(0x2f9e44), vsm:verf(0x2f9e44), afv:verf(0xb3151b)};   // gekleurde kraag per aansluiting
+  for (const k of ["c","vsm","afv"]) { lijn(g, ports[k], 0.04, 0.036, MAT.gietijzer, 0.04); flens(g, ports[k], 0.075);
+    const kr = mesh(new THREE.TorusGeometry(0.04,0.009,8,24), mats[k], DIR[ports[k]].clone().multiplyScalar(0.06), g);
+    kr.quaternion.setFromUnitVectors(V3(0,0,1), DIR[ports[k]]); }
+  // as en hendel (wijst naar de open uitgang)
+  const vrij = ["+x","-x","+y","-y","+z","-z"].find(d=>!Object.values(ports).includes(d) && !Object.values(ports).includes(d[0]==="+"?"-"+d[1]:"+"+d[1]));
+  const as = vrij || "+z";
+  lijn(g, as, 0.06, 0.012, MAT.staal, 0.05);
+  const hendel = new THREE.Group(); hendel.position.copy(DIR[as].clone().multiplyScalar(0.11)); g.add(hendel);
+  mesh(box(0.17,0.018,0.03), MAT.staal, V3(0.085,0,0), hendel);
+  mesh(box(0.08,0.028,0.04), MAT.rood, V3(0.15,0,0), hendel);
   const hint = hintBol(g);
   raakBol(g, {valve:id});
   g.traverse(o=>{ if (o.isMesh && o!==hint) o.userData={valve:id}; });
   const lbl = label(V3(pos[0]+labelOff[0],pos[1]+labelOff[1],pos[2]+labelOff[2]), "", "num", {valve:id});
-  VALVES[id] = {id, naam, type:3, pos:"vsm", mats, hint, lbl, num, hendel, ports};
+  VALVES[id] = {id, naam, type:3, pos:"vsm", mats, hint, lbl, num, hendel, ports, as};
 }
 afsluiter3("v1B","1 BB – driewegkraan carter HM BB","1 BB",[0.4,0.3,-2.6],{c:"-y",vsm:"+y",afv:"+x"},[-0.3,-0.1,-0.2]);
 afsluiter2("v2B","2 BB – afsluiter vuile olie HM BB","2 BB",[0.68,0.3,-2.6],"x","-z",[0,-0.12,-0.25]);
@@ -462,10 +577,18 @@ function pomp(id, naam, pos, motorDir, labelPos) {
   const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
   const d = DIR[motorDir];
   const q = new THREE.Quaternion().setFromUnitVectors(V3(0,1,0), d);
-  const kop = mesh(cylY(0.11,0.13,28), MAT.staal, V3(0,0,0), g); kop.quaternion.copy(q);
-  const mot = mesh(cylY(0.1,0.3,28), MAT.motor, d.clone().multiplyScalar(0.23), g); mot.quaternion.copy(q);
-  const kap = mesh(cylY(0.09,0.05,28), MAT.donker, d.clone().multiplyScalar(0.405), g); kap.quaternion.copy(q);
-  mesh(box(0.1,0.08,0.1), MAT.motor, d.clone().multiplyScalar(0.23).add(V3(0,0.12,0)), g);
+  const at = (t, extra=V3(0,0,0)) => d.clone().multiplyScalar(t).add(extra);
+  const kop = mesh(cylY(0.11,0.12,40), MAT.gietijzer, V3(0,0,0), g); kop.quaternion.copy(q);       // pomphuis
+  const lh = mesh(cylY(0.06,0.06,24), MAT.gietijzer, at(0.09), g); lh.quaternion.copy(q);          // lantaarnstuk
+  const fl = mesh(cylY(0.105,0.025,40), MAT.motor, at(0.13), g); fl.quaternion.copy(q);            // motorflens
+  const mot = mesh(cylY(0.095,0.3,40), MAT.motor, at(0.28), g); mot.quaternion.copy(q);           // motor
+  for (let i=0;i<16;i++) { const a=i/16*Math.PI*2, o=V3(Math.cos(a)*0.1,0,Math.sin(a)*0.1).applyQuaternion(q);
+    const rib = mesh(box(0.012,0.26,0.012), MAT.motor, at(0.28,o), g); rib.quaternion.copy(q); }     // koelribben
+  const kap = mesh(cylY(0.09,0.07,40), MAT.donker, at(0.465), g); kap.quaternion.copy(q);          // ventilatorkap
+  for (const r of [0.03,0.055,0.08]) { const t = mesh(new THREE.TorusGeometry(r,0.004,6,24).rotateX(Math.PI/2), MAT.staal, at(0.5), g); t.quaternion.copy(q); }
+  mesh(box(0.1,0.07,0.1), MAT.motor, at(0.24,V3(0,0.12,0)), g);                                    // klemmenkast
+  mesh(cylX(0.012,0.04,8), MAT.zwart, at(0.24,V3(0,0.13,0.06)), g);
+  const voet = mesh(box(0.42,0.02,0.2), MAT.fund, at(0.2,V3(0,-0.115,0)), g); voet.quaternion.setFromUnitVectors(V3(1,0,0), V3(Math.abs(d.x),0,Math.abs(d.z)).lengthSq()?V3(Math.abs(d.x),0,Math.abs(d.z)):V3(1,0,0));
   // draai-indicator: blauwe ring om de pompkop
   const ring = new THREE.Group(); ring.quaternion.copy(q); g.add(ring);
   for (let i=0;i<6;i++) { const b = new THREE.Mesh(box(0.03,0.02,0.05), new THREE.MeshBasicMaterial({color:0x2e3192})); const a=i/6*Math.PI*2; b.position.set(Math.cos(a)*0.15,0,Math.sin(a)*0.15); b.rotation.y=-a; ring.add(b); }
@@ -483,7 +606,8 @@ pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
 
 /* ---------- weergave per frame ---------- */
 const GRN3 = new THREE.Color(0x39b54a), RED3 = new THREE.Color(0xed1c24);
-let t3 = 0;
+let t3 = 0, frameNr = 0;
+const occRay = new THREE.Raycaster(), tmpV = new THREE.Vector3();
 VIEW.render = function(hints, dt) {
   t3 += dt;
   const puls = 0.25 + 0.2*Math.sin(t3*6);
@@ -492,10 +616,10 @@ VIEW.render = function(hints, dt) {
     if (on && !paused) E3[id].tex.offset.x -= dt*1.6;
   }
   for (const id in VALVES) { const v = VALVES[id];
-    if (v.type===2) { v.mats.forEach(m=>m.color.copy(v.open?GRN3:RED3)); }
+    if (v.type===2) { v.mats.forEach(m=>m.color.copy(v.open?GRN3:RED3)); }   // handwiel
     else {
       v.mats.vsm.color.copy(v.pos==="vsm"?GRN3:RED3); v.mats.afv.color.copy(v.pos==="afv"?GRN3:RED3);
-      v.hendel.quaternion.setFromUnitVectors(V3(1,0,0), DIR[v.ports[v.pos]]);
+      v.hendel.quaternion.setFromUnitVectors(V3(1,0,0), DIR[v.ports[v.pos]]);   // hendel wijst naar de open uitgang
     }
     v.hint.visible = !!hints[id]; v.hint.material.opacity = puls;
     const st = v.type===3 ? (v.pos==="afv"?"vuile olie":"voorsmeren") : (v.open?"open":"dicht");
@@ -509,17 +633,22 @@ VIEW.render = function(hints, dt) {
     const html = `${p.naam} · ${p.on?"AAN":"UIT"}`; if (p.lbl.el.innerHTML!==html) p.lbl.el.innerHTML = html;
     p.lbl.el.className = "lbl pomp" + (p.on?" aan":"") + (hints[id]?" hint":"");
   }
-  for (const k in TANKMESH) { const T = TANKMESH[k], l = Math.max(0.002, TANK[k].lvl);
-    T.mesh.scale.y = T.h*l; T.mesh.position.y = T.y0 + T.h*l/2; T.mesh.visible = TANK[k].lvl>0.002; }
+  for (const k in TANKMESH) { const T = TANKMESH[k], tk = TANK[T.tank||k], l = Math.max(0.002, tk.lvl);
+    T.mesh.scale.y = T.h*l; T.mesh.position.y = T.y0 + T.h*l/2; T.mesh.visible = tk.lvl>0.002; }
   document.querySelectorAll(".lvl").forEach(s=>{ const T=TANK[s.dataset.t]; const t = (s.dataset.pre||"")+peilTxt(T)+(T.bekend?" van "+T.vol+" L":" (inhoud ?)"); if (s.textContent!==t) s.textContent=t; });
   // camera-overgang
   if (camAnim) { camAnim.t = Math.min(1, camAnim.t + dt*1.8); const e = 1-Math.pow(1-camAnim.t,3);
     camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
     if (camAnim.t>=1) camAnim = null; }
   controls.update();
+  LAMPEN.visible = camera.position.y < RH - 0.1;
   renderer.render(scene, camera);
   // labels plaatsen
   const w = stage.clientWidth, h = stage.clientHeight, v = new THREE.Vector3();
+  if ((frameNr++ % 3) === 0) for (const L of LABELS) {          // label achter een motor? dan vager
+    const dir = L.pos.clone().sub(camera.position), dist = dir.length(); occRay.set(camera.position, dir.normalize());
+    L.occ = OCCL.some(b => { const h = occRay.ray.intersectBox(b, tmpV); return h && h.distanceTo(camera.position) < dist-0.05 && !b.containsPoint(L.pos); });
+    L.el.style.opacity = L.occ ? 0.28 : 1; }
   for (const L of LABELS) { v.copy(L.pos).project(camera);
     if (v.z>1 || v.x<-1.2 || v.x>1.2 || v.y<-1.2 || v.y>1.2) { L.el.style.display="none"; continue; }
     L.el.style.display=""; L.el.style.transform = `translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`; }
@@ -547,6 +676,9 @@ new ResizeObserver(resize).observe(stage); resize();
 
 /* ---------- schakelaars ---------- */
 document.getElementById("chkPlaten").onchange = e => { PLATEN.visible = e.target.checked; };
+document.getElementById("chkPeil").onchange = e => {
+  for (const m of PEIL_MATS) { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.3 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; }
+};
 document.getElementById("chkLabels").onchange = e => { labelsEl.classList.toggle("uit", !e.target.checked); };
 document.getElementById("chkDoor").onchange = e => {
   for (const m of ENGINE_MATS) { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.22 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; }
@@ -580,6 +712,25 @@ labelsEl.addEventListener("click", e => {
   if (l.dataset.valve) bedienAfsluiter(l.dataset.valve); else if (l.dataset.pump) bedienPomp(l.dataset.pump);
 });
 
+(function samenvoegen() {   // vaste onderdelen per materiaal samenvoegen: veel minder tekenwerk voor de videokaart
+  const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
+  scene.updateMatrixWorld(true);
+  scene.traverse(o => {
+    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN) return;
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    if (!g.attributes.uv || !g.attributes.normal) return;
+    for (const k of Object.keys(g.attributes)) if (!["position","normal","uv"].includes(k)) g.deleteAttribute(k);
+    g.morphAttributes = {}; g.clearGroups(); g.applyMatrix4(o.matrixWorld);
+    const key = o.material.uuid + (o.castShadow?"s":"");
+    if (!groepen.has(key)) groepen.set(key, {mat:o.material, cast:o.castShadow, geos:[]});
+    groepen.get(key).geos.push(g); weg.push(o);
+  });
+  for (const o of weg) o.parent.remove(o);
+  for (const {mat,cast,geos} of groepen.values()) {
+    const m = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(geos), mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); }
+})();
+scene.traverse(o=>{ if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = o.material.metalness>0.5 ? 0.9 : 0.45; });
 start();
 </script>
 </body>

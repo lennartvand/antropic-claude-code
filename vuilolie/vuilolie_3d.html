@@ -84,6 +84,7 @@
       </span>
       <label><input type="checkbox" id="chkPlaten"> Vloerplaten</label>
       <label><input type="checkbox" id="chkDoor"> Motoren doorzichtig</label>
+      <label title="Carters en vuile-olietank doorzichtig, zodat je het oliepeil ziet"><input type="checkbox" id="chkPeil" checked> Peilen zien</label>
       <label><input type="checkbox" id="chkLabels" checked> Namen</label>
     </div>
     <div id="titel3d"><b>Vuile olie MK-achter · 3D</b><br>Slepen = draaien · rechts slepen = schuiven · scrollen = zoomen<br>Klik op een afsluiter of pomp om te bedienen. Maten en plaatsing zijn schematisch.</div>
@@ -1255,6 +1256,1432 @@
 	THREE.OrbitControls = OrbitControls;
 
 } )();</script>
+<script>( function () {
+
+	/**
+ * https://github.com/google/model-viewer/blob/master/packages/model-viewer/src/three-components/EnvironmentScene.ts
+ */
+	class RoomEnvironment extends THREE.Scene {
+
+		constructor() {
+
+			super();
+			const geometry = new THREE.BoxGeometry();
+			geometry.deleteAttribute( 'uv' );
+			const roomMaterial = new THREE.MeshStandardMaterial( {
+				side: THREE.BackSide
+			} );
+			const boxMaterial = new THREE.MeshStandardMaterial();
+			const mainLight = new THREE.PointLight( 0xffffff, 5.0, 28, 2 );
+			mainLight.position.set( 0.418, 16.199, 0.300 );
+			this.add( mainLight );
+			const room = new THREE.Mesh( geometry, roomMaterial );
+			room.position.set( - 0.757, 13.219, 0.717 );
+			room.scale.set( 31.713, 28.305, 28.591 );
+			this.add( room );
+			const box1 = new THREE.Mesh( geometry, boxMaterial );
+			box1.position.set( - 10.906, 2.009, 1.846 );
+			box1.rotation.set( 0, - 0.195, 0 );
+			box1.scale.set( 2.328, 7.905, 4.651 );
+			this.add( box1 );
+			const box2 = new THREE.Mesh( geometry, boxMaterial );
+			box2.position.set( - 5.607, - 0.754, - 0.758 );
+			box2.rotation.set( 0, 0.994, 0 );
+			box2.scale.set( 1.970, 1.534, 3.955 );
+			this.add( box2 );
+			const box3 = new THREE.Mesh( geometry, boxMaterial );
+			box3.position.set( 6.167, 0.857, 7.803 );
+			box3.rotation.set( 0, 0.561, 0 );
+			box3.scale.set( 3.927, 6.285, 3.687 );
+			this.add( box3 );
+			const box4 = new THREE.Mesh( geometry, boxMaterial );
+			box4.position.set( - 2.017, 0.018, 6.124 );
+			box4.rotation.set( 0, 0.333, 0 );
+			box4.scale.set( 2.002, 4.566, 2.064 );
+			this.add( box4 );
+			const box5 = new THREE.Mesh( geometry, boxMaterial );
+			box5.position.set( 2.291, - 0.756, - 2.621 );
+			box5.rotation.set( 0, - 0.286, 0 );
+			box5.scale.set( 1.546, 1.552, 1.496 );
+			this.add( box5 );
+			const box6 = new THREE.Mesh( geometry, boxMaterial );
+			box6.position.set( - 2.193, - 0.369, - 5.547 );
+			box6.rotation.set( 0, 0.516, 0 );
+			box6.scale.set( 3.875, 3.487, 2.986 );
+			this.add( box6 );
+
+			// -x right
+			const light1 = new THREE.Mesh( geometry, createAreaLightMaterial( 50 ) );
+			light1.position.set( - 16.116, 14.37, 8.208 );
+			light1.scale.set( 0.1, 2.428, 2.739 );
+			this.add( light1 );
+
+			// -x left
+			const light2 = new THREE.Mesh( geometry, createAreaLightMaterial( 50 ) );
+			light2.position.set( - 16.109, 18.021, - 8.207 );
+			light2.scale.set( 0.1, 2.425, 2.751 );
+			this.add( light2 );
+
+			// +x
+			const light3 = new THREE.Mesh( geometry, createAreaLightMaterial( 17 ) );
+			light3.position.set( 14.904, 12.198, - 1.832 );
+			light3.scale.set( 0.15, 4.265, 6.331 );
+			this.add( light3 );
+
+			// +z
+			const light4 = new THREE.Mesh( geometry, createAreaLightMaterial( 43 ) );
+			light4.position.set( - 0.462, 8.89, 14.520 );
+			light4.scale.set( 4.38, 5.441, 0.088 );
+			this.add( light4 );
+
+			// -z
+			const light5 = new THREE.Mesh( geometry, createAreaLightMaterial( 20 ) );
+			light5.position.set( 3.235, 11.486, - 12.541 );
+			light5.scale.set( 2.5, 2.0, 0.1 );
+			this.add( light5 );
+
+			// +y
+			const light6 = new THREE.Mesh( geometry, createAreaLightMaterial( 100 ) );
+			light6.position.set( 0.0, 20.0, 0.0 );
+			light6.scale.set( 1.0, 0.1, 1.0 );
+			this.add( light6 );
+
+		}
+		dispose() {
+
+			const resources = new Set();
+			this.traverse( object => {
+
+				if ( object.isMesh ) {
+
+					resources.add( object.geometry );
+					resources.add( object.material );
+
+				}
+
+			} );
+			for ( const resource of resources ) {
+
+				resource.dispose();
+
+			}
+
+		}
+
+	}
+	function createAreaLightMaterial( intensity ) {
+
+		const material = new THREE.MeshBasicMaterial();
+		material.color.setScalar( intensity );
+		return material;
+
+	}
+
+	THREE.RoomEnvironment = RoomEnvironment;
+
+} )();</script>
+<script>( function () {
+
+	const _tempNormal = new THREE.Vector3();
+	function getUv( faceDirVector, normal, uvAxis, projectionAxis, radius, sideLength ) {
+
+		const totArcLength = 2 * Math.PI * radius / 4;
+
+		// length of the planes between the arcs on each axis
+		const centerLength = Math.max( sideLength - 2 * radius, 0 );
+		const halfArc = Math.PI / 4;
+
+		// Get the vector projected onto the Y plane
+		_tempNormal.copy( normal );
+		_tempNormal[ projectionAxis ] = 0;
+		_tempNormal.normalize();
+
+		// total amount of UV space alloted to a single arc
+		const arcUvRatio = 0.5 * totArcLength / ( totArcLength + centerLength );
+
+		// the distance along one arc the point is at
+		const arcAngleRatio = 1.0 - _tempNormal.angleTo( faceDirVector ) / halfArc;
+		if ( Math.sign( _tempNormal[ uvAxis ] ) === 1 ) {
+
+			return arcAngleRatio * arcUvRatio;
+
+		} else {
+
+			// total amount of UV space alloted to the plane between the arcs
+			const lenUv = centerLength / ( totArcLength + centerLength );
+			return lenUv + arcUvRatio + arcUvRatio * ( 1.0 - arcAngleRatio );
+
+		}
+
+	}
+
+	class RoundedBoxGeometry extends THREE.BoxGeometry {
+
+		constructor( width = 1, height = 1, depth = 1, segments = 2, radius = 0.1 ) {
+
+			// ensure segments is odd so we have a plane connecting the rounded corners
+			segments = segments * 2 + 1;
+
+			// ensure radius isn't bigger than shortest side
+			radius = Math.min( width / 2, height / 2, depth / 2, radius );
+			super( 1, 1, 1, segments, segments, segments );
+
+			// if we just have one segment we're the same as a regular box
+			if ( segments === 1 ) return;
+			const geometry2 = this.toNonIndexed();
+			this.index = null;
+			this.attributes.position = geometry2.attributes.position;
+			this.attributes.normal = geometry2.attributes.normal;
+			this.attributes.uv = geometry2.attributes.uv;
+
+			//
+
+			const position = new THREE.Vector3();
+			const normal = new THREE.Vector3();
+			const box = new THREE.Vector3( width, height, depth ).divideScalar( 2 ).subScalar( radius );
+			const positions = this.attributes.position.array;
+			const normals = this.attributes.normal.array;
+			const uvs = this.attributes.uv.array;
+			const faceTris = positions.length / 6;
+			const faceDirVector = new THREE.Vector3();
+			const halfSegmentSize = 0.5 / segments;
+			for ( let i = 0, j = 0; i < positions.length; i += 3, j += 2 ) {
+
+				position.fromArray( positions, i );
+				normal.copy( position );
+				normal.x -= Math.sign( normal.x ) * halfSegmentSize;
+				normal.y -= Math.sign( normal.y ) * halfSegmentSize;
+				normal.z -= Math.sign( normal.z ) * halfSegmentSize;
+				normal.normalize();
+				positions[ i + 0 ] = box.x * Math.sign( position.x ) + normal.x * radius;
+				positions[ i + 1 ] = box.y * Math.sign( position.y ) + normal.y * radius;
+				positions[ i + 2 ] = box.z * Math.sign( position.z ) + normal.z * radius;
+				normals[ i + 0 ] = normal.x;
+				normals[ i + 1 ] = normal.y;
+				normals[ i + 2 ] = normal.z;
+				const side = Math.floor( i / faceTris );
+				switch ( side ) {
+
+					case 0:
+						// right
+
+						// generate UVs along Z then Y
+						faceDirVector.set( 1, 0, 0 );
+						uvs[ j + 0 ] = getUv( faceDirVector, normal, 'z', 'y', radius, depth );
+						uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'z', radius, height );
+						break;
+					case 1:
+						// left
+
+						// generate UVs along Z then Y
+						faceDirVector.set( - 1, 0, 0 );
+						uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'z', 'y', radius, depth );
+						uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'z', radius, height );
+						break;
+					case 2:
+						// top
+
+						// generate UVs along X then Z
+						faceDirVector.set( 0, 1, 0 );
+						uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'z', radius, width );
+						uvs[ j + 1 ] = getUv( faceDirVector, normal, 'z', 'x', radius, depth );
+						break;
+					case 3:
+						// bottom
+
+						// generate UVs along X then Z
+						faceDirVector.set( 0, - 1, 0 );
+						uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'z', radius, width );
+						uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'z', 'x', radius, depth );
+						break;
+					case 4:
+						// front
+
+						// generate UVs along X then Y
+						faceDirVector.set( 0, 0, 1 );
+						uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'y', radius, width );
+						uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'x', radius, height );
+						break;
+					case 5:
+						// back
+
+						// generate UVs along X then Y
+						faceDirVector.set( 0, 0, - 1 );
+						uvs[ j + 0 ] = getUv( faceDirVector, normal, 'x', 'y', radius, width );
+						uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'x', radius, height );
+						break;
+
+				}
+
+			}
+
+		}
+
+	}
+
+	THREE.RoundedBoxGeometry = RoundedBoxGeometry;
+
+} )();</script>
+<script>( function () {
+
+	function computeTangents() {
+
+		throw new Error( 'BufferGeometryUtils: computeTangents renamed to computeMikkTSpaceTangents.' );
+
+	}
+
+	function computeMikkTSpaceTangents( geometry, MikkTSpace, negateSign = true ) {
+
+		if ( ! MikkTSpace || ! MikkTSpace.isReady ) {
+
+			throw new Error( 'BufferGeometryUtils: Initialized MikkTSpace library required.' );
+
+		}
+
+		if ( ! geometry.hasAttribute( 'position' ) || ! geometry.hasAttribute( 'normal' ) || ! geometry.hasAttribute( 'uv' ) ) {
+
+			throw new Error( 'BufferGeometryUtils: Tangents require "position", "normal", and "uv" attributes.' );
+
+		}
+
+		function getAttributeArray( attribute ) {
+
+			if ( attribute.normalized || attribute.isInterleavedBufferAttribute ) {
+
+				const dstArray = new Float32Array( attribute.getCount() * attribute.itemSize );
+				for ( let i = 0, j = 0; i < attribute.getCount(); i ++ ) {
+
+					dstArray[ j ++ ] = attribute.getX( i );
+					dstArray[ j ++ ] = attribute.getY( i );
+					if ( attribute.itemSize > 2 ) {
+
+						dstArray[ j ++ ] = attribute.getZ( i );
+
+					}
+
+				}
+
+				return dstArray;
+
+			}
+
+			if ( attribute.array instanceof Float32Array ) {
+
+				return attribute.array;
+
+			}
+
+			return new Float32Array( attribute.array );
+
+		}
+
+		// MikkTSpace algorithm requires non-indexed input.
+
+		const _geometry = geometry.index ? geometry.toNonIndexed() : geometry;
+
+		// Compute vertex tangents.
+
+		const tangents = MikkTSpace.generateTangents( getAttributeArray( _geometry.attributes.position ), getAttributeArray( _geometry.attributes.normal ), getAttributeArray( _geometry.attributes.uv ) );
+
+		// Texture coordinate convention of glTF differs from the apparent
+		// default of the MikkTSpace library; .w component must be flipped.
+
+		if ( negateSign ) {
+
+			for ( let i = 3; i < tangents.length; i += 4 ) {
+
+				tangents[ i ] *= - 1;
+
+			}
+
+		}
+
+		//
+
+		_geometry.setAttribute( 'tangent', new THREE.BufferAttribute( tangents, 4 ) );
+		if ( geometry !== _geometry ) {
+
+			geometry.copy( _geometry );
+
+		}
+
+		return geometry;
+
+	}
+
+	/**
+ * @param  {Array<BufferGeometry>} geometries
+ * @param  {Boolean} useGroups
+ * @return {BufferGeometry}
+ */
+	function mergeBufferGeometries( geometries, useGroups = false ) {
+
+		const isIndexed = geometries[ 0 ].index !== null;
+		const attributesUsed = new Set( Object.keys( geometries[ 0 ].attributes ) );
+		const morphAttributesUsed = new Set( Object.keys( geometries[ 0 ].morphAttributes ) );
+		const attributes = {};
+		const morphAttributes = {};
+		const morphTargetsRelative = geometries[ 0 ].morphTargetsRelative;
+		const mergedGeometry = new THREE.BufferGeometry();
+		let offset = 0;
+		for ( let i = 0; i < geometries.length; ++ i ) {
+
+			const geometry = geometries[ i ];
+			let attributesCount = 0;
+
+			// ensure that all geometries are indexed, or none
+
+			if ( isIndexed !== ( geometry.index !== null ) ) {
+
+				console.error( 'THREE.BufferGeometryUtils: .mergeBufferGeometries() failed with geometry at index ' + i + '. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.' );
+				return null;
+
+			}
+
+			// gather attributes, exit early if they're different
+
+			for ( const name in geometry.attributes ) {
+
+				if ( ! attributesUsed.has( name ) ) {
+
+					console.error( 'THREE.BufferGeometryUtils: .mergeBufferGeometries() failed with geometry at index ' + i + '. All geometries must have compatible attributes; make sure "' + name + '" attribute exists among all geometries, or in none of them.' );
+					return null;
+
+				}
+
+				if ( attributes[ name ] === undefined ) attributes[ name ] = [];
+				attributes[ name ].push( geometry.attributes[ name ] );
+				attributesCount ++;
+
+			}
+
+			// ensure geometries have the same number of attributes
+
+			if ( attributesCount !== attributesUsed.size ) {
+
+				console.error( 'THREE.BufferGeometryUtils: .mergeBufferGeometries() failed with geometry at index ' + i + '. Make sure all geometries have the same number of attributes.' );
+				return null;
+
+			}
+
+			// gather morph attributes, exit early if they're different
+
+			if ( morphTargetsRelative !== geometry.morphTargetsRelative ) {
+
+				console.error( 'THREE.BufferGeometryUtils: .mergeBufferGeometries() failed with geometry at index ' + i + '. .morphTargetsRelative must be consistent throughout all geometries.' );
+				return null;
+
+			}
+
+			for ( const name in geometry.morphAttributes ) {
+
+				if ( ! morphAttributesUsed.has( name ) ) {
+
+					console.error( 'THREE.BufferGeometryUtils: .mergeBufferGeometries() failed with geometry at index ' + i + '.  .morphAttributes must be consistent throughout all geometries.' );
+					return null;
+
+				}
+
+				if ( morphAttributes[ name ] === undefined ) morphAttributes[ name ] = [];
+				morphAttributes[ name ].push( geometry.morphAttributes[ name ] );
+
+			}
+
+			if ( useGroups ) {
+
+				let count;
+				if ( isIndexed ) {
+
+					count = geometry.index.count;
+
+				} else if ( geometry.attributes.position !== undefined ) {
+
+					count = geometry.attributes.position.count;
+
+				} else {
+
+					console.error( 'THREE.BufferGeometryUtils: .mergeBufferGeometries() failed with geometry at index ' + i + '. The geometry must have either an index or a position attribute' );
+					return null;
+
+				}
+
+				mergedGeometry.addGroup( offset, count, i );
+				offset += count;
+
+			}
+
+		}
+
+		// merge indices
+
+		if ( isIndexed ) {
+
+			let indexOffset = 0;
+			const mergedIndex = [];
+			for ( let i = 0; i < geometries.length; ++ i ) {
+
+				const index = geometries[ i ].index;
+				for ( let j = 0; j < index.count; ++ j ) {
+
+					mergedIndex.push( index.getX( j ) + indexOffset );
+
+				}
+
+				indexOffset += geometries[ i ].attributes.position.count;
+
+			}
+
+			mergedGeometry.setIndex( mergedIndex );
+
+		}
+
+		// merge attributes
+
+		for ( const name in attributes ) {
+
+			const mergedAttribute = mergeBufferAttributes( attributes[ name ] );
+			if ( ! mergedAttribute ) {
+
+				console.error( 'THREE.BufferGeometryUtils: .mergeBufferGeometries() failed while trying to merge the ' + name + ' attribute.' );
+				return null;
+
+			}
+
+			mergedGeometry.setAttribute( name, mergedAttribute );
+
+		}
+
+		// merge morph attributes
+
+		for ( const name in morphAttributes ) {
+
+			const numMorphTargets = morphAttributes[ name ][ 0 ].length;
+			if ( numMorphTargets === 0 ) break;
+			mergedGeometry.morphAttributes = mergedGeometry.morphAttributes || {};
+			mergedGeometry.morphAttributes[ name ] = [];
+			for ( let i = 0; i < numMorphTargets; ++ i ) {
+
+				const morphAttributesToMerge = [];
+				for ( let j = 0; j < morphAttributes[ name ].length; ++ j ) {
+
+					morphAttributesToMerge.push( morphAttributes[ name ][ j ][ i ] );
+
+				}
+
+				const mergedMorphAttribute = mergeBufferAttributes( morphAttributesToMerge );
+				if ( ! mergedMorphAttribute ) {
+
+					console.error( 'THREE.BufferGeometryUtils: .mergeBufferGeometries() failed while trying to merge the ' + name + ' morphAttribute.' );
+					return null;
+
+				}
+
+				mergedGeometry.morphAttributes[ name ].push( mergedMorphAttribute );
+
+			}
+
+		}
+
+		return mergedGeometry;
+
+	}
+
+	/**
+ * @param {Array<BufferAttribute>} attributes
+ * @return {BufferAttribute}
+ */
+	function mergeBufferAttributes( attributes ) {
+
+		let TypedArray;
+		let itemSize;
+		let normalized;
+		let arrayLength = 0;
+		for ( let i = 0; i < attributes.length; ++ i ) {
+
+			const attribute = attributes[ i ];
+			if ( attribute.isInterleavedBufferAttribute ) {
+
+				console.error( 'THREE.BufferGeometryUtils: .mergeBufferAttributes() failed. InterleavedBufferAttributes are not supported.' );
+				return null;
+
+			}
+
+			if ( TypedArray === undefined ) TypedArray = attribute.array.constructor;
+			if ( TypedArray !== attribute.array.constructor ) {
+
+				console.error( 'THREE.BufferGeometryUtils: .mergeBufferAttributes() failed. THREE.BufferAttribute.array must be of consistent array types across matching attributes.' );
+				return null;
+
+			}
+
+			if ( itemSize === undefined ) itemSize = attribute.itemSize;
+			if ( itemSize !== attribute.itemSize ) {
+
+				console.error( 'THREE.BufferGeometryUtils: .mergeBufferAttributes() failed. THREE.BufferAttribute.itemSize must be consistent across matching attributes.' );
+				return null;
+
+			}
+
+			if ( normalized === undefined ) normalized = attribute.normalized;
+			if ( normalized !== attribute.normalized ) {
+
+				console.error( 'THREE.BufferGeometryUtils: .mergeBufferAttributes() failed. THREE.BufferAttribute.normalized must be consistent across matching attributes.' );
+				return null;
+
+			}
+
+			arrayLength += attribute.array.length;
+
+		}
+
+		const array = new TypedArray( arrayLength );
+		let offset = 0;
+		for ( let i = 0; i < attributes.length; ++ i ) {
+
+			array.set( attributes[ i ].array, offset );
+			offset += attributes[ i ].array.length;
+
+		}
+
+		return new THREE.BufferAttribute( array, itemSize, normalized );
+
+	}
+
+	/**
+ * @param {BufferAttribute}
+ * @return {BufferAttribute}
+ */
+	function deepCloneAttribute( attribute ) {
+
+		if ( attribute.isInstancedInterleavedBufferAttribute || attribute.isInterleavedBufferAttribute ) {
+
+			return deinterleaveAttribute( attribute );
+
+		}
+
+		if ( attribute.isInstancedBufferAttribute ) {
+
+			return new THREE.InstancedBufferAttribute().copy( attribute );
+
+		}
+
+		return new THREE.BufferAttribute().copy( attribute );
+
+	}
+
+	/**
+ * @param {Array<BufferAttribute>} attributes
+ * @return {Array<InterleavedBufferAttribute>}
+ */
+	function interleaveAttributes( attributes ) {
+
+		// Interleaves the provided attributes into an THREE.InterleavedBuffer and returns
+		// a set of InterleavedBufferAttributes for each attribute
+		let TypedArray;
+		let arrayLength = 0;
+		let stride = 0;
+
+		// calculate the length and type of the interleavedBuffer
+		for ( let i = 0, l = attributes.length; i < l; ++ i ) {
+
+			const attribute = attributes[ i ];
+			if ( TypedArray === undefined ) TypedArray = attribute.array.constructor;
+			if ( TypedArray !== attribute.array.constructor ) {
+
+				console.error( 'AttributeBuffers of different types cannot be interleaved' );
+				return null;
+
+			}
+
+			arrayLength += attribute.array.length;
+			stride += attribute.itemSize;
+
+		}
+
+		// Create the set of buffer attributes
+		const interleavedBuffer = new THREE.InterleavedBuffer( new TypedArray( arrayLength ), stride );
+		let offset = 0;
+		const res = [];
+		const getters = [ 'getX', 'getY', 'getZ', 'getW' ];
+		const setters = [ 'setX', 'setY', 'setZ', 'setW' ];
+		for ( let j = 0, l = attributes.length; j < l; j ++ ) {
+
+			const attribute = attributes[ j ];
+			const itemSize = attribute.itemSize;
+			const count = attribute.count;
+			const iba = new THREE.InterleavedBufferAttribute( interleavedBuffer, itemSize, offset, attribute.normalized );
+			res.push( iba );
+			offset += itemSize;
+
+			// Move the data for each attribute into the new interleavedBuffer
+			// at the appropriate offset
+			for ( let c = 0; c < count; c ++ ) {
+
+				for ( let k = 0; k < itemSize; k ++ ) {
+
+					iba[ setters[ k ] ]( c, attribute[ getters[ k ] ]( c ) );
+
+				}
+
+			}
+
+		}
+
+		return res;
+
+	}
+
+	// returns a new, non-interleaved version of the provided attribute
+	function deinterleaveAttribute( attribute ) {
+
+		const cons = attribute.data.array.constructor;
+		const count = attribute.count;
+		const itemSize = attribute.itemSize;
+		const normalized = attribute.normalized;
+		const array = new cons( count * itemSize );
+		let newAttribute;
+		if ( attribute.isInstancedInterleavedBufferAttribute ) {
+
+			newAttribute = new THREE.InstancedBufferAttribute( array, itemSize, normalized, attribute.meshPerAttribute );
+
+		} else {
+
+			newAttribute = new THREE.BufferAttribute( array, itemSize, normalized );
+
+		}
+
+		for ( let i = 0; i < count; i ++ ) {
+
+			newAttribute.setX( i, attribute.getX( i ) );
+			if ( itemSize >= 2 ) {
+
+				newAttribute.setY( i, attribute.getY( i ) );
+
+			}
+
+			if ( itemSize >= 3 ) {
+
+				newAttribute.setZ( i, attribute.getZ( i ) );
+
+			}
+
+			if ( itemSize >= 4 ) {
+
+				newAttribute.setW( i, attribute.getW( i ) );
+
+			}
+
+		}
+
+		return newAttribute;
+
+	}
+
+	// deinterleaves all attributes on the geometry
+	function deinterleaveGeometry( geometry ) {
+
+		const attributes = geometry.attributes;
+		const morphTargets = geometry.morphTargets;
+		const attrMap = new Map();
+		for ( const key in attributes ) {
+
+			const attr = attributes[ key ];
+			if ( attr.isInterleavedBufferAttribute ) {
+
+				if ( ! attrMap.has( attr ) ) {
+
+					attrMap.set( attr, deinterleaveAttribute( attr ) );
+
+				}
+
+				attributes[ key ] = attrMap.get( attr );
+
+			}
+
+		}
+
+		for ( const key in morphTargets ) {
+
+			const attr = morphTargets[ key ];
+			if ( attr.isInterleavedBufferAttribute ) {
+
+				if ( ! attrMap.has( attr ) ) {
+
+					attrMap.set( attr, deinterleaveAttribute( attr ) );
+
+				}
+
+				morphTargets[ key ] = attrMap.get( attr );
+
+			}
+
+		}
+
+	}
+
+	/**
+ * @param {Array<BufferGeometry>} geometry
+ * @return {number}
+ */
+	function estimateBytesUsed( geometry ) {
+
+		// Return the estimated memory used by this geometry in bytes
+		// Calculate using itemSize, count, and BYTES_PER_ELEMENT to account
+		// for InterleavedBufferAttributes.
+		let mem = 0;
+		for ( const name in geometry.attributes ) {
+
+			const attr = geometry.getAttribute( name );
+			mem += attr.count * attr.itemSize * attr.array.BYTES_PER_ELEMENT;
+
+		}
+
+		const indices = geometry.getIndex();
+		mem += indices ? indices.count * indices.itemSize * indices.array.BYTES_PER_ELEMENT : 0;
+		return mem;
+
+	}
+
+	/**
+ * @param {BufferGeometry} geometry
+ * @param {number} tolerance
+ * @return {BufferGeometry}
+ */
+	function mergeVertices( geometry, tolerance = 1e-4 ) {
+
+		tolerance = Math.max( tolerance, Number.EPSILON );
+
+		// Generate an index buffer if the geometry doesn't have one, or optimize it
+		// if it's already available.
+		const hashToIndex = {};
+		const indices = geometry.getIndex();
+		const positions = geometry.getAttribute( 'position' );
+		const vertexCount = indices ? indices.count : positions.count;
+
+		// next value for triangle indices
+		let nextIndex = 0;
+
+		// attributes and new attribute arrays
+		const attributeNames = Object.keys( geometry.attributes );
+		const tmpAttributes = {};
+		const tmpMorphAttributes = {};
+		const newIndices = [];
+		const getters = [ 'getX', 'getY', 'getZ', 'getW' ];
+		const setters = [ 'setX', 'setY', 'setZ', 'setW' ];
+
+		// Initialize the arrays, allocating space conservatively. Extra
+		// space will be trimmed in the last step.
+		for ( let i = 0, l = attributeNames.length; i < l; i ++ ) {
+
+			const name = attributeNames[ i ];
+			const attr = geometry.attributes[ name ];
+			tmpAttributes[ name ] = new THREE.BufferAttribute( new attr.array.constructor( attr.count * attr.itemSize ), attr.itemSize, attr.normalized );
+			const morphAttr = geometry.morphAttributes[ name ];
+			if ( morphAttr ) {
+
+				tmpMorphAttributes[ name ] = new THREE.BufferAttribute( new morphAttr.array.constructor( morphAttr.count * morphAttr.itemSize ), morphAttr.itemSize, morphAttr.normalized );
+
+			}
+
+		}
+
+		// convert the error tolerance to an amount of decimal places to truncate to
+		const decimalShift = Math.log10( 1 / tolerance );
+		const shiftMultiplier = Math.pow( 10, decimalShift );
+		for ( let i = 0; i < vertexCount; i ++ ) {
+
+			const index = indices ? indices.getX( i ) : i;
+
+			// Generate a hash for the vertex attributes at the current index 'i'
+			let hash = '';
+			for ( let j = 0, l = attributeNames.length; j < l; j ++ ) {
+
+				const name = attributeNames[ j ];
+				const attribute = geometry.getAttribute( name );
+				const itemSize = attribute.itemSize;
+				for ( let k = 0; k < itemSize; k ++ ) {
+
+					// double tilde truncates the decimal value
+					hash += `${~ ~ ( attribute[ getters[ k ] ]( index ) * shiftMultiplier )},`;
+
+				}
+
+			}
+
+			// Add another reference to the vertex if it's already
+			// used by another index
+			if ( hash in hashToIndex ) {
+
+				newIndices.push( hashToIndex[ hash ] );
+
+			} else {
+
+				// copy data to the new index in the temporary attributes
+				for ( let j = 0, l = attributeNames.length; j < l; j ++ ) {
+
+					const name = attributeNames[ j ];
+					const attribute = geometry.getAttribute( name );
+					const morphAttr = geometry.morphAttributes[ name ];
+					const itemSize = attribute.itemSize;
+					const newarray = tmpAttributes[ name ];
+					const newMorphArrays = tmpMorphAttributes[ name ];
+					for ( let k = 0; k < itemSize; k ++ ) {
+
+						const getterFunc = getters[ k ];
+						const setterFunc = setters[ k ];
+						newarray[ setterFunc ]( nextIndex, attribute[ getterFunc ]( index ) );
+						if ( morphAttr ) {
+
+							for ( let m = 0, ml = morphAttr.length; m < ml; m ++ ) {
+
+								newMorphArrays[ m ][ setterFunc ]( nextIndex, morphAttr[ m ][ getterFunc ]( index ) );
+
+							}
+
+						}
+
+					}
+
+				}
+
+				hashToIndex[ hash ] = nextIndex;
+				newIndices.push( nextIndex );
+				nextIndex ++;
+
+			}
+
+		}
+
+		// generate result THREE.BufferGeometry
+		const result = geometry.clone();
+		for ( const name in geometry.attributes ) {
+
+			const tmpAttribute = tmpAttributes[ name ];
+			result.setAttribute( name, new THREE.BufferAttribute( tmpAttribute.array.slice( 0, nextIndex * tmpAttribute.itemSize ), tmpAttribute.itemSize, tmpAttribute.normalized ) );
+			if ( ! ( name in tmpMorphAttributes ) ) continue;
+			for ( let j = 0; j < tmpMorphAttributes[ name ].length; j ++ ) {
+
+				const tmpMorphAttribute = tmpMorphAttributes[ name ][ j ];
+				result.morphAttributes[ name ][ j ] = new THREE.BufferAttribute( tmpMorphAttribute.array.slice( 0, nextIndex * tmpMorphAttribute.itemSize ), tmpMorphAttribute.itemSize, tmpMorphAttribute.normalized );
+
+			}
+
+		}
+
+		// indices
+
+		result.setIndex( newIndices );
+		return result;
+
+	}
+
+	/**
+ * @param {BufferGeometry} geometry
+ * @param {number} drawMode
+ * @return {BufferGeometry}
+ */
+	function toTrianglesDrawMode( geometry, drawMode ) {
+
+		if ( drawMode === THREE.TrianglesDrawMode ) {
+
+			console.warn( 'THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles.' );
+			return geometry;
+
+		}
+
+		if ( drawMode === THREE.TriangleFanDrawMode || drawMode === THREE.TriangleStripDrawMode ) {
+
+			let index = geometry.getIndex();
+
+			// generate index if not present
+
+			if ( index === null ) {
+
+				const indices = [];
+				const position = geometry.getAttribute( 'position' );
+				if ( position !== undefined ) {
+
+					for ( let i = 0; i < position.count; i ++ ) {
+
+						indices.push( i );
+
+					}
+
+					geometry.setIndex( indices );
+					index = geometry.getIndex();
+
+				} else {
+
+					console.error( 'THREE.BufferGeometryUtils.toTrianglesDrawMode(): Undefined position attribute. Processing not possible.' );
+					return geometry;
+
+				}
+
+			}
+
+			//
+
+			const numberOfTriangles = index.count - 2;
+			const newIndices = [];
+			if ( drawMode === THREE.TriangleFanDrawMode ) {
+
+				// gl.TRIANGLE_FAN
+
+				for ( let i = 1; i <= numberOfTriangles; i ++ ) {
+
+					newIndices.push( index.getX( 0 ) );
+					newIndices.push( index.getX( i ) );
+					newIndices.push( index.getX( i + 1 ) );
+
+				}
+
+			} else {
+
+				// gl.TRIANGLE_STRIP
+
+				for ( let i = 0; i < numberOfTriangles; i ++ ) {
+
+					if ( i % 2 === 0 ) {
+
+						newIndices.push( index.getX( i ) );
+						newIndices.push( index.getX( i + 1 ) );
+						newIndices.push( index.getX( i + 2 ) );
+
+					} else {
+
+						newIndices.push( index.getX( i + 2 ) );
+						newIndices.push( index.getX( i + 1 ) );
+						newIndices.push( index.getX( i ) );
+
+					}
+
+				}
+
+			}
+
+			if ( newIndices.length / 3 !== numberOfTriangles ) {
+
+				console.error( 'THREE.BufferGeometryUtils.toTrianglesDrawMode(): Unable to generate correct amount of triangles.' );
+
+			}
+
+			// build final geometry
+
+			const newGeometry = geometry.clone();
+			newGeometry.setIndex( newIndices );
+			newGeometry.clearGroups();
+			return newGeometry;
+
+		} else {
+
+			console.error( 'THREE.BufferGeometryUtils.toTrianglesDrawMode(): Unknown draw mode:', drawMode );
+			return geometry;
+
+		}
+
+	}
+
+	/**
+ * Calculates the morphed attributes of a morphed/skinned THREE.BufferGeometry.
+ * Helpful for Raytracing or Decals.
+ * @param {Mesh | Line | Points} object An instance of Mesh, Line or Points.
+ * @return {Object} An Object with original position/normal attributes and morphed ones.
+ */
+	function computeMorphedAttributes( object ) {
+
+		if ( object.geometry.isBufferGeometry !== true ) {
+
+			console.error( 'THREE.BufferGeometryUtils: Geometry is not of type THREE.BufferGeometry.' );
+			return null;
+
+		}
+
+		const _vA = new THREE.Vector3();
+		const _vB = new THREE.Vector3();
+		const _vC = new THREE.Vector3();
+		const _tempA = new THREE.Vector3();
+		const _tempB = new THREE.Vector3();
+		const _tempC = new THREE.Vector3();
+		const _morphA = new THREE.Vector3();
+		const _morphB = new THREE.Vector3();
+		const _morphC = new THREE.Vector3();
+		function _calculateMorphedAttributeData( object, attribute, morphAttribute, morphTargetsRelative, a, b, c, modifiedAttributeArray ) {
+
+			_vA.fromBufferAttribute( attribute, a );
+			_vB.fromBufferAttribute( attribute, b );
+			_vC.fromBufferAttribute( attribute, c );
+			const morphInfluences = object.morphTargetInfluences;
+			if ( morphAttribute && morphInfluences ) {
+
+				_morphA.set( 0, 0, 0 );
+				_morphB.set( 0, 0, 0 );
+				_morphC.set( 0, 0, 0 );
+				for ( let i = 0, il = morphAttribute.length; i < il; i ++ ) {
+
+					const influence = morphInfluences[ i ];
+					const morph = morphAttribute[ i ];
+					if ( influence === 0 ) continue;
+					_tempA.fromBufferAttribute( morph, a );
+					_tempB.fromBufferAttribute( morph, b );
+					_tempC.fromBufferAttribute( morph, c );
+					if ( morphTargetsRelative ) {
+
+						_morphA.addScaledVector( _tempA, influence );
+						_morphB.addScaledVector( _tempB, influence );
+						_morphC.addScaledVector( _tempC, influence );
+
+					} else {
+
+						_morphA.addScaledVector( _tempA.sub( _vA ), influence );
+						_morphB.addScaledVector( _tempB.sub( _vB ), influence );
+						_morphC.addScaledVector( _tempC.sub( _vC ), influence );
+
+					}
+
+				}
+
+				_vA.add( _morphA );
+				_vB.add( _morphB );
+				_vC.add( _morphC );
+
+			}
+
+			if ( object.isSkinnedMesh ) {
+
+				object.boneTransform( a, _vA );
+				object.boneTransform( b, _vB );
+				object.boneTransform( c, _vC );
+
+			}
+
+			modifiedAttributeArray[ a * 3 + 0 ] = _vA.x;
+			modifiedAttributeArray[ a * 3 + 1 ] = _vA.y;
+			modifiedAttributeArray[ a * 3 + 2 ] = _vA.z;
+			modifiedAttributeArray[ b * 3 + 0 ] = _vB.x;
+			modifiedAttributeArray[ b * 3 + 1 ] = _vB.y;
+			modifiedAttributeArray[ b * 3 + 2 ] = _vB.z;
+			modifiedAttributeArray[ c * 3 + 0 ] = _vC.x;
+			modifiedAttributeArray[ c * 3 + 1 ] = _vC.y;
+			modifiedAttributeArray[ c * 3 + 2 ] = _vC.z;
+
+		}
+
+		const geometry = object.geometry;
+		const material = object.material;
+		let a, b, c;
+		const index = geometry.index;
+		const positionAttribute = geometry.attributes.position;
+		const morphPosition = geometry.morphAttributes.position;
+		const morphTargetsRelative = geometry.morphTargetsRelative;
+		const normalAttribute = geometry.attributes.normal;
+		const morphNormal = geometry.morphAttributes.position;
+		const groups = geometry.groups;
+		const drawRange = geometry.drawRange;
+		let i, j, il, jl;
+		let group;
+		let start, end;
+		const modifiedPosition = new Float32Array( positionAttribute.count * positionAttribute.itemSize );
+		const modifiedNormal = new Float32Array( normalAttribute.count * normalAttribute.itemSize );
+		if ( index !== null ) {
+
+			// indexed buffer geometry
+
+			if ( Array.isArray( material ) ) {
+
+				for ( i = 0, il = groups.length; i < il; i ++ ) {
+
+					group = groups[ i ];
+					start = Math.max( group.start, drawRange.start );
+					end = Math.min( group.start + group.count, drawRange.start + drawRange.count );
+					for ( j = start, jl = end; j < jl; j += 3 ) {
+
+						a = index.getX( j );
+						b = index.getX( j + 1 );
+						c = index.getX( j + 2 );
+						_calculateMorphedAttributeData( object, positionAttribute, morphPosition, morphTargetsRelative, a, b, c, modifiedPosition );
+						_calculateMorphedAttributeData( object, normalAttribute, morphNormal, morphTargetsRelative, a, b, c, modifiedNormal );
+
+					}
+
+				}
+
+			} else {
+
+				start = Math.max( 0, drawRange.start );
+				end = Math.min( index.count, drawRange.start + drawRange.count );
+				for ( i = start, il = end; i < il; i += 3 ) {
+
+					a = index.getX( i );
+					b = index.getX( i + 1 );
+					c = index.getX( i + 2 );
+					_calculateMorphedAttributeData( object, positionAttribute, morphPosition, morphTargetsRelative, a, b, c, modifiedPosition );
+					_calculateMorphedAttributeData( object, normalAttribute, morphNormal, morphTargetsRelative, a, b, c, modifiedNormal );
+
+				}
+
+			}
+
+		} else {
+
+			// non-indexed buffer geometry
+
+			if ( Array.isArray( material ) ) {
+
+				for ( i = 0, il = groups.length; i < il; i ++ ) {
+
+					group = groups[ i ];
+					start = Math.max( group.start, drawRange.start );
+					end = Math.min( group.start + group.count, drawRange.start + drawRange.count );
+					for ( j = start, jl = end; j < jl; j += 3 ) {
+
+						a = j;
+						b = j + 1;
+						c = j + 2;
+						_calculateMorphedAttributeData( object, positionAttribute, morphPosition, morphTargetsRelative, a, b, c, modifiedPosition );
+						_calculateMorphedAttributeData( object, normalAttribute, morphNormal, morphTargetsRelative, a, b, c, modifiedNormal );
+
+					}
+
+				}
+
+			} else {
+
+				start = Math.max( 0, drawRange.start );
+				end = Math.min( positionAttribute.count, drawRange.start + drawRange.count );
+				for ( i = start, il = end; i < il; i += 3 ) {
+
+					a = i;
+					b = i + 1;
+					c = i + 2;
+					_calculateMorphedAttributeData( object, positionAttribute, morphPosition, morphTargetsRelative, a, b, c, modifiedPosition );
+					_calculateMorphedAttributeData( object, normalAttribute, morphNormal, morphTargetsRelative, a, b, c, modifiedNormal );
+
+				}
+
+			}
+
+		}
+
+		const morphedPositionAttribute = new THREE.Float32BufferAttribute( modifiedPosition, 3 );
+		const morphedNormalAttribute = new THREE.Float32BufferAttribute( modifiedNormal, 3 );
+		return {
+			positionAttribute: positionAttribute,
+			normalAttribute: normalAttribute,
+			morphedPositionAttribute: morphedPositionAttribute,
+			morphedNormalAttribute: morphedNormalAttribute
+		};
+
+	}
+
+	function mergeGroups( geometry ) {
+
+		if ( geometry.groups.length === 0 ) {
+
+			console.warn( 'THREE.BufferGeometryUtils.mergeGroups(): No groups are defined. Nothing to merge.' );
+			return geometry;
+
+		}
+
+		let groups = geometry.groups;
+
+		// sort groups by material index
+
+		groups = groups.sort( ( a, b ) => {
+
+			if ( a.materialIndex !== b.materialIndex ) return a.materialIndex - b.materialIndex;
+			return a.start - b.start;
+
+		} );
+
+		// create index for non-indexed geometries
+
+		if ( geometry.getIndex() === null ) {
+
+			const positionAttribute = geometry.getAttribute( 'position' );
+			const indices = [];
+			for ( let i = 0; i < positionAttribute.count; i += 3 ) {
+
+				indices.push( i, i + 1, i + 2 );
+
+			}
+
+			geometry.setIndex( indices );
+
+		}
+
+		// sort index
+
+		const index = geometry.getIndex();
+		const newIndices = [];
+		for ( let i = 0; i < groups.length; i ++ ) {
+
+			const group = groups[ i ];
+			const groupStart = group.start;
+			const groupLength = groupStart + group.count;
+			for ( let j = groupStart; j < groupLength; j ++ ) {
+
+				newIndices.push( index.getX( j ) );
+
+			}
+
+		}
+
+		geometry.dispose(); // Required to force buffer recreation
+		geometry.setIndex( newIndices );
+
+		// update groups indices
+
+		let start = 0;
+		for ( let i = 0; i < groups.length; i ++ ) {
+
+			const group = groups[ i ];
+			group.start = start;
+			start += group.count;
+
+		}
+
+		// merge groups
+
+		let currentGroup = groups[ 0 ];
+		geometry.groups = [ currentGroup ];
+		for ( let i = 1; i < groups.length; i ++ ) {
+
+			const group = groups[ i ];
+			if ( currentGroup.materialIndex === group.materialIndex ) {
+
+				currentGroup.count += group.count;
+
+			} else {
+
+				currentGroup = group;
+				geometry.groups.push( currentGroup );
+
+			}
+
+		}
+
+		return geometry;
+
+	}
+
+	// Creates a new, non-indexed geometry with smooth normals everywhere except faces that meet at
+	// an angle greater than the crease angle.
+	function toCreasedNormals( geometry, creaseAngle = Math.PI / 3 /* 60 degrees */ ) {
+
+		const creaseDot = Math.cos( creaseAngle );
+		const hashMultiplier = ( 1 + 1e-10 ) * 1e2;
+
+		// reusable vertors
+		const verts = [ new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3() ];
+		const tempVec1 = new THREE.Vector3();
+		const tempVec2 = new THREE.Vector3();
+		const tempNorm = new THREE.Vector3();
+		const tempNorm2 = new THREE.Vector3();
+
+		// hashes a vector
+		function hashVertex( v ) {
+
+			const x = ~ ~ ( v.x * hashMultiplier );
+			const y = ~ ~ ( v.y * hashMultiplier );
+			const z = ~ ~ ( v.z * hashMultiplier );
+			return `${x},${y},${z}`;
+
+		}
+
+		const resultGeometry = geometry.toNonIndexed();
+		const posAttr = resultGeometry.attributes.position;
+		const vertexMap = {};
+
+		// find all the normals shared by commonly located vertices
+		for ( let i = 0, l = posAttr.count / 3; i < l; i ++ ) {
+
+			const i3 = 3 * i;
+			const a = verts[ 0 ].fromBufferAttribute( posAttr, i3 + 0 );
+			const b = verts[ 1 ].fromBufferAttribute( posAttr, i3 + 1 );
+			const c = verts[ 2 ].fromBufferAttribute( posAttr, i3 + 2 );
+			tempVec1.subVectors( c, b );
+			tempVec2.subVectors( a, b );
+
+			// add the normal to the map for all vertices
+			const normal = new THREE.Vector3().crossVectors( tempVec1, tempVec2 ).normalize();
+			for ( let n = 0; n < 3; n ++ ) {
+
+				const vert = verts[ n ];
+				const hash = hashVertex( vert );
+				if ( ! ( hash in vertexMap ) ) {
+
+					vertexMap[ hash ] = [];
+
+				}
+
+				vertexMap[ hash ].push( normal );
+
+			}
+
+		}
+
+		// average normals from all vertices that share a common location if they are within the
+		// provided crease threshold
+		const normalArray = new Float32Array( posAttr.count * 3 );
+		const normAttr = new THREE.BufferAttribute( normalArray, 3, false );
+		for ( let i = 0, l = posAttr.count / 3; i < l; i ++ ) {
+
+			// get the face normal for this vertex
+			const i3 = 3 * i;
+			const a = verts[ 0 ].fromBufferAttribute( posAttr, i3 + 0 );
+			const b = verts[ 1 ].fromBufferAttribute( posAttr, i3 + 1 );
+			const c = verts[ 2 ].fromBufferAttribute( posAttr, i3 + 2 );
+			tempVec1.subVectors( c, b );
+			tempVec2.subVectors( a, b );
+			tempNorm.crossVectors( tempVec1, tempVec2 ).normalize();
+
+			// average all normals that meet the threshold and set the normal value
+			for ( let n = 0; n < 3; n ++ ) {
+
+				const vert = verts[ n ];
+				const hash = hashVertex( vert );
+				const otherNormals = vertexMap[ hash ];
+				tempNorm2.set( 0, 0, 0 );
+				for ( let k = 0, lk = otherNormals.length; k < lk; k ++ ) {
+
+					const otherNorm = otherNormals[ k ];
+					if ( tempNorm.dot( otherNorm ) > creaseDot ) {
+
+						tempNorm2.add( otherNorm );
+
+					}
+
+				}
+
+				tempNorm2.normalize();
+				normAttr.setXYZ( i3 + n, tempNorm2.x, tempNorm2.y, tempNorm2.z );
+
+			}
+
+		}
+
+		resultGeometry.setAttribute( 'normal', normAttr );
+		return resultGeometry;
+
+	}
+
+	THREE.BufferGeometryUtils = {};
+	THREE.BufferGeometryUtils.computeMikkTSpaceTangents = computeMikkTSpaceTangents;
+	THREE.BufferGeometryUtils.computeMorphedAttributes = computeMorphedAttributes;
+	THREE.BufferGeometryUtils.computeTangents = computeTangents;
+	THREE.BufferGeometryUtils.deepCloneAttribute = deepCloneAttribute;
+	THREE.BufferGeometryUtils.deinterleaveAttribute = deinterleaveAttribute;
+	THREE.BufferGeometryUtils.deinterleaveGeometry = deinterleaveGeometry;
+	THREE.BufferGeometryUtils.estimateBytesUsed = estimateBytesUsed;
+	THREE.BufferGeometryUtils.interleaveAttributes = interleaveAttributes;
+	THREE.BufferGeometryUtils.mergeBufferAttributes = mergeBufferAttributes;
+	THREE.BufferGeometryUtils.mergeBufferGeometries = mergeBufferGeometries;
+	THREE.BufferGeometryUtils.mergeGroups = mergeGroups;
+	THREE.BufferGeometryUtils.mergeVertices = mergeVertices;
+	THREE.BufferGeometryUtils.toCreasedNormals = toCreasedNormals;
+	THREE.BufferGeometryUtils.toTrianglesDrawMode = toTrianglesDrawMode;
+
+} )();</script>
 <script id="gegevens">
 /* ---- GEGEVENS: vul hier de echte waarden in. null = nog niet bekend (dan rekent de simulator met een indicatieve waarde en toont alleen %). ---- */
 const GEGEVENS = {
@@ -1484,43 +2911,83 @@ renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.9;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdfe4ea);
+scene.background = new THREE.Color(0xc9cfd6);
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture; pm.dispose(); }
 const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.12;
 controls.maxPolarAngle = Math.PI*0.495; controls.minDistance = 1.5; controls.maxDistance = 25;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7a8696, 0.6));
-const sun = new THREE.DirectionalLight(0xffffff, 0.85);
-sun.position.set(3, 9, 4); sun.castShadow = true;
+scene.add(new THREE.HemisphereLight(0xfff6e8, 0x5d6670, 0.2));
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.1);      // als de TL-verlichting boven in de machinekamer
+sun.position.set(2.5, 9, 3.5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
 sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera, {left:-7,right:7,top:6,bottom:-6,near:1,far:25});
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(-6,4,-5); scene.add(fill);
+const fill = new THREE.DirectionalLight(0xdde6ff, 0.35); fill.position.set(-6,4,-5); scene.add(fill);
+
+/* ---------- texturen (in de browser getekend, geen bestanden nodig) ---------- */
+function canvasTex(w, h, draw, rep=[1,1], srgb=true) {
+  const c = document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep);
+  if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+}
+function ruis(x, w, h, basis, n, amp, rmin, rmax) {   // zachte vlekken
+  x.fillStyle = basis; x.fillRect(0,0,w,h);
+  for (let i=0;i<n;i++) { const v = Math.random()<0.5?0:255, r = rmin+Math.random()*(rmax-rmin), px=Math.random()*w, py=Math.random()*h;
+    const g = x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,`rgba(${v},${v},${v},${amp})`); g.addColorStop(1,`rgba(${v},${v},${v},0)`);
+    x.fillStyle = g; x.fillRect(px-r,py-r,2*r,2*r); }
+}
+const RUIS = canvasTex(256,256,(x,w,h)=>ruis(x,w,h,"#8a8a8a",500,0.12,4,30),[2,2],false);
+const KORREL = canvasTex(128,128,(x,w,h)=>{ const id=x.createImageData(w,h); for (let i=0;i<w*h;i++){ const v=118+Math.random()*20|0; id.data.set([v,v,v,255],i*4);} x.putImageData(id,0,0); },[4,4],false);
+const TRAAN = canvasTex(128,128,(x,w,h)=>{      // traanplaat (bump)
+  x.fillStyle="#808080"; x.fillRect(0,0,w,h);
+  for (let i=0;i<4;i++) for (let j=0;j<4;j++) { x.save(); x.translate(i*32+16,j*32+16); x.rotate(((i+j)%2?1:-1)*Math.PI/4);
+    const g=x.createLinearGradient(-12,0,12,0); g.addColorStop(0,"#9a9a9a"); g.addColorStop(0.5,"#e0e0e0"); g.addColorStop(1,"#9a9a9a");
+    x.fillStyle=g; x.beginPath(); x.ellipse(0,0,12,3.2,0,0,Math.PI*2); x.fill(); x.restore(); }
+},[1,1],false);
+const BILGE = canvasTex(256,256,(x,w,h)=>{     // bodem met wrangen, wat vuil
+  x.fillStyle="#585c60"; x.fillRect(0,0,w,h);
+  for (let i=0;i<260;i++) { const r=6+Math.random()*50, px=Math.random()*w, py=Math.random()*h, v=Math.random()<0.6?0:255;
+    const g=x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,`rgba(${v},${v},${v},0.07)`); g.addColorStop(1,`rgba(${v},${v},${v},0)`); x.fillStyle=g; x.fillRect(px-r,py-r,2*r,2*r); }
+  for (const y of [0,128]) { x.fillStyle="rgba(30,32,35,.55)"; x.fillRect(0,y,w,10); x.fillStyle="rgba(255,255,255,.12)"; x.fillRect(0,y+10,w,3); }
+  for (let i=0;i<14;i++) { x.fillStyle=`rgba(40,25,10,${0.05+Math.random()*0.12})`; x.beginPath(); x.ellipse(Math.random()*w,Math.random()*h,10+Math.random()*40,6+Math.random()*20,Math.random()*3,0,Math.PI*2); x.fill(); }
+},[4,6.8]);
+const WAND = canvasTex(256,512,(x,w,h)=>{      // geschilderde huid met spanten en langsverband
+  ruis(x,w,h,"#dcd9d2",120,0.03,10,80);
+  for (const X of [0,128]) { const g=x.createLinearGradient(X,0,X+22,0); g.addColorStop(0,"rgba(0,0,0,.28)"); g.addColorStop(0.4,"rgba(255,255,255,.25)"); g.addColorStop(1,"rgba(0,0,0,.05)"); x.fillStyle=g; x.fillRect(X,0,22,h); }
+  x.fillStyle="rgba(0,0,0,.18)"; x.fillRect(0,300,w,8); x.fillStyle="rgba(255,255,255,.3)"; x.fillRect(0,308,w,3);
+  const g=x.createLinearGradient(0,h-90,0,h); g.addColorStop(0,"rgba(80,60,40,0)"); g.addColorStop(1,"rgba(80,60,40,.35)"); x.fillStyle=g; x.fillRect(0,h-90,w,90);
+},[4,1]);
 
 /* ---------- materialen ---------- */
 const V3 = (x,y,z) => new THREE.Vector3(x,y,z);
-const std = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:o.r??0.55, metalness:o.m??0.15, ...(o.extra||{})});
+const std = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:o.r??0.55, metalness:o.m??0.15, ...(o.rm?{roughnessMap:o.rm}:{}), ...(o.bm?{bumpMap:o.bm, bumpScale:o.bs??0.001}:{}), ...(o.extra||{})});
+const verf = (color, o={}) => new THREE.MeshPhysicalMaterial({color, roughness:o.r??0.45, metalness:0, clearcoat:o.cc??0.3, clearcoatRoughness:0.35, roughnessMap:RUIS, bumpMap:RUIS, bumpScale:0.0006});
 const MAT = {
-  cat:   std(0xe0a000, {r:0.5, m:0.12}),         // Caterpillar-geel
-  catD:  std(0xc28800, {r:0.55, m:0.12}),
-  geel:  std(0xffd21a, {r:0.4,  m:0.1}),
-  rubber:std(0x1b1b1b, {r:0.9,  m:0.0}),
-  filter:std(0x3a3d40, {r:0.7,  m:0.1}),         // luchtfilter
-  filter2:std(0xe9e6dc, {r:0.5, m:0.1}),         // olie- en brandstoffilters
-  masson:std(0x5d6f80, {r:0.5,  m:0.25}),          // kleur keerkoppeling: aanname
-  staal: std(0xa7adb3, {r:0.35, m:0.7}),
-  donker:std(0x33373c, {r:0.6,  m:0.3}),
-  fund:  std(0x5a5f66, {r:0.7,  m:0.2}),
-  rood:  std(0xc4161c, {r:0.6, m:0.05}),
-  zwart: std(0x2b2b2b, {r:0.5,  m:0.2}),
-  motor: std(0x3c5f8f, {r:0.5,  m:0.25}),
-  olie:  new THREE.MeshStandardMaterial({color:0x5b3a12, roughness:0.25, metalness:0.0, transparent:true, opacity:0.92}),
-  glas:  new THREE.MeshStandardMaterial({color:0x8fa3b5, roughness:0.2, metalness:0.1, transparent:true, opacity:0.22, depthWrite:false, side:THREE.DoubleSide}),
+  cat:   verf(0xc98600, {r:0.4}),                       // Caterpillar-geel
+  catD:  verf(0xa86d00, {r:0.45}),
+  geel:  verf(0xffd21a),
+  rubber:std(0x161616, {r:0.95, m:0.0}),
+  filter:std(0x2f3235, {r:0.8,  m:0.05, rm:KORREL}),   // luchtfilter
+  filter2:verf(0xe9e6dc, {r:0.4}),             // olie- en brandstoffilters
+  masson:verf(0x485868, {r:0.45}),              // kleur keerkoppeling: aanname
+  staal: std(0xb9bec4, {r:0.28, m:0.9, rm:RUIS}),
+  gietijzer: std(0x4a4f55, {r:0.6, m:0.6, rm:KORREL, bm:KORREL, bs:0.0015}),
+  donker:std(0x2e3236, {r:0.55, m:0.35, rm:RUIS}),
+  fund:  verf(0x555b62, {r:0.6, cc:0.1}),
+  rood:  verf(0x8e0c10, {r:0.5, cc:0.1}),
+  zwart: verf(0x242424, {r:0.45}),
+  motor: verf(0x2f5285, {r:0.4}),
+  olie:  new THREE.MeshPhysicalMaterial({color:0x2b1a08, roughness:0.08, metalness:0.0, clearcoat:1, transparent:true, opacity:0.95}),
+  glas:  new THREE.MeshStandardMaterial({color:0x8fa3b5, roughness:0.15, metalness:0.1, transparent:true, opacity:0.22, depthWrite:false, side:THREE.DoubleSide}),
 };
 const ENGINE_MATS = [MAT.cat, MAT.catD, MAT.masson];
-const carterMat = c => new THREE.MeshStandardMaterial({color:c, roughness:0.4, metalness:0.1, transparent:true, opacity:0.3, depthWrite:false, side:THREE.DoubleSide});
+const PEIL_MATS = [];   // doorzichtige carters en tank (schakelaar "Peilen zien")
+const carterMat = c => { const m = new THREE.MeshStandardMaterial({color:c, roughness:0.35, metalness:0.1, transparent:true, opacity:0.3, depthWrite:false, side:THREE.DoubleSide}); PEIL_MATS.push(m); return m; };
 
 function mesh(geo, mat, pos, parent=scene, rot) {
   const m = new THREE.Mesh(geo, mat);
@@ -1529,10 +2996,10 @@ function mesh(geo, mat, pos, parent=scene, rot) {
   m.castShadow = !mat.transparent; m.receiveShadow = true;
   parent.add(m); return m;
 }
-const box = (w,h,d) => new THREE.BoxGeometry(w,h,d);
-const cylX = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s).rotateZ(Math.PI/2);   // as langs x
-const cylY = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s);
-const cylZ = (r,l,s=24) => new THREE.CylinderGeometry(r,r,l,s).rotateX(Math.PI/2);
+const box = (w,h,d) => { const r = Math.min(0.02, Math.min(w,h,d)*0.2); return r>0.002 ? new THREE.RoundedBoxGeometry(w,h,d,2,r) : new THREE.BoxGeometry(w,h,d); };
+const cylX = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s).rotateZ(Math.PI/2);   // as langs x
+const cylY = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s);
+const cylZ = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s).rotateX(Math.PI/2);
 
 /* ---------- labels (HTML boven het 3D-beeld) ---------- */
 const LABELS = [];
@@ -1544,19 +3011,40 @@ function label(pos, html, cls="", data) {
   const L = {el:d, pos:pos.clone()}; LABELS.push(L); return L;
 }
 
-/* ---------- ruimte: bilge, vloerplaten, trap ---------- */
-mesh(box(10,0.04,7.4), std(0x9aa2ab,{r:0.9,m:0.05}), V3(-0.9,-0.02,0));
+/* ---------- ruimte: bodem, huid, schotten (poppenhuis: de wand aan jouw kant is onzichtbaar) ---------- */
+const RX0=-4.8, RX1=3.2, RZ=3.4, RH=3.2;
+function wand(w, h, pos, rotY, rotX=0, mat) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), mat); m.position.copy(pos); m.rotation.set(rotX, rotY, 0, "YXZ");
+  m.receiveShadow = true; scene.add(m); return m;
+}
+{ const bodem = std(0xffffff,{r:0.8,m:0.2,extra:{map:BILGE}}); bodem.map = BILGE;
+  wand(RX1-RX0, 2*RZ, V3((RX0+RX1)/2,0,0), 0, -Math.PI/2, bodem);
+  const wm = (rx) => { const t = WAND.clone(); t.needsUpdate = true; t.repeat.set(rx,1); return std(0xffffff,{r:0.7,m:0.05,extra:{map:t}}); };
+  wand(RX1-RX0, RH, V3((RX0+RX1)/2,RH/2,-RZ), 0, 0, wm((RX1-RX0)/1));          // huid BB
+  wand(RX1-RX0, RH, V3((RX0+RX1)/2,RH/2, RZ), Math.PI, 0, wm((RX1-RX0)/1));    // huid SB
+  wand(2*RZ, RH, V3(RX0,RH/2,0), Math.PI/2, 0, wm(2*RZ));                      // achterschot
+  wand(2*RZ, RH, V3(RX1,RH/2,0), -Math.PI/2, 0, wm(2*RZ));                     // voorschot
+  // huidverbanden onderaan (kim)
+  for (const s of [-1,1]) mesh(box(RX1-RX0,0.25,0.12), MAT.fund, V3((RX0+RX1)/2,0.12,s*(RZ-0.06)));
+  // TL-armaturen boven tegen het dek
+  window.LAMPEN = new THREE.Group(); scene.add(LAMPEN);   // verborgen als je van boven het dek kijkt
+  for (const x of [-3,-0.5,2]) for (const z of [-1.6,1.6]) {
+    mesh(box(1.2,0.06,0.16), std(0xdfe3e6,{r:0.5,m:0.3}), V3(x,RH-0.05,z), LAMPEN);
+    mesh(box(1.1,0.02,0.1), new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xfff8e8, emissiveIntensity:1.2}), V3(x,RH-0.09,z), LAMPEN);
+  }
+}
 { const g = new THREE.Group(); scene.add(g);
-  const pm = new THREE.MeshStandardMaterial({color:0x9ea6ad, roughness:0.6, metalness:0.5, transparent:true, opacity:0.35, depthWrite:false});
+  const tm = TRAAN.clone(); tm.needsUpdate = true; tm.repeat.set(2.4,2.4);
+  const pm = new THREE.MeshStandardMaterial({color:0xa9afb5, roughness:0.38, metalness:0.85, bumpMap:tm, bumpScale:0.004, roughnessMap:RUIS, transparent:true, opacity:0.92});
   for (let x=-4.4; x<2.9; x+=0.62) for (let z=-3.0; z<3.0; z+=0.62) {
     if (Math.abs(Math.abs(z+0.31)-1.6)<0.75 && x>-1.0 && x<2.6) continue;   // gat rond motoren en keerkoppelingen
-    const p = mesh(box(0.6,0.02,0.6), pm, V3(x+0.31,1.0,z+0.31), g); p.castShadow=false;
+    const p = mesh(box(0.6,0.012,0.6), pm, V3(x+0.31,1.0,z+0.31), g);
   }
   window.PLATEN = g; g.visible = false;
 }
 { // trap van de vloerplaten naar boven; de carterpomp en de lekbak zitten eronder
   const g = new THREE.Group(); scene.add(g);
-  const m = new THREE.MeshStandardMaterial({color:0x8b939b, roughness:0.5, metalness:0.6, transparent:true, opacity:0.45, depthWrite:false});
+  const m = new THREE.MeshStandardMaterial({color:0x9aa1a8, roughness:0.4, metalness:0.8, roughnessMap:RUIS, transparent:true, opacity:0.55, depthWrite:false});
   const x0=-2.5, x1=-4.3, y0=1.0, y1=3.2, z0=-1.25, z1=-0.35, n=10;
   const len = Math.hypot(x1-x0,y1-y0), ang = Math.atan2(y1-y0, x1-x0);
   for (const z of [z0,z1]) { const s = mesh(box(len,0.16,0.03), m, V3((x0+x1)/2,(y0+y1)/2,z), g); s.rotation.z = ang; }
@@ -1667,29 +3155,49 @@ function hoofdmotor(zc, kant) {
   const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
   const plate = mesh(new THREE.PlaneGeometry(0.3,0.11), new THREE.MeshStandardMaterial({map:tex, roughness:0.6}), V3(2.752,1.9,0), g);
   plate.rotation.y = Math.PI/2;
+  OCCL.push(new THREE.Box3(V3(0,0.3,zc-0.55), V3(2.5,1.7,zc+0.55)));
   label(V3(1.2,2.15,zc), `Hoofdmotor ${kant}<small>Caterpillar C32</small><span class=lvl data-t="${kant==="BB"?"CBB":"CSB"}" data-pre="carter "></span>`, "groot");
 }
+const OCCL = [];   // grove kisten voor het verbergen van labels achter motoren
 hoofdmotor(-1.6, "BB");
 hoofdmotor(1.6, "SB");
 
 /* ---------- keerkoppelingen: Masson MMW 4250 ---------- */
 function keerkoppeling(zc, kant) {
   const g = new THREE.Group(); g.position.z = zc; scene.add(g);
-  const so = Math.sign(zc);
-  mesh(cylX(0.46,0.15,40), MAT.masson, V3(-0.22,0.95,0), g);             // aansluithuis op vliegwielhuis
-  mesh(box(0.62,0.66,0.86), MAT.masson, V3(-0.6,0.93,0), g);              // hoofdhuis
-  mesh(cylX(0.36,0.62,32), MAT.masson, V3(-0.6,1.18,0), g);               // bovenkant rond
-  mesh(box(0.2,0.12,0.26), MAT.donker, V3(-0.6,1.6,0), g);                // stuurventiel
+  const so = Math.sign(zc), M = MAT.masson, D = MAT.donker, S = MAT.staal;
+  mesh(cylX(0.46,0.15,48), M, V3(-0.22,0.95,0), g);                       // aansluithuis op vliegwielhuis
+  for (let i=0;i<16;i++) { const a=i/16*Math.PI*2; mesh(cylX(0.014,0.03,8), D, V3(-0.14,0.95+Math.sin(a)*0.43,Math.cos(a)*0.43), g); }
+  mesh(box(0.62,0.66,0.86), M, V3(-0.6,0.93,0), g);                        // hoofdhuis
+  mesh(cylX(0.36,0.62,40), M, V3(-0.6,1.18,0), g);                         // bovenkant rond
+  for (const x of [-0.82,-0.6,-0.38]) for (const s of [-1,1]) mesh(box(0.025,0.5,0.03), M, V3(x,0.88,s*0.44), g);   // ribben
+  mesh(box(0.66,0.025,0.9), M, V3(-0.6,0.6,0), g);                          // deelvlak
+  for (let i=0;i<6;i++) for (const s of [-1,1]) mesh(cylY(0.012,0.04,8), D, V3(-0.86+i*0.105,0.625,s*0.44), g);
+  mesh(box(0.2,0.12,0.26), D, V3(-0.6,1.6,0), g);                           // stuurventiel
   mesh(box(0.03,0.14,0.03), MAT.rood, V3(-0.6,1.72,0.08), g);
-  mesh(cylX(0.075,0.5,18), MAT.staal, V3(-0.6,0.95,so*0.5), g);           // oliekoeler
-  for (const x of [-0.8,-0.4]) mesh(cylZ(0.02,0.1,8), MAT.staal, V3(x,0.95,so*0.46), g);
+  mesh(cylY(0.03,0.08,12), D, V3(-0.78,1.56,-0.08), g);                     // ontluchter
+  mesh(cylX(0.075,0.5,24), S, V3(-0.6,0.95,so*0.5), g);                     // oliekoeler
+  for (const x of [-0.85,-0.35]) mesh(cylX(0.085,0.03,24), M, V3(x,0.95,so*0.5), g);
+  for (const x of [-0.8,-0.4]) mesh(cylZ(0.02,0.1,8), S, V3(x,0.95,so*0.46), g);
+  mesh(cylZ(0.035,0.02,20), MAT.glas, V3(-0.45,0.5,so*0.44), g);           // kijkglas
+  const cv = document.createElement("canvas"); cv.width=256; cv.height=80;
+  const cx = cv.getContext("2d"); cx.fillStyle="#cfd3d6"; cx.fillRect(0,0,256,80); cx.fillStyle="#222"; cx.font="bold 34px Arial"; cx.textAlign="center"; cx.fillText("MMW 4250",128,52);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  const plate = mesh(new THREE.PlaneGeometry(0.22,0.07), new THREE.MeshStandardMaterial({map:tex, roughness:0.5, metalness:0.3}), V3(-0.6,1.1,-so*0.432), g);
+  plate.rotation.y = so>0 ? Math.PI : 0;
   const cm = carterMat(0x5d6f80);                                          // carter keerkoppeling (doorzichtig)
   mesh(box(0.62,0.3,0.86), cm, V3(-0.6,0.45,0), g);
   const oil = mesh(box(0.58,1,0.82), MAT.olie, V3(-0.6,0.31,0), g);
   TANKMESH[kant==="BB"?"KBB":"KSB"] = {mesh:oil, y0:0.305, h:0.29};
-  for (const s of [-1,1]) mesh(box(0.7,0.08,0.14), MAT.donker, V3(-0.6,0.62,s*0.5), g);   // voeten
-  mesh(cylX(0.21,0.08,32), MAT.staal, V3(-0.95,0.55,0), g);               // uitgaande flens
-  mesh(cylX(0.07,3.6,16), MAT.staal, V3(-2.8,0.55,0), g);                 // schroefas
+  for (const s of [-1,1]) { mesh(box(0.7,0.08,0.14), D, V3(-0.6,0.62,s*0.5), g); mesh(box(0.6,0.06,0.16), MAT.rubber, V3(-0.6,0.57,s*0.5), g); }
+  mesh(cylX(0.21,0.08,40), S, V3(-0.95,0.55,0), g);                         // uitgaande flens
+  mesh(cylX(0.21,0.08,40), S, V3(-1.04,0.55,0), g);                         // schroefasflens
+  for (let i=0;i<8;i++) { const a=i/8*Math.PI*2; mesh(cylX(0.016,0.2,8), D, V3(-1.0,0.55+Math.sin(a)*0.16,Math.cos(a)*0.16), g); }
+  mesh(cylX(0.07,3.72,24), S, V3(-2.94,0.55,0), g);                         // schroefas
+  mesh(cylX(0.16,0.12,32), D, V3(-4.74,0.55,0), g);                         // keerring schroefaskoker
+  mesh(box(0.12,0.5,0.35), MAT.fund, V3(-3.0,0.25,0), g);                   // asdrager
+  mesh(cylX(0.1,0.14,24), MAT.gietijzer, V3(-3.0,0.55,0), g);
+  OCCL.push(new THREE.Box3(V3(-0.9,0.3,zc-0.42), V3(-0.15,1.4,zc+0.42)));
   label(V3(-0.6,1.95,zc), `Keerkoppeling ${kant}<small>Masson MMW 4250</small><span class=lvl data-t="${kant==="BB"?"KBB":"KSB"}" data-pre="carter "></span>`, "groot");
 }
 keerkoppeling(-1.6, "BB");
@@ -1697,17 +3205,26 @@ keerkoppeling(1.6, "SB");
 
 /* ---------- vuile-olietank en lekbak ---------- */
 { // vuile-olietank tussen de keerkoppelingen
-  const x0=-1.1, x1=-0.1, z=0.8, h=0.7;
-  mesh(box(x1-x0,h,z), MAT.glas, V3((x0+x1)/2,h/2+0.01,0));
-  const e = new THREE.LineSegments(new THREE.EdgesGeometry(box(x1-x0,h,z)), new THREE.LineBasicMaterial({color:0x3a4048}));
-  e.position.set((x0+x1)/2,h/2+0.01,0); scene.add(e);
-  const oil = mesh(box(x1-x0-0.03,1,z-0.03), MAT.olie, V3((x0+x1)/2,0.02,0));
+  const x0=-1.1, x1=-0.1, z=0.8, h=0.7, cx=(x0+x1)/2;
+  const tm = carterMat(0x7d868f); tm.opacity = 0.28;
+  mesh(box(x1-x0,h,z), tm, V3(cx,h/2+0.01,0));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1-x0,h,z)), new THREE.LineBasicMaterial({color:0x3a4048}));
+  e.position.set(cx,h/2+0.01,0); scene.add(e);
+  const oil = mesh(box(x1-x0-0.03,1,z-0.03), MAT.olie, V3(cx,0.02,0));
   TANKMESH.VOT = {mesh:oil, y0:0.015, h:h-0.03};
-  mesh(cylY(0.1,0.04,20), MAT.donker, V3(-0.35,h+0.03,0.15));            // mangat
+  mesh(cylY(0.12,0.03,32), MAT.fund, V3(-0.35,h+0.025,0.15));                // mangat
+  for (let i=0;i<8;i++) { const a=i/8*Math.PI*2; mesh(cylY(0.01,0.03,6), MAT.donker, V3(-0.35+Math.cos(a)*0.1,h+0.045,0.15+Math.sin(a)*0.1)); }
+  mesh(cylY(0.03,0.35,16), MAT.fund, V3(-0.95,h+0.18,-0.25));               // ontluchting
+  mesh(cylX(0.035,0.08,16), MAT.fund, V3(-0.95+0.03,h+0.36,-0.25));
+  // peilglas aan de voorkant
+  const pg = mesh(cylY(0.018,h-0.1,16), MAT.glas, V3(x1+0.05,h/2,0.25));
+  for (const y of [0.06,h-0.04]) mesh(cylX(0.012,0.06,8), MAT.staal, V3(x1+0.025,y,0.25));
+  const pgOil = mesh(cylY(0.013,1,12), MAT.olie, V3(x1+0.05,0.05,0.25));
+  TANKMESH.VOTglas = {mesh:pgOil, y0:0.05, h:h-0.1, tank:"VOT"};
   label(V3(-0.6,0.85,0), "Vuile-olietank <span class=lvl data-t='VOT'></span>", "groot");
 }
 { // lekbak onder de trap
-  const x0=-3.0, x1=-2.3, z0=0.1, z1=0.8, h=0.22, t=0.02, m=std(0x7b838a,{r:0.6,m:0.5});
+  const x0=-3.0, x1=-2.3, z0=0.1, z1=0.8, h=0.22, t=0.02, m=std(0x8a9299,{r:0.35,m:0.85,rm:RUIS});
   mesh(box(x1-x0,t,z1-z0), m, V3((x0+x1)/2,t/2,(z0+z1)/2));
   for (const [w,d,x,z] of [[x1-x0,t,(x0+x1)/2,z0],[x1-x0,t,(x0+x1)/2,z1],[t,z1-z0,x0,(z0+z1)/2],[t,z1-z0,x1,(z0+z1)/2]])
     mesh(box(w,h,d), m, V3(x,h/2,z));
@@ -1764,7 +3281,14 @@ for (const id in P3) {
   const path = bochtPad(P3[id]), len = path.getLength(), seg = Math.max(12, Math.round(len*30));
   const lube = LUBE.has(id), r = lube ? RB : RR;
   mesh(new THREE.TubeGeometry(path, seg, r, 12, false), lube ? MAT.zwart : MAT.rood);
-  for (const p of [P3[id][0], P3[id][P3[id].length-1]]) mesh(new THREE.SphereGeometry(r*1.15,12,8), lube?MAT.zwart:MAT.rood, V3(...p));
+  for (const p of [P3[id][0], P3[id][P3[id].length-1]]) mesh(new THREE.SphereGeometry(r*1.05,16,12), lube?MAT.zwart:MAT.rood, V3(...p));
+  // pijpbeugels met steun naar de bodem op lange, hooggelegen stukken
+  const pts = P3[id].map(q=>V3(...q));
+  for (let i=1;i<pts.length;i++) { const A=pts[i-1], B=pts[i], L=A.distanceTo(B);
+    if (Math.abs(A.y-B.y)>0.01 || A.y<0.35 || L<0.9) continue;
+    for (let t=0.5/L*1; t<1; t+= 1.0/L) { const q = A.clone().lerp(B,t);
+      const ring = mesh(new THREE.TorusGeometry(r*1.25,0.007,8,20), MAT.staal, q); ring.quaternion.setFromUnitVectors(V3(0,0,1), B.clone().sub(A).normalize());
+      mesh(box(0.035,q.y-r*1.3,0.035), MAT.fund, V3(q.x,(q.y-r*1.3)/2,q.z)); } }
   const tex = streepTex(lube ? "#b07a10" : "#2e3192"); tex.repeat.set(len/0.2, 1);
   const fm = new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false});
   const f = new THREE.Mesh(new THREE.TubeGeometry(path, seg, r*1.45, 12, false), fm);
@@ -1775,11 +3299,15 @@ for (const id in P3) {
 /* ---------- afsluiters ---------- */
 const PICK = [];   // klikbare meshes
 const DIR = {"+x":V3(1,0,0),"-x":V3(-1,0,0),"+y":V3(0,1,0),"-y":V3(0,-1,0),"+z":V3(0,0,1),"-z":V3(0,0,-1)};
-function kegel(g, dir, mat) {   // kegel met de punt in het midden, basis naar 'dir'
-  const k = new THREE.Mesh(new THREE.ConeGeometry(0.062,0.1,20), mat);
-  k.position.copy(DIR[dir].clone().multiplyScalar(0.05));
-  k.quaternion.setFromUnitVectors(V3(0,1,0), DIR[dir].clone().negate());
-  k.castShadow = true; g.add(k); return k;
+function lijn(g, dir, len, r, mat, from=0) {   // cilinder vanuit het midden in richting dir
+  const d = DIR[dir], m = mesh(cylY(r,len,24), mat, d.clone().multiplyScalar(from+len/2), g);
+  m.quaternion.setFromUnitVectors(V3(0,1,0), d); return m;
+}
+function flens(g, dir, at, mat=MAT.gietijzer) {
+  lijn(g, dir, 0.018, 0.064, mat, at);
+  const d = DIR[dir], q = new THREE.Quaternion().setFromUnitVectors(V3(0,1,0), d);
+  for (let i=0;i<4;i++) { const a=i/4*Math.PI*2+Math.PI/4, o = V3(Math.cos(a)*0.048,0,Math.sin(a)*0.048).applyQuaternion(q);
+    const b = mesh(cylY(0.008,0.03,8), MAT.staal, d.clone().multiplyScalar(at+0.009).add(o), g); b.quaternion.copy(q); }
 }
 function hintBol(g) {
   const h = new THREE.Mesh(new THREE.SphereGeometry(0.17,20,14), new THREE.MeshBasicMaterial({color:0xff8c00, transparent:true, opacity:0.35, depthWrite:false}));
@@ -1791,33 +3319,43 @@ function raakBol(g, data) {
 }
 function afsluiter2(id, naam, num, pos, as, steel, labelOff=[0,0.2,0]) {
   const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
-  const mats = [std(0xed1c24), std(0xed1c24)];
   const [a,b] = as==="x"?["-x","+x"]:as==="y"?["-y","+y"]:["-z","+z"];
-  const k = [kegel(g,a,mats[0]), kegel(g,b,mats[1])];
-  mesh(new THREE.SphereGeometry(0.03,12,8), MAT.donker, V3(0,0,0), g);
-  const sd = DIR[steel]; const st = mesh(cylY(0.012,0.12,8), MAT.donker, sd.clone().multiplyScalar(0.06), g);
-  st.quaternion.setFromUnitVectors(V3(0,1,0), sd);
-  const wiel = mesh(new THREE.TorusGeometry(0.06,0.012,8,24), std(0x444a52), sd.clone().multiplyScalar(0.12), g);
-  wiel.quaternion.setFromUnitVectors(V3(0,0,1), sd);
+  const lijf = mesh(new THREE.SphereGeometry(0.05,24,16), MAT.gietijzer, V3(0,0,0), g);
+  lijf.scale.copy(V3(1,1,1).add(DIR[b].clone().multiply(DIR[b]).multiplyScalar(0.45)));
+  for (const d of [a,b]) { lijn(g, d, 0.05, 0.038, MAT.gietijzer, 0.03); flens(g, d, 0.07); }
+  lijn(g, steel, 0.07, 0.028, MAT.gietijzer, 0.03);                   // deksel
+  lijn(g, steel, 0.008, 0.04, MAT.gietijzer, 0.095);
+  lijn(g, steel, 0.06, 0.007, MAT.staal, 0.1);                         // spindel
+  const wm = verf(0xb3151b, {r:0.35});                                  // handwiel: groen = open, rood = dicht
+  const sd = DIR[steel], wiel = new THREE.Group(); wiel.position.copy(sd.clone().multiplyScalar(0.15)); wiel.quaternion.setFromUnitVectors(V3(0,1,0), sd); g.add(wiel);
+  mesh(new THREE.TorusGeometry(0.06,0.01,10,32).rotateX(Math.PI/2), wm, V3(0,0,0), wiel);
+  for (let i=0;i<3;i++) { const sp = mesh(box(0.12,0.008,0.012), wm, V3(0,0,0), wiel); sp.rotation.y = i*Math.PI/3; }
+  mesh(cylY(0.014,0.02,12), wm, V3(0,0,0), wiel);
   const hint = hintBol(g);
   g.traverse(o=>{ if (o.isMesh && o!==hint) { o.userData={valve:id}; } });
   raakBol(g, {valve:id});
   const lbl = label(V3(pos[0]+labelOff[0],pos[1]+labelOff[1],pos[2]+labelOff[2]), "", "num", {valve:id});
-  VALVES[id] = {id, naam, type:2, open:false, mats, hint, lbl, num};
+  VALVES[id] = {id, naam, type:2, open:false, mats:[wm], hint, lbl, num, wiel, sd};
 }
 function afsluiter3(id, naam, num, pos, ports, labelOff=[0,0.22,0]) {
   const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
-  const mats = {c:std(0x39b54a), vsm:std(0x39b54a), afv:std(0xed1c24)};
-  for (const k of ["c","vsm","afv"]) kegel(g, ports[k], mats[k]);
-  mesh(new THREE.SphereGeometry(0.035,12,8), MAT.donker, V3(0,0,0), g);
-  // hendel: wijst naar de open uitgang
-  const hendel = new THREE.Group(); g.add(hendel);
-  const hm = mesh(box(0.16,0.02,0.025), std(0xd9b400), V3(0.08,0,0), hendel);
+  mesh(new THREE.SphereGeometry(0.058,24,16), MAT.gietijzer, V3(0,0,0), g);
+  const mats = {c:verf(0x2f9e44), vsm:verf(0x2f9e44), afv:verf(0xb3151b)};   // gekleurde kraag per aansluiting
+  for (const k of ["c","vsm","afv"]) { lijn(g, ports[k], 0.04, 0.036, MAT.gietijzer, 0.04); flens(g, ports[k], 0.075);
+    const kr = mesh(new THREE.TorusGeometry(0.04,0.009,8,24), mats[k], DIR[ports[k]].clone().multiplyScalar(0.06), g);
+    kr.quaternion.setFromUnitVectors(V3(0,0,1), DIR[ports[k]]); }
+  // as en hendel (wijst naar de open uitgang)
+  const vrij = ["+x","-x","+y","-y","+z","-z"].find(d=>!Object.values(ports).includes(d) && !Object.values(ports).includes(d[0]==="+"?"-"+d[1]:"+"+d[1]));
+  const as = vrij || "+z";
+  lijn(g, as, 0.06, 0.012, MAT.staal, 0.05);
+  const hendel = new THREE.Group(); hendel.position.copy(DIR[as].clone().multiplyScalar(0.11)); g.add(hendel);
+  mesh(box(0.17,0.018,0.03), MAT.staal, V3(0.085,0,0), hendel);
+  mesh(box(0.08,0.028,0.04), MAT.rood, V3(0.15,0,0), hendel);
   const hint = hintBol(g);
   raakBol(g, {valve:id});
   g.traverse(o=>{ if (o.isMesh && o!==hint) o.userData={valve:id}; });
   const lbl = label(V3(pos[0]+labelOff[0],pos[1]+labelOff[1],pos[2]+labelOff[2]), "", "num", {valve:id});
-  VALVES[id] = {id, naam, type:3, pos:"vsm", mats, hint, lbl, num, hendel, ports};
+  VALVES[id] = {id, naam, type:3, pos:"vsm", mats, hint, lbl, num, hendel, ports, as};
 }
 afsluiter3("v1B","1 BB – driewegkraan carter HM BB","1 BB",[0.4,0.3,-2.6],{c:"-y",vsm:"+y",afv:"+x"},[-0.3,-0.1,-0.2]);
 afsluiter2("v2B","2 BB – afsluiter vuile olie HM BB","2 BB",[0.68,0.3,-2.6],"x","-z",[0,-0.12,-0.25]);
@@ -1832,10 +3370,18 @@ function pomp(id, naam, pos, motorDir, labelPos) {
   const g = new THREE.Group(); g.position.set(...pos); scene.add(g);
   const d = DIR[motorDir];
   const q = new THREE.Quaternion().setFromUnitVectors(V3(0,1,0), d);
-  const kop = mesh(cylY(0.11,0.13,28), MAT.staal, V3(0,0,0), g); kop.quaternion.copy(q);
-  const mot = mesh(cylY(0.1,0.3,28), MAT.motor, d.clone().multiplyScalar(0.23), g); mot.quaternion.copy(q);
-  const kap = mesh(cylY(0.09,0.05,28), MAT.donker, d.clone().multiplyScalar(0.405), g); kap.quaternion.copy(q);
-  mesh(box(0.1,0.08,0.1), MAT.motor, d.clone().multiplyScalar(0.23).add(V3(0,0.12,0)), g);
+  const at = (t, extra=V3(0,0,0)) => d.clone().multiplyScalar(t).add(extra);
+  const kop = mesh(cylY(0.11,0.12,40), MAT.gietijzer, V3(0,0,0), g); kop.quaternion.copy(q);       // pomphuis
+  const lh = mesh(cylY(0.06,0.06,24), MAT.gietijzer, at(0.09), g); lh.quaternion.copy(q);          // lantaarnstuk
+  const fl = mesh(cylY(0.105,0.025,40), MAT.motor, at(0.13), g); fl.quaternion.copy(q);            // motorflens
+  const mot = mesh(cylY(0.095,0.3,40), MAT.motor, at(0.28), g); mot.quaternion.copy(q);           // motor
+  for (let i=0;i<16;i++) { const a=i/16*Math.PI*2, o=V3(Math.cos(a)*0.1,0,Math.sin(a)*0.1).applyQuaternion(q);
+    const rib = mesh(box(0.012,0.26,0.012), MAT.motor, at(0.28,o), g); rib.quaternion.copy(q); }     // koelribben
+  const kap = mesh(cylY(0.09,0.07,40), MAT.donker, at(0.465), g); kap.quaternion.copy(q);          // ventilatorkap
+  for (const r of [0.03,0.055,0.08]) { const t = mesh(new THREE.TorusGeometry(r,0.004,6,24).rotateX(Math.PI/2), MAT.staal, at(0.5), g); t.quaternion.copy(q); }
+  mesh(box(0.1,0.07,0.1), MAT.motor, at(0.24,V3(0,0.12,0)), g);                                    // klemmenkast
+  mesh(cylX(0.012,0.04,8), MAT.zwart, at(0.24,V3(0,0.13,0.06)), g);
+  const voet = mesh(box(0.42,0.02,0.2), MAT.fund, at(0.2,V3(0,-0.115,0)), g); voet.quaternion.setFromUnitVectors(V3(1,0,0), V3(Math.abs(d.x),0,Math.abs(d.z)).lengthSq()?V3(Math.abs(d.x),0,Math.abs(d.z)):V3(1,0,0));
   // draai-indicator: blauwe ring om de pompkop
   const ring = new THREE.Group(); ring.quaternion.copy(q); g.add(ring);
   for (let i=0;i<6;i++) { const b = new THREE.Mesh(box(0.03,0.02,0.05), new THREE.MeshBasicMaterial({color:0x2e3192})); const a=i/6*Math.PI*2; b.position.set(Math.cos(a)*0.15,0,Math.sin(a)*0.15); b.rotation.y=-a; ring.add(b); }
@@ -1853,7 +3399,8 @@ pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
 
 /* ---------- weergave per frame ---------- */
 const GRN3 = new THREE.Color(0x39b54a), RED3 = new THREE.Color(0xed1c24);
-let t3 = 0;
+let t3 = 0, frameNr = 0;
+const occRay = new THREE.Raycaster(), tmpV = new THREE.Vector3();
 VIEW.render = function(hints, dt) {
   t3 += dt;
   const puls = 0.25 + 0.2*Math.sin(t3*6);
@@ -1862,10 +3409,10 @@ VIEW.render = function(hints, dt) {
     if (on && !paused) E3[id].tex.offset.x -= dt*1.6;
   }
   for (const id in VALVES) { const v = VALVES[id];
-    if (v.type===2) { v.mats.forEach(m=>m.color.copy(v.open?GRN3:RED3)); }
+    if (v.type===2) { v.mats.forEach(m=>m.color.copy(v.open?GRN3:RED3)); }   // handwiel
     else {
       v.mats.vsm.color.copy(v.pos==="vsm"?GRN3:RED3); v.mats.afv.color.copy(v.pos==="afv"?GRN3:RED3);
-      v.hendel.quaternion.setFromUnitVectors(V3(1,0,0), DIR[v.ports[v.pos]]);
+      v.hendel.quaternion.setFromUnitVectors(V3(1,0,0), DIR[v.ports[v.pos]]);   // hendel wijst naar de open uitgang
     }
     v.hint.visible = !!hints[id]; v.hint.material.opacity = puls;
     const st = v.type===3 ? (v.pos==="afv"?"vuile olie":"voorsmeren") : (v.open?"open":"dicht");
@@ -1879,17 +3426,22 @@ VIEW.render = function(hints, dt) {
     const html = `${p.naam} · ${p.on?"AAN":"UIT"}`; if (p.lbl.el.innerHTML!==html) p.lbl.el.innerHTML = html;
     p.lbl.el.className = "lbl pomp" + (p.on?" aan":"") + (hints[id]?" hint":"");
   }
-  for (const k in TANKMESH) { const T = TANKMESH[k], l = Math.max(0.002, TANK[k].lvl);
-    T.mesh.scale.y = T.h*l; T.mesh.position.y = T.y0 + T.h*l/2; T.mesh.visible = TANK[k].lvl>0.002; }
+  for (const k in TANKMESH) { const T = TANKMESH[k], tk = TANK[T.tank||k], l = Math.max(0.002, tk.lvl);
+    T.mesh.scale.y = T.h*l; T.mesh.position.y = T.y0 + T.h*l/2; T.mesh.visible = tk.lvl>0.002; }
   document.querySelectorAll(".lvl").forEach(s=>{ const T=TANK[s.dataset.t]; const t = (s.dataset.pre||"")+peilTxt(T)+(T.bekend?" van "+T.vol+" L":" (inhoud ?)"); if (s.textContent!==t) s.textContent=t; });
   // camera-overgang
   if (camAnim) { camAnim.t = Math.min(1, camAnim.t + dt*1.8); const e = 1-Math.pow(1-camAnim.t,3);
     camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
     if (camAnim.t>=1) camAnim = null; }
   controls.update();
+  LAMPEN.visible = camera.position.y < RH - 0.1;
   renderer.render(scene, camera);
   // labels plaatsen
   const w = stage.clientWidth, h = stage.clientHeight, v = new THREE.Vector3();
+  if ((frameNr++ % 3) === 0) for (const L of LABELS) {          // label achter een motor? dan vager
+    const dir = L.pos.clone().sub(camera.position), dist = dir.length(); occRay.set(camera.position, dir.normalize());
+    L.occ = OCCL.some(b => { const h = occRay.ray.intersectBox(b, tmpV); return h && h.distanceTo(camera.position) < dist-0.05 && !b.containsPoint(L.pos); });
+    L.el.style.opacity = L.occ ? 0.28 : 1; }
   for (const L of LABELS) { v.copy(L.pos).project(camera);
     if (v.z>1 || v.x<-1.2 || v.x>1.2 || v.y<-1.2 || v.y>1.2) { L.el.style.display="none"; continue; }
     L.el.style.display=""; L.el.style.transform = `translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`; }
@@ -1917,6 +3469,9 @@ new ResizeObserver(resize).observe(stage); resize();
 
 /* ---------- schakelaars ---------- */
 document.getElementById("chkPlaten").onchange = e => { PLATEN.visible = e.target.checked; };
+document.getElementById("chkPeil").onchange = e => {
+  for (const m of PEIL_MATS) { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.3 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; }
+};
 document.getElementById("chkLabels").onchange = e => { labelsEl.classList.toggle("uit", !e.target.checked); };
 document.getElementById("chkDoor").onchange = e => {
   for (const m of ENGINE_MATS) { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.22 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; }
@@ -1950,6 +3505,25 @@ labelsEl.addEventListener("click", e => {
   if (l.dataset.valve) bedienAfsluiter(l.dataset.valve); else if (l.dataset.pump) bedienPomp(l.dataset.pump);
 });
 
+(function samenvoegen() {   // vaste onderdelen per materiaal samenvoegen: veel minder tekenwerk voor de videokaart
+  const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
+  scene.updateMatrixWorld(true);
+  scene.traverse(o => {
+    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN) return;
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    if (!g.attributes.uv || !g.attributes.normal) return;
+    for (const k of Object.keys(g.attributes)) if (!["position","normal","uv"].includes(k)) g.deleteAttribute(k);
+    g.morphAttributes = {}; g.clearGroups(); g.applyMatrix4(o.matrixWorld);
+    const key = o.material.uuid + (o.castShadow?"s":"");
+    if (!groepen.has(key)) groepen.set(key, {mat:o.material, cast:o.castShadow, geos:[]});
+    groepen.get(key).geos.push(g); weg.push(o);
+  });
+  for (const o of weg) o.parent.remove(o);
+  for (const {mat,cast,geos} of groepen.values()) {
+    const m = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(geos), mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); }
+})();
+scene.traverse(o=>{ if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = o.material.metalness>0.5 ? 0.9 : 0.45; });
 start();
 </script>
 </body>

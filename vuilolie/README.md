@@ -19,7 +19,7 @@ In `bron/gegevens.js` (één plek voor 2D en 3D):
 - `keerkoppeling_l`, `lekbak_l`, `vuilolietank_l`, `carterpomp_l_min`: nog `null` (wordt opgezocht).
 - Bij `null` rekent de simulator met een indicatieve waarde (keerkoppeling 40 L, lekbak 30 L, vuile-olietank 1000 L, pomp 20 L/min) en toont hij alleen %.
 
-**3D:** maten en plaatsing zijn **schematisch**, afgeleid van de 2D-tekening, niet opgemeten. De kleur van de keerkoppelingen (grijsblauw) is een aanname.
+**3D:** realistische weergave (omgevingslicht met reflecties, filmische belichting, afgeronde randen, verf- en traanplaattexturen, machinekamer met huid, spanten en TL-verlichting; de wand aan de kant van de kijker is onzichtbaar). Afsluiters zijn echte kleppen met handwiel: groen = open, rood = dicht; bij de driewegkraan wijst de hendel naar de open uitgang. Vaste onderdelen worden bij het laden samengevoegd, zodat het ook op een eenvoudige pc vlot draait. Maten en plaatsing zijn **schematisch**, afgeleid van de 2D-tekening, niet opgemeten. De kleur van de keerkoppelingen (grijsblauw) is een aanname.
 
 **Aannames en open vragen** staan in het zijpaneel (BB/SB-volgorde, standen van afsluiter 1, ruststand, 2 en 3 BB in serie, persafsluiter voorsmeerpomp, voorsmeerpomp SB, aansluiting lekbak).
 
@@ -36,4 +36,4 @@ python3 vuilolie/bron/build.py
 | `sim_template.html` | 2D-weergave (SVG). |
 | `sim3d_template.html` | 3D-weergave (three.js r147). |
 | `*.b64` | Pompplaatjes voor 2D, geknipt uit de tekening. |
-| `lib/` | three.js r147 en OrbitControls (MIT-licentie, `three-LICENSE.txt`). |
+| `lib/` | three.js r147 met OrbitControls, RoomEnvironment, RoundedBoxGeometry en BufferGeometryUtils (MIT-licentie, `three-LICENSE.txt`). |

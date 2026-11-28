@@ -15,6 +15,9 @@ gedeeld = {
     "__IMG_VSMSB__": rd("vsmSB.b64").strip(),
     "__THREE__": rd("lib/three-r147.min.js").strip(),
     "__ORBIT__": rd("lib/OrbitControls-r147.js").strip(),
+    "__ROOMENV__": rd("lib/RoomEnvironment-r147.js").strip(),
+    "__RBOX__": rd("lib/RoundedBoxGeometry-r147.js").strip(),
+    "__BGU__": rd("lib/BufferGeometryUtils-r147.js").strip(),
 }
 for tpl, out in (("sim_template.html", "vuilolie_simulator.html"), ("sim3d_template.html", "vuilolie_3d.html")):
     if not (here / tpl).exists():
