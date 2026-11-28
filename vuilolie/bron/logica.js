@@ -17,9 +17,15 @@ function inh(v, indicatief) { return v>0 ? {vol:v, bekend:true} : {vol:indicatie
 const fmt = n => String(n).replace(".",",");
 function peilTxt(T) { return T.bekend ? `${Math.round(T.lvl*T.vol)} L` : `${Math.round(T.lvl*100)} %`; }
 let ONTVANGEN = 0;   // liter naar de vuile-olietank sinds de laatste reset
+// smeerolie hoofdmotor: totale vulling = carter (tot MAX) + olie in filters/koeler
+const OLIE_SYS = GEGEVENS.olie_in_systeem_l > 0 ? GEGEVENS.olie_in_systeem_l : 13;
+const CARTER_MAX = (GEGEVENS.carter_hm_l || 138) - OLIE_SYS;          // liter bij het MAX-merk
+const CARTER_MIN = GEGEVENS.peil_min_l > 0 ? GEGEVENS.peil_min_l : 100; // liter bij het MIN-merk
+const PEIL50 = CARTER_MIN + (CARTER_MAX - CARTER_MIN)/2;                // 50% op het peilstokmerk
+const DEBIET = {};   // zuigfactor per bron (bijv. vacuüm als de vuldop dicht blijft); standaard 1
 const TANK = {
-  CBB:{naam:"Carter HM BB",lvl:1,...inh(GEGEVENS.carter_hm_l,138)},
-  CSB:{naam:"Carter HM SB",lvl:1,...inh(GEGEVENS.carter_hm_l,138)},
+  CBB:{naam:"Carter HM BB",lvl:1,vol:CARTER_MAX,bekend:true},   // lvl 1 = MAX-merk (lvl > 1 = te vol)
+  CSB:{naam:"Carter HM SB",lvl:1,vol:CARTER_MAX,bekend:true},
   KBB:{naam:"Keerkoppeling BB",lvl:1,...inh(GEGEVENS.keerkoppeling_l,40)},
   KSB:{naam:"Keerkoppeling SB",lvl:1,...inh(GEGEVENS.keerkoppeling_l,40)},
   LEK:{naam:"Lekbak",lvl:0.6,...inh(GEGEVENS.lekbak_l,30)},
@@ -54,7 +60,12 @@ function getState(id) { if (PUMPS[id]) return PUMPS[id].on; const v=VALVES[id]; 
 function setState(id,val) { if (PUMPS[id]) PUMPS[id].on=val; else if (VALVES[id].type===3) VALVES[id].pos=val; else VALVES[id].open=val; }
 function bedienAfsluiter(id) { const V=VALVES[id]; if (V.type===3) V.pos = V.pos==="vsm"?"afv":"vsm"; else V.open=!V.open; }
 function bedienPomp(id) { PUMPS[id].on = !PUMPS[id].on; }
-function doelStand() { const t=TAKEN[scn]; return t ? {...RUST,...t.set,CP:true} : null; }
+function doelStand() {
+  const t=TAKEN[scn]; if (!t) return null;
+  if (t.stappen) { const s = STEPS[done.indexOf(false)]; const d = s && (typeof s.doel==="function" ? s.doel() : s.doel); return d ? {...huidig(), ...d} : null; }
+  return {...RUST,...t.set,CP:true};
+}
+function huidig() { const h = {}; for (const k in RUST) h[k] = getState(k); return h; }
 function isRust() { return Object.keys(RUST).every(k=>getState(k)===RUST[k]); }
 function standTxt(id,val) {
   if (VALVES[id]?.type===3) return val==="afv"?"op vuile olie":"op voorsmeren";
@@ -99,10 +110,13 @@ function buildSteps() {
   STEPS = []; done = [];
   const t = TAKEN[scn];
   if (!t) { renderSteps(); return; }
+  if (t.stappen) { STEPS = t.stappen(); done = STEPS.map(()=>false); renderSteps(); return; }
   const doel = doelStand();
   const mk = MOTOR_VAN[scn];
   STEPS.push({txt:mk ? `Ruststand controleren. Hoofdmotor ${mk} gestopt, voorsmeerpompen uit.` : "Ruststand controleren. Voorsmeerpompen uit.",
               ok:()=>!PUMPS.VB.on&&!PUMPS.VS.on&&!(mk&&motorDraait(mk)), prep:1});
+  const carter = t.bron==="CBB" || t.bron==="CSB", dop = () => window.ONDH ? ONDH[mk].vuldop : true;
+  if (carter) STEPS.push({txt:`Haal de smeerolievuldop van HM ${mk} eraf (anders ontstaat vacuüm en zuigt de pomp nauwelijks).`, ok:()=>!dop(), prep:1});
   const order = ["v1B","v2B","v3B","v1S","v4B","v4S"].filter(k=>doel[k]!==RUST[k]);
   for (const k of order) STEPS.push({txt:`${vNaam(k)} ${standTxt(k,doel[k])}.`, ok:()=>getState(k)===doel[k], prep:1});
   const rest = Object.keys(RUST).filter(k=>!PUMPS[k] && doel[k]===RUST[k]);
@@ -111,13 +125,18 @@ function buildSteps() {
   STEPS.push({txt:`Bewaken tot ${t.wat} leeg is. Let op het peil in de vuile-olietank.`, ok:()=>TANK[t.bron].lvl<=0.01});
   STEPS.push({txt:"Carterpomp stoppen.", ok:()=>!PUMPS.CP.on, stop:1});
   STEPS.push({txt:"Alles terug in ruststand"+(order.length?" ("+order.map(k=>vNaam(k)+" "+standTxt(k,RUST[k])).join(", ")+")":"")+".", ok:isRust});
+  if (carter) STEPS.push({txt:`Vuldop HM ${mk} er weer op.`, ok:()=>dop()});
   done = STEPS.map(()=>false);
   renderSteps();
 }
 function renderSteps() {
   const ol = document.getElementById("steps"); ol.innerHTML="";
   if (!STEPS.length) { ol.innerHTML='<li style="padding-left:10px">Vrij oefenen: geen stappenplan. Alle meldingen werken wel.</li>'; return; }
-  STEPS.forEach((s,i)=>{ const li=document.createElement("li"); li.textContent=s.txt; ol.appendChild(li); s.li=li; });
+  STEPS.forEach((s,i)=>{
+    if (s.kop) { const h=document.createElement("li"); h.className="kop"; h.textContent=s.kop; ol.appendChild(h); }
+    const li=document.createElement("li"); li.textContent=s.txt; ol.appendChild(li); s.li=li;
+    if (s.hand) { li.classList.add("hand"); li.title="Klik om af te vinken als je dit gedaan hebt"; li.onclick=()=>{ if (i===done.indexOf(false)) s.vink=true; }; }
+  });
 }
 function updateSteps() {
   if (!STEPS.length) return;
@@ -129,12 +148,13 @@ function updateSteps() {
     else if (!done[i] && prevOk && s.ok()) done[i]=true;
   }
   const cur = done.indexOf(false);
-  STEPS.forEach((s,i)=>{ s.li.className = done[i]?"ok":(i===cur?"cur":""); });
+  STEPS.forEach((s,i)=>{ s.li.className = (done[i]?"ok":(i===cur?"cur":"")) + (s.hand?" hand":""); });
 }
 
 /* ---------------- hints: wat moet er nog veranderen? ---------------- */
 function hintTarget() {
   const t = TAKEN[scn]; if (!t) return null;
+  if (t.stappen) return doelStand();
   const doel = doelStand(), si = STEPS.findIndex(s=>s.stop);
   if (done[si-1]) return {...RUST};                      // na het leegpompen: terug naar rust
   const prepOk = STEPS.every((s,i)=>!s.prep||done[i]);
@@ -155,13 +175,13 @@ function renderPaneel() {
   if (PUMPS.CP.on && t && done[STEPS.findIndex(s=>s.start)]===false) msgs.unshift(["warn","Pomp gestart terwijl nog niet alles klaarstaat. Eerst alles klaarzetten, dan pas de pomp starten."]);
   if (TANK.VOT.lvl>=0.9 && TANK.VOT.lvl<0.999) msgs.push(["warn","Vuile-olietank bijna vol ("+Math.round(TANK.VOT.lvl*100)+" %)."]);
   if (t && TANK[t.bron].lvl<=0.01 && PUMPS.CP.on) msgs.push(["info",TANK[t.bron].naam+" is leeg. Pomp stoppen. Er is "+Math.round(ONTVANGEN)+" L naar de vuile-olietank gegaan."]);
-  if (t && STEPS.length && done.every(Boolean)) msgs.push(["info","Taak klaar: "+t.titel+". Alles staat weer in de ruststand."]);
+  if (t && STEPS.length && done.every(Boolean)) msgs.push(["info","Taak klaar: "+t.titel+(t.stappen?".":". Alles staat weer in de ruststand.")]);
   if (!msgs.length) msgs.push(["info", isRust()?"Alles in ruststand.":"Geen meldingen."]);
   const mh = msgs.map(m=>`<li class="${m[0]}">${m[1]}</li>`).join("");
   const me = document.getElementById("msgs"); if (me.innerHTML!==mh) me.innerHTML = mh;
   const ph = Object.keys(TANK).map(k=>{ const T=TANK[k], l=T.lvl;
     const inhTxt = T.bekend ? `${Math.round(l*T.vol)} / ${T.vol} L` : `${Math.round(l*100)} % <span class="leeg" title="inhoud nog niet bekend">(inhoud ?)</span>`;
-    return `<tr><td>${T.naam}</td><td><div class="bar"><i style="width:${l*100}%"></i></div></td><td style="text-align:right">${inhTxt}</td></tr>`; }).join("")
+    return `<tr><td>${T.naam}</td><td><div class="bar"><i style="width:${Math.min(1,l)*100}%"></i></div></td><td style="text-align:right">${inhTxt}</td></tr>`; }).join("")
     + `<tr><td colspan="2">Naar vuile-olietank gepompt</td><td style="text-align:right"><b>${Math.round(ONTVANGEN)} L</b></td></tr>`
     + `<tr><td colspan="2">Carterpomp</td><td style="text-align:right">${POMP_BEKEND ? fmt(GEGEVENS.carterpomp_l_min)+" L/min" : '<span class="leeg">≈ 20 L/min (?)</span>'}</td></tr>`;
   const pe = document.getElementById("peilTab"); if (pe.innerHTML!==ph) pe.innerHTML = ph;
@@ -174,7 +194,7 @@ function tick(now) {
   solve();
   if (!paused && FLOW.src.length) {
     const per = RATE*dt/FLOW.src.length; let moved=0;
-    for (const s of FLOW.src) { const T=TANK[s], dv=Math.min(per, T.lvl*T.vol); T.lvl=Math.max(0,T.lvl-dv/T.vol); moved+=dv; }
+    for (const s of FLOW.src) { const T=TANK[s], dv=Math.min(per*(DEBIET[s]??1), T.lvl*T.vol); T.lvl=Math.max(0,T.lvl-dv/T.vol); moved+=dv; }
     TANK.VOT.lvl = Math.min(1, TANK.VOT.lvl + moved/TANK.VOT.vol); ONTVANGEN += moved;
   }
   for (const f of EXTRA.tick) f(paused?0:dt, dtReal);
@@ -191,10 +211,11 @@ function setScenario(k) {
   document.querySelectorAll("#scnBtns button").forEach(b=>b.classList.toggle("on",b.dataset.scn===k));
   applyState(RUST);
   const t = TAKEN[k];
-  if (t) { TANK[t.bron].lvl = 1; if (TANK.VOT.lvl>0.6) TANK.VOT.lvl=0.2; }
+  if (t) { TANK[t.bron].lvl = 1; if (TANK.VOT.lvl>0.6) TANK.VOT.lvl=0.2; if (t.init) t.init(); }
+  if (window.ONDH && MOTOR_VAN[k]) ONDH[MOTOR_VAN[k]].vuldop = true;
   ONTVANGEN = 0;
   document.getElementById("taak").innerHTML = t
-    ? `<b>Taak:</b> ${t.titel}.<br>Begint in de ruststand. Vuile olie gaat via de carterpomp naar de vuile-olietank.`
+    ? (t.uitleg ? t.uitleg() : `<b>Taak:</b> ${t.titel}.<br>Begint in de ruststand. Vuile olie gaat via de carterpomp naar de vuile-olietank.`)
     : "<b>Vrij oefenen:</b> bedien alles zelf. De meldingen laten zien wat er misgaat.";
   buildSteps();
 }

@@ -27,6 +27,12 @@
   ol#steps li::before { content: counter(s); position:absolute; left:8px; top:6px; width:22px; height:22px; border-radius:50%; background:#ccd; color:#fff; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
   ol#steps li.ok { border-color:#9bd3a4; background:#effaf1; }
   ol#steps li.ok::before { content:"✓"; background:var(--grn); }
+  ol#steps li.kop { counter-increment:none; background:none; border:0; padding:10px 2px 2px; font-weight:700; color:#555; text-transform:uppercase; font-size:12px; letter-spacing:.04em; }
+  ol#steps li.kop::before { display:none; }
+  ol#steps li.hand { cursor:pointer; }
+  ol#steps li.hand.cur::after { content:"  ← klik als gedaan"; color:#2e3192; font-size:12px; font-weight:600; }
+  #taak .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px; }
+  #taak label { display:inline-flex; gap:4px; align-items:center; cursor:pointer; }
   ol#steps li.cur { border-color:var(--blue); box-shadow:0 0 0 2px #c9cbf0; }
   ol#steps li.cur::before { background:var(--blue); }
   .note { font-size:12px; color:#666; margin-top:6px; }
@@ -99,6 +105,8 @@
       <button class="big" data-scn="kbb">Keerkoppeling BB leeg</button>
       <button class="big" data-scn="ksb">Keerkoppeling SB leeg</button>
       <button class="big" data-scn="lek">Lekbak leeg</button>
+      <button class="big" data-scn="vbb">Verversen HM BB</button>
+      <button class="big" data-scn="vsb">Verversen HM SB</button>
       <button class="big" data-scn="vrij">Vrij oefenen</button>
     </div>
     <div id="taak"></div>
@@ -113,7 +121,10 @@
     <div class="btns">
       <button class="big" data-kast="BB">Bedieningskast BB</button>
       <button class="big" data-kast="SB">Bedieningskast SB</button>
+      <button class="big" data-ond="BB">Onderhoud BB</button>
+      <button class="big" data-ond="SB">Onderhoud SB</button>
     </div>
+    <div id="hmVervers" class="note"></div>
     <div id="hmStatus" class="note"></div>
 
     <h2>Stappenplan</h2>
@@ -2693,10 +2704,18 @@
 <script id="gegevens">
 /* ---- GEGEVENS: vul hier de echte waarden in. null = nog niet bekend (dan rekent de simulator met een indicatieve waarde en toont alleen %). ---- */
 const GEGEVENS = {
-  carter_hm_l: 138,          // inhoud carter per hoofdmotor (Caterpillar), liter
+  carter_hm_l: 138,          // totale smeerolievulling per hoofdmotor (C32): carter + filters/koeler, liter
+  olie_in_systeem_l: null,   // deel daarvan dat in filters, koeler en leidingen zit; leeg = indicatief 13
+  oliefilter_l: null,        // inhoud van één smeeroliefilter; leeg = indicatief 2,5
+  naloop_l: null,            // olie die na het leegpompen nog naloopt in het carter; leeg = indicatief 5
+  peil_min_l: null,          // carterinhoud bij het MIN-merk op de peilstok; leeg = indicatief 100
+  // (MAX-merk = carter_hm_l − olie_in_systeem_l)
+  verversinterval_uren: 1000,// Marad-interval verversen (uren)
+  laatste_verversing_bb: null, // draaiuren HM BB bij de laatste verversing
+  laatste_verversing_sb: null, // draaiuren HM SB bij de laatste verversing
   keerkoppeling_l: null,     // inhoud carter per keerkoppeling, liter
   lekbak_l: null,            // inhoud lekbak, liter
-  vuilolietank_l: null,      // inhoud vuile-olietank, liter
+  vuilolietank_l: 1300,      // inhoud vuile-olietank, liter (1,3 m³)
   carterpomp_l_min: null,    // capaciteit carterpomp, liter per minuut
   // hoofdmotoren (bedieningskast)
   hm_stationair_rpm: null,   // stationair toerental; leeg = indicatief 600
@@ -2726,9 +2745,15 @@ function inh(v, indicatief) { return v>0 ? {vol:v, bekend:true} : {vol:indicatie
 const fmt = n => String(n).replace(".",",");
 function peilTxt(T) { return T.bekend ? `${Math.round(T.lvl*T.vol)} L` : `${Math.round(T.lvl*100)} %`; }
 let ONTVANGEN = 0;   // liter naar de vuile-olietank sinds de laatste reset
+// smeerolie hoofdmotor: totale vulling = carter (tot MAX) + olie in filters/koeler
+const OLIE_SYS = GEGEVENS.olie_in_systeem_l > 0 ? GEGEVENS.olie_in_systeem_l : 13;
+const CARTER_MAX = (GEGEVENS.carter_hm_l || 138) - OLIE_SYS;          // liter bij het MAX-merk
+const CARTER_MIN = GEGEVENS.peil_min_l > 0 ? GEGEVENS.peil_min_l : 100; // liter bij het MIN-merk
+const PEIL50 = CARTER_MIN + (CARTER_MAX - CARTER_MIN)/2;                // 50% op het peilstokmerk
+const DEBIET = {};   // zuigfactor per bron (bijv. vacuüm als de vuldop dicht blijft); standaard 1
 const TANK = {
-  CBB:{naam:"Carter HM BB",lvl:1,...inh(GEGEVENS.carter_hm_l,138)},
-  CSB:{naam:"Carter HM SB",lvl:1,...inh(GEGEVENS.carter_hm_l,138)},
+  CBB:{naam:"Carter HM BB",lvl:1,vol:CARTER_MAX,bekend:true},   // lvl 1 = MAX-merk (lvl > 1 = te vol)
+  CSB:{naam:"Carter HM SB",lvl:1,vol:CARTER_MAX,bekend:true},
   KBB:{naam:"Keerkoppeling BB",lvl:1,...inh(GEGEVENS.keerkoppeling_l,40)},
   KSB:{naam:"Keerkoppeling SB",lvl:1,...inh(GEGEVENS.keerkoppeling_l,40)},
   LEK:{naam:"Lekbak",lvl:0.6,...inh(GEGEVENS.lekbak_l,30)},
@@ -2763,7 +2788,12 @@ function getState(id) { if (PUMPS[id]) return PUMPS[id].on; const v=VALVES[id]; 
 function setState(id,val) { if (PUMPS[id]) PUMPS[id].on=val; else if (VALVES[id].type===3) VALVES[id].pos=val; else VALVES[id].open=val; }
 function bedienAfsluiter(id) { const V=VALVES[id]; if (V.type===3) V.pos = V.pos==="vsm"?"afv":"vsm"; else V.open=!V.open; }
 function bedienPomp(id) { PUMPS[id].on = !PUMPS[id].on; }
-function doelStand() { const t=TAKEN[scn]; return t ? {...RUST,...t.set,CP:true} : null; }
+function doelStand() {
+  const t=TAKEN[scn]; if (!t) return null;
+  if (t.stappen) { const s = STEPS[done.indexOf(false)]; const d = s && (typeof s.doel==="function" ? s.doel() : s.doel); return d ? {...huidig(), ...d} : null; }
+  return {...RUST,...t.set,CP:true};
+}
+function huidig() { const h = {}; for (const k in RUST) h[k] = getState(k); return h; }
 function isRust() { return Object.keys(RUST).every(k=>getState(k)===RUST[k]); }
 function standTxt(id,val) {
   if (VALVES[id]?.type===3) return val==="afv"?"op vuile olie":"op voorsmeren";
@@ -2808,10 +2838,13 @@ function buildSteps() {
   STEPS = []; done = [];
   const t = TAKEN[scn];
   if (!t) { renderSteps(); return; }
+  if (t.stappen) { STEPS = t.stappen(); done = STEPS.map(()=>false); renderSteps(); return; }
   const doel = doelStand();
   const mk = MOTOR_VAN[scn];
   STEPS.push({txt:mk ? `Ruststand controleren. Hoofdmotor ${mk} gestopt, voorsmeerpompen uit.` : "Ruststand controleren. Voorsmeerpompen uit.",
               ok:()=>!PUMPS.VB.on&&!PUMPS.VS.on&&!(mk&&motorDraait(mk)), prep:1});
+  const carter = t.bron==="CBB" || t.bron==="CSB", dop = () => window.ONDH ? ONDH[mk].vuldop : true;
+  if (carter) STEPS.push({txt:`Haal de smeerolievuldop van HM ${mk} eraf (anders ontstaat vacuüm en zuigt de pomp nauwelijks).`, ok:()=>!dop(), prep:1});
   const order = ["v1B","v2B","v3B","v1S","v4B","v4S"].filter(k=>doel[k]!==RUST[k]);
   for (const k of order) STEPS.push({txt:`${vNaam(k)} ${standTxt(k,doel[k])}.`, ok:()=>getState(k)===doel[k], prep:1});
   const rest = Object.keys(RUST).filter(k=>!PUMPS[k] && doel[k]===RUST[k]);
@@ -2820,13 +2853,18 @@ function buildSteps() {
   STEPS.push({txt:`Bewaken tot ${t.wat} leeg is. Let op het peil in de vuile-olietank.`, ok:()=>TANK[t.bron].lvl<=0.01});
   STEPS.push({txt:"Carterpomp stoppen.", ok:()=>!PUMPS.CP.on, stop:1});
   STEPS.push({txt:"Alles terug in ruststand"+(order.length?" ("+order.map(k=>vNaam(k)+" "+standTxt(k,RUST[k])).join(", ")+")":"")+".", ok:isRust});
+  if (carter) STEPS.push({txt:`Vuldop HM ${mk} er weer op.`, ok:()=>dop()});
   done = STEPS.map(()=>false);
   renderSteps();
 }
 function renderSteps() {
   const ol = document.getElementById("steps"); ol.innerHTML="";
   if (!STEPS.length) { ol.innerHTML='<li style="padding-left:10px">Vrij oefenen: geen stappenplan. Alle meldingen werken wel.</li>'; return; }
-  STEPS.forEach((s,i)=>{ const li=document.createElement("li"); li.textContent=s.txt; ol.appendChild(li); s.li=li; });
+  STEPS.forEach((s,i)=>{
+    if (s.kop) { const h=document.createElement("li"); h.className="kop"; h.textContent=s.kop; ol.appendChild(h); }
+    const li=document.createElement("li"); li.textContent=s.txt; ol.appendChild(li); s.li=li;
+    if (s.hand) { li.classList.add("hand"); li.title="Klik om af te vinken als je dit gedaan hebt"; li.onclick=()=>{ if (i===done.indexOf(false)) s.vink=true; }; }
+  });
 }
 function updateSteps() {
   if (!STEPS.length) return;
@@ -2838,12 +2876,13 @@ function updateSteps() {
     else if (!done[i] && prevOk && s.ok()) done[i]=true;
   }
   const cur = done.indexOf(false);
-  STEPS.forEach((s,i)=>{ s.li.className = done[i]?"ok":(i===cur?"cur":""); });
+  STEPS.forEach((s,i)=>{ s.li.className = (done[i]?"ok":(i===cur?"cur":"")) + (s.hand?" hand":""); });
 }
 
 /* ---------------- hints: wat moet er nog veranderen? ---------------- */
 function hintTarget() {
   const t = TAKEN[scn]; if (!t) return null;
+  if (t.stappen) return doelStand();
   const doel = doelStand(), si = STEPS.findIndex(s=>s.stop);
   if (done[si-1]) return {...RUST};                      // na het leegpompen: terug naar rust
   const prepOk = STEPS.every((s,i)=>!s.prep||done[i]);
@@ -2864,13 +2903,13 @@ function renderPaneel() {
   if (PUMPS.CP.on && t && done[STEPS.findIndex(s=>s.start)]===false) msgs.unshift(["warn","Pomp gestart terwijl nog niet alles klaarstaat. Eerst alles klaarzetten, dan pas de pomp starten."]);
   if (TANK.VOT.lvl>=0.9 && TANK.VOT.lvl<0.999) msgs.push(["warn","Vuile-olietank bijna vol ("+Math.round(TANK.VOT.lvl*100)+" %)."]);
   if (t && TANK[t.bron].lvl<=0.01 && PUMPS.CP.on) msgs.push(["info",TANK[t.bron].naam+" is leeg. Pomp stoppen. Er is "+Math.round(ONTVANGEN)+" L naar de vuile-olietank gegaan."]);
-  if (t && STEPS.length && done.every(Boolean)) msgs.push(["info","Taak klaar: "+t.titel+". Alles staat weer in de ruststand."]);
+  if (t && STEPS.length && done.every(Boolean)) msgs.push(["info","Taak klaar: "+t.titel+(t.stappen?".":". Alles staat weer in de ruststand.")]);
   if (!msgs.length) msgs.push(["info", isRust()?"Alles in ruststand.":"Geen meldingen."]);
   const mh = msgs.map(m=>`<li class="${m[0]}">${m[1]}</li>`).join("");
   const me = document.getElementById("msgs"); if (me.innerHTML!==mh) me.innerHTML = mh;
   const ph = Object.keys(TANK).map(k=>{ const T=TANK[k], l=T.lvl;
     const inhTxt = T.bekend ? `${Math.round(l*T.vol)} / ${T.vol} L` : `${Math.round(l*100)} % <span class="leeg" title="inhoud nog niet bekend">(inhoud ?)</span>`;
-    return `<tr><td>${T.naam}</td><td><div class="bar"><i style="width:${l*100}%"></i></div></td><td style="text-align:right">${inhTxt}</td></tr>`; }).join("")
+    return `<tr><td>${T.naam}</td><td><div class="bar"><i style="width:${Math.min(1,l)*100}%"></i></div></td><td style="text-align:right">${inhTxt}</td></tr>`; }).join("")
     + `<tr><td colspan="2">Naar vuile-olietank gepompt</td><td style="text-align:right"><b>${Math.round(ONTVANGEN)} L</b></td></tr>`
     + `<tr><td colspan="2">Carterpomp</td><td style="text-align:right">${POMP_BEKEND ? fmt(GEGEVENS.carterpomp_l_min)+" L/min" : '<span class="leeg">≈ 20 L/min (?)</span>'}</td></tr>`;
   const pe = document.getElementById("peilTab"); if (pe.innerHTML!==ph) pe.innerHTML = ph;
@@ -2883,7 +2922,7 @@ function tick(now) {
   solve();
   if (!paused && FLOW.src.length) {
     const per = RATE*dt/FLOW.src.length; let moved=0;
-    for (const s of FLOW.src) { const T=TANK[s], dv=Math.min(per, T.lvl*T.vol); T.lvl=Math.max(0,T.lvl-dv/T.vol); moved+=dv; }
+    for (const s of FLOW.src) { const T=TANK[s], dv=Math.min(per*(DEBIET[s]??1), T.lvl*T.vol); T.lvl=Math.max(0,T.lvl-dv/T.vol); moved+=dv; }
     TANK.VOT.lvl = Math.min(1, TANK.VOT.lvl + moved/TANK.VOT.vol); ONTVANGEN += moved;
   }
   for (const f of EXTRA.tick) f(paused?0:dt, dtReal);
@@ -2900,10 +2939,11 @@ function setScenario(k) {
   document.querySelectorAll("#scnBtns button").forEach(b=>b.classList.toggle("on",b.dataset.scn===k));
   applyState(RUST);
   const t = TAKEN[k];
-  if (t) { TANK[t.bron].lvl = 1; if (TANK.VOT.lvl>0.6) TANK.VOT.lvl=0.2; }
+  if (t) { TANK[t.bron].lvl = 1; if (TANK.VOT.lvl>0.6) TANK.VOT.lvl=0.2; if (t.init) t.init(); }
+  if (window.ONDH && MOTOR_VAN[k]) ONDH[MOTOR_VAN[k]].vuldop = true;
   ONTVANGEN = 0;
   document.getElementById("taak").innerHTML = t
-    ? `<b>Taak:</b> ${t.titel}.<br>Begint in de ruststand. Vuile olie gaat via de carterpomp naar de vuile-olietank.`
+    ? (t.uitleg ? t.uitleg() : `<b>Taak:</b> ${t.titel}.<br>Begint in de ruststand. Vuile olie gaat via de carterpomp naar de vuile-olietank.`)
     : "<b>Vrij oefenen:</b> bedien alles zelf. De meldingen laten zien wat er misgaat.";
   buildSteps();
 }
@@ -3175,6 +3215,302 @@ HM.api = { start, stop, noodstop, reset, stand, gas, IDLE, MAXR };
 </script>
 <script>
 /* =====================================================================
+   ONDERHOUD HOOFDMOTOREN – verversen volgens de gebruiksaanwijzing
+   "C32 HOMO Verversen" (mts Sumatra). Gedeeld door 2D en 3D.
+   Onderdelen per motor: vuldop, peilstok + vulpistool, 2 smeeroliefilters,
+   duplex-gasoliefilter met omschakelaar (5 standen), ontluchtingskraantje
+   en opvulpompje, 4 carterdampfilters (2 per kant: klein + groot "TOP").
+   Hoeveelheden die niet bekend zijn, zijn indicatief (zie gegevens.js).
+   ===================================================================== */
+(function () {
+const FILTER_L = GEGEVENS.oliefilter_l > 0 ? GEGEVENS.oliefilter_l : 2.5;
+const NALOOP_L = GEGEVENS.naloop_l > 0 ? GEGEVENS.naloop_l : 5;
+const P_GAS = 350;   // kPa, indicatieve gasoliedruk na het filter bij draaiende motor
+const DEEL = [1, 0.75, 0.5, 0.25, 0];   // aandeel filter 1 per stand van de omschakelaar
+const STANDNAAM = ["100% filter 1", "75 / 25", "50 / 50", "25 / 75", "100% filter 2"];
+const CT = k => TANK[k==="BB"?"CBB":"CSB"];
+const liters = k => CT(k).lvl * CT(k).vol;
+const peilPct = k => (liters(k) - CARTER_MIN) / (CARTER_MAX - CARTER_MIN);   // 0 = MIN, 1 = MAX
+const r1 = v => Math.round(v*10)/10;
+
+function nieuw(k) {
+  return { k, vuldop:true, melding:"", meldingT:0, methode:1,
+    olie:[{staat:"oud", gevuld:true, nat:false, klaar:false}, {staat:"oud", gevuld:true, nat:false, klaar:false}],
+    gas:{ schak:0, f:[{staat:"oud", lucht:0, vulling:1, nat:false, vent:false}, {staat:"schoon", lucht:0, vulling:1, nat:false, vent:false}], uitOntl:false },
+    damp:[{naam:"BB-kant klein", groot:false, staat:"oud", top:true}, {naam:"BB-kant groot", groot:true, staat:"oud", top:true},
+          {naam:"SB-kant klein", groot:false, staat:"oud", top:true}, {naam:"SB-kant groot", groot:true, staat:"oud", top:true}],
+    naloop:{gestart:false, rest:0, klaar:false, weg:false}, tekort:0, stil:9999, gepeild15:false, actief:false,
+    laatste:(k==="BB"?GEGEVENS.laatste_verversing_bb:GEGEVENS.laatste_verversing_sb) ?? null, geregistreerd:false };
+}
+const ONDH = window.ONDH = { BB:nieuw("BB"), SB:nieuw("SB") };
+const meld = (O, t) => { O.melding = t; O.meldingT = 6; };
+const draait = k => HM[k].toestand !== "stop" || HM[k].rpm > 0;
+
+// ---------- handelingen ----------
+const ACT = {
+  vuldop(k) { const O=ONDH[k]; O.vuldop = !O.vuldop; meld(O, O.vuldop ? "Vuldop erop." : "Vuldop eraf."); },
+  peilen(k) { const O=ONDH[k];
+    if (draait(k)) return meld(O, "Peil bij een stilstaande motor (na een kwartier).");
+    if (O.stil >= 900) O.gepeild15 = true;
+    const p = peilPct(k);
+    meld(O, `Peilstok: ${p < 0 ? "onder MIN" : p > 1 ? "boven MAX (te vol!)" : Math.round(p*100)+"% tussen MIN en MAX"} (≈ ${Math.round(liters(k))} L in het carter)` + (O.stil < 900 ? ". Let op: nog geen kwartier stil, het peil kan nog stijgen." : "."));
+  },
+  vul(k, l) { const O=ONDH[k];
+    if (O.vuldop) return meld(O, "Eerst de vuldop eraf.");
+    if (draait(k)) return meld(O, "Niet vullen bij een draaiende motor.");
+    const T = CT(k); T.lvl = Math.min(1.2, T.lvl + l/T.vol); meld(O, `${l} L schone olie in het carter gedaan.`);
+  },
+  olieLos(k, i) { const O=ONDH[k], f=O.olie[i];
+    if (draait(k)) return meld(O, "Niet bij een draaiende motor!");
+    if (f.staat==="oud" && liters(k) > 5) meld(O, "Let op: het carter is nog niet leeg."); else meld(O, `Smeeroliefilter ${i+1} losgedraaid.`);
+    if (f.gevuld) O.tekort += FILTER_L;    // olie verdwijnt met het oude filter
+    f.staat = "weg"; f.gevuld = false; f.klaar = false; f.nat = false;
+  },
+  olieVul(k, i) { const f=ONDH[k].olie[i]; f.klaar = true; meld(ONDH[k], `Nieuw smeeroliefilter ${i+1} gevuld met schone olie.`); },
+  oliePlaats(k, i, nat) { const O=ONDH[k], f=O.olie[i];
+    f.staat = "nieuw"; f.gevuld = f.klaar; f.nat = nat; f.klaar = false;
+    if (f.gevuld) O.tekort = Math.max(0, O.tekort - FILTER_L);
+    meld(O, nat ? `Filter ${i+1} met een sleutel nagetrokken. Fout: alleen handvast! Losdraaien en opnieuw plaatsen.` :
+            f.gevuld ? `Smeeroliefilter ${i+1} handvast geplaatst.` : `Filter ${i+1} LEEG geplaatst. Fout: eerst vullen met schone olie!`);
+  },
+  schak(k, p) { const O=ONDH[k]; O.gas.schak = p; meld(O, `Omschakelaar op ${STANDNAAM[p]}.`); },
+  gasLos(k, i) { const O=ONDH[k], f=O.gas.f[i];
+    f.staat = "weg"; f.lucht = 1; f.vulling = 0; f.vent = false; f.nat = false;
+    meld(O, `Gasoliefilter ${i+1} losgedraaid` + (draait(k) && DEEL[O.gas.schak]*(i?-1:1)+(i?1:0) > 0 ? " TERWIJL de motor erop draait!" : "."));
+  },
+  gasPlaats(k, i, vulling, nat) { const O=ONDH[k], f=O.gas.f[i];
+    f.staat = "nieuw"; f.vulling = vulling; f.lucht = 1 - vulling; f.nat = nat;
+    meld(O, nat ? `Gasoliefilter ${i+1} nagetrokken. Fout: alleen handvast!` : `Gasoliefilter ${i+1} handvast geplaatst (${vulling===0?"leeg":"half gevuld"}).`);
+  },
+  vent(k, i) { const O=ONDH[k], f=O.gas.f[i]; f.vent = !f.vent; meld(O, `Ontluchtingskraantje filter ${i+1} ${f.vent?"open":"dicht"}.`); },
+  primer(k, i) { const O=ONDH[k], f=O.gas.f[i];
+    if (f.staat==="weg") return meld(O, "Er zit geen filter.");
+    if (!f.vent) return meld(O, "Ontluchting is dicht: de lucht kan er niet uit. Eerst het kraantje open.");
+    f.lucht = Math.max(0, f.lucht - 0.15);
+    meld(O, f.lucht <= 0 ? "Gasolie komt uit de ontluchting: opvangen en schoonmaken. Sluit nu het kraantje." : "5 slagen met het opvulpompje… er komt nog lucht uit.");
+  },
+  dampLos(k, i) { const d=ONDH[k].damp[i]; d.staat = "weg"; meld(ONDH[k], `Carterdampfilter ${d.naam} verwijderd.`); },
+  dampPlaats(k, i, top) { const O=ONDH[k], d=O.damp[i]; d.staat = "nieuw"; d.top = top;
+    meld(O, d.groot && !top ? `Fout: bij het grote filter moet "TOP" aan de bovenkant staan. Verwijderen en opnieuw plaatsen.` : `Carterdampfilter ${d.naam} geplaatst.`); },
+};
+window.ONDERHOUD_ACT = ACT;
+
+// ---------- simulatie ----------
+EXTRA.tick.push((dt, dtReal) => {
+  for (const k of ["BB","SB"]) { const O = ONDH[k], m = HM[k], T = CT(k), cid = k==="BB"?"CBB":"CSB";
+    O.meldingT = Math.max(0, O.meldingT - dtReal);
+    DEBIET[cid] = O.vuldop ? 0.15 : 1;                         // vuldop dicht → vacuüm, pomp zuigt nauwelijks
+    O.stil = m.toestand==="stop" && m.rpm===0 ? O.stil + dt : 0;
+    // naloop: als het carter de eerste keer leeg is, loopt er in ±5 min nog olie na
+    if (O.actief && !O.naloop.gestart && T.lvl <= 0.01) { O.naloop.gestart = true; O.naloop.rest = NALOOP_L; O.tekort += NALOOP_L; }
+    if (O.naloop.gestart && O.naloop.rest > 0) { const d = Math.min(O.naloop.rest, NALOOP_L/300*dt); O.naloop.rest -= d; T.lvl += d/T.vol; if (O.naloop.rest <= 1e-6) O.naloop.klaar = true; }
+    if (O.naloop.klaar && FLOW.src.includes(cid)) O.naloop.weg = true;
+    if (m.toestand === "stop") continue;
+    // smeerolie bij draaiende motor
+    if (O.olie.some(f=>f.staat==="weg")) { m.pOlie = 0; HM.api.stop(m, "Motor gestopt: smeeroliefilter ontbreekt, olie spuit uit het filterhuis!"); continue; }
+    if (O.tekort > 0 && m.toestand==="loopt") { const d = Math.min(O.tekort, 0.5*dt, T.lvl*T.vol); O.tekort -= d; T.lvl -= d/T.vol;
+      if (O.olie.some(f=>!f.gevuld)) m.pOlie *= 0.3; }
+    // gasolie: aandeel per filter, lucht in het filter
+    const deel = [DEEL[O.gas.schak], 1 - DEEL[O.gas.schak]];
+    let lucht = 0;
+    O.gas.f.forEach((f,i) => { const l = f.staat==="weg" ? 1 : (f.vent ? Math.max(f.lucht, 0.5) : f.lucht); lucht += deel[i]*l;
+      if (m.toestand==="loopt" && f.staat!=="weg" && !f.vent) f.lucht = Math.max(0, f.lucht - deel[i]*dt/60); });
+    O.luchtIn = lucht;
+    if (m.toestand==="loopt") {
+      if (lucht > 0.65) HM.api.stop(m, "Motor afgeslagen: lucht in de brandstof. Direct terug naar het schone filter!");
+      else if (lucht > 0.35) { m.rpm = Math.max(0, m.rpm - Math.random()*120); m.sputter = true; } else m.sputter = false;
+    }
+  }
+});
+// verversinterval bijhouden
+function urenSinds(k) { const O = ONDH[k]; return O.laatste==null ? null : HM[k].uren - O.laatste; }
+
+// ---------- meldingen ----------
+EXTRA.msgs.push(() => {
+  const r = [];
+  for (const k of ["BB","SB"]) { const O = ONDH[k], m = HM[k], cid = k==="BB"?"CBB":"CSB";
+    if (O.vuldop && FLOW.src.includes(cid)) r.push(["warn", `Vuldop HM ${k} zit er nog op: er ontstaat vacuüm en de carterpomp zuigt nauwelijks. Haal de vuldop eraf.`]);
+    if (!O.vuldop && m.toestand!=="stop") r.push(["alarm", `Vuldop HM ${k} is eraf terwijl de motor draait!`]);
+    if (m.sputter && m.toestand==="loopt") r.push(["alarm", `HM ${k} sputtert: te weinig gasolie (lucht in het nieuwe filter). Schakel direct naar 100% schone filter!`]);
+    if (O.tekort > 0 && m.toestand==="loopt" && O.olie.some(f=>!f.gevuld)) r.push(["alarm", `Lage oliedruk HM ${k}: de smeeroliefilters waren niet gevuld.`]);
+    if (O.olie.some(f=>f.staat==="nieuw" && !f.gevuld)) r.push(["warn", `HM ${k}: een smeeroliefilter is leeg geplaatst. Losdraaien, vullen met schone olie en opnieuw plaatsen.`]);
+    if (O.olie.some(f=>f.nat) || O.gas.f.some(f=>f.nat)) r.push(["warn", `HM ${k}: een filter is met een sleutel nagetrokken. Alleen handvast!`]);
+    if (O.damp.some(d=>d.groot && d.staat==="nieuw" && !d.top)) r.push(["warn", `HM ${k}: groot carterdampfilter verkeerd om ("TOP" moet boven).`]);
+    if (O.gas.f.some(f=>f.vent) && m.toestand!=="stop") r.push(["warn", `HM ${k}: ontluchtingskraantje van het gasoliefilter staat open bij draaiende motor.`]);
+    if (peilPct(k) > 1.02) r.push(["warn", `Carter HM ${k} te vol (boven MAX op de peilstok).`]);
+    const us = urenSinds(k); if (us != null && us >= GEGEVENS.verversinterval_uren) r.push(["warn", `HM ${k}: verversen nodig (${Math.floor(us)} uur sinds de laatste verversing, interval ${GEGEVENS.verversinterval_uren} uur).`]);
+  }
+  return r;
+});
+
+// ---------- taken "Verversen HM BB / SB" ----------
+for (const k of ["BB","SB"]) {
+  const vv = TAKEN[k==="BB"?"cbb":"csb"].set, O = () => ONDH[k], f0 = () => ONDH[k].gas.f[0];
+  const kranen = Object.keys(RUST).filter(x=>!PUMPS[x]);
+  const verversStand = () => kranen.every(x => getState(x) === (x in vv ? vv[x] : RUST[x]));
+  const rustKranen = () => kranen.every(x => getState(x) === RUST[x]);
+  const VV = {...Object.fromEntries(kranen.map(x=>[x, x in vv ? vv[x] : RUST[x]])), CP:false};
+  const RK = Object.fromEntries(kranen.map(x=>[x, RUST[x]]));
+  TAKEN["v"+k.toLowerCase()] = {
+    bron: k==="BB"?"CBB":"CSB", motor:k, titel:`Verversen hoofdmotor ${k}`, set:vv,
+    init() { const m = ONDH[k].methode; ONDH[k] = nieuw(k); ONDH[k].methode = m; ONDH[k].actief = true;
+      CT(k).lvl = 1; const h = HM[k]; h.toestand = "stop"; h.rpm = 0; h.nood = false; h.alarm = ""; h.hendel = 0; },
+    uitleg() { const m = ONDH[k].methode;
+      return `<b>Taak:</b> Verversen hoofdmotor ${k} (Caterpillar C32), volgens de gebruiksaanwijzing "C32 HOMO Verversen".<br>
+        Onderdelen bedienen in het <a href="#" onclick="openOnderhoud('${k}');return false">onderhoudspaneel HM ${k}</a>${window.THREE?" of door op de motor te klikken":""}; de motor via de <a href="#" onclick="openKast('${k}');return false">bedieningskast</a>.
+        <div class="row" style="margin-top:6px"><span>Gasoliefilter:</span>
+        <label class="tankchk"><input type="radio" name="meth" ${m===1?"checked":""} onchange="kiesMethode('${k}',1)"> methode 1 (draaiende motor)</label>
+        <label class="tankchk"><input type="radio" name="meth" ${m===2?"checked":""} onchange="kiesMethode('${k}',2)"> methode 2 (stilstaande motor)</label></div>
+        <div class="note">Stappen met ☐ vink je zelf af door erop te klikken. LET OP: ververs alles op Marad-interval (${GEGEVENS.verversinterval_uren} uur).</div>`; },
+    stappen() { const m1 = ONDH[k].methode === 1;
+      const S = [
+        {kop:"Voorafgaand", txt:"☐ Controleer of er een monster genomen moet worden.", hand:1},
+        {txt:"☐ Controleer of er voldoende filters zijn. Pak je de laatste, bestel dan nieuwe.", hand:1},
+        {txt:`Hoofdmotor ${k} gestopt.`, ok:()=>HM[k].toestand==="stop" && HM[k].rpm===0},
+        {txt:"☐ Maak een lock-out en registreer deze.", hand:1},
+        {txt:`Beveilig de motor tegen onbedoeld inschakelen: activeer de noodstop (rode knop op de bedieningskast ${k}).`, ok:()=>HM[k].nood},
+        {kop:"Smeeroliefilters", txt:"Haal de smeerolievuldop eraf om vacuüm te voorkomen.", ok:()=>!O().vuldop},
+        {txt:"Zet de afsluiters van de carterpomp in de verversstand ("+Object.keys(vv).map(x=>vNaam(x)+" "+standTxt(x,vv[x])).join(", ")+").", ok:verversStand, doel:VV},
+        {txt:"Start de carterpomp (op het EMS-scherm of lokaal).", ok:()=>PUMPS.CP.on, doel:{...VV, CP:true}},
+        {txt:"Pomp het carter leeg en peil af en toe. Is het carter leeg, stop dan de carterpomp.", ok:()=>CT(k).lvl<=0.01 && !PUMPS.CP.on, doel:()=>({...VV, CP:CT(k).lvl>0.01})},
+        {txt:"Wacht 5 minuten: de laatste olie loopt na in het carter.", ok:()=>O().naloop.klaar},
+        {txt:"Start de carterpomp nogmaals en pomp de nagelopen olie weg. Stop daarna de pomp.", ok:()=>O().naloop.weg && CT(k).lvl<=0.01 && !PUMPS.CP.on, doel:()=>({...VV, CP:CT(k).lvl>0.01 || !O().naloop.weg})},
+        {txt:"Sluit de afsluiters die je voor het leegpompen hebt opengezet (ruststand).", ok:rustKranen, doel:RK},
+        {txt:"Draai de 2 smeeroliefilters los.", ok:()=>O().olie.every(f=>f.staat!=="oud")},
+        {txt:"Vul de nieuwe smeeroliefilters met schone olie en bevestig ze. Let op: handvast, niet natrekken!", ok:()=>O().olie.every(f=>f.staat==="nieuw" && f.gevuld && !f.nat)},
+        {txt:`Vul het carter met het pistool tot 50% op het peilstokmerk (≈ ${Math.round(PEIL50)} L).`, ok:()=>peilPct(k)>=0.47 && peilPct(k)<=1},
+        {kop:"Gasoliefilters", txt:"Zet de omschakelaar op 100% schone filter: filter 2, het filter dat je NIET vervangt.", ok:()=>O().gas.schak===4},
+        {txt:"Draai het oude gasoliefilter (filter 1) los.", ok:()=>f0().staat!=="oud"},
+        ...(m1 ? [{txt:"Methode 1: plaats het nieuwe gasoliefilter zonder het op te vullen. Let op: handvast, niet natrekken!", ok:()=>f0().staat==="nieuw" && f0().vulling===0 && !f0().nat}]
+               : [{txt:"Methode 2: vul het nieuwe gasoliefilter voor de helft en plaats het handvast (niet natrekken).", ok:()=>f0().staat==="nieuw" && f0().vulling===0.5 && !f0().nat},
+                  {txt:"Zet het ontluchtingskraantje open.", ok:()=>f0().vent},
+                  {txt:"Geef slagen met het handmatige opvulpompje tot er gasolie uit de ontluchting komt (opvangen en schoonmaken). Sluit daarna het kraantje.", ok:()=>f0().lucht<=0 && !f0().vent}]),
+        {kop:"Carterdampfilters", txt:'Vervang de carterdampfilters: 2 per kant van de motor, 1 klein en 1 groot. Bij het grote filter moet "TOP" aan de bovenkant staan.', ok:()=>O().damp.every(d=>d.staat==="nieuw" && d.top)},
+        {kop:"Proefdraaien", txt:"Controleer of alle afsluiters weer in de bedrijfsstand staan en sluit de vuldop.", ok:()=>rustKranen() && O().vuldop && !PUMPS.CP.on, doel:RK},
+        {txt:"Hef de lock-out op: ontgrendel de noodstop en reset met de groene knop.", ok:()=>!HM[k].nood && !HM[k].alarm},
+        {txt:"Start de motor om proef te draaien.", ok:()=>HM[k].toestand==="loopt"},
+        ...(m1 ? [{txt:"Zet de omschakelaar op 75-25: 75% schone (niet vervangen) filter, 25% nieuw filter.", ok:()=>O().gas.schak===3 && HM[k].toestand==="loopt"},
+                  {txt:"Is de gasoliedruk op beide meters gelijk? Zet de omschakelaar dan op 50-50.", ok:()=>O().gas.schak===2 && f0().lucht<0.05 && HM[k].toestand==="loopt"},
+                  {txt:"Blijf opletten: zakt de druk in het nieuwe filter of sputtert de motor, schakel dan direct naar 100% schone filter. Werk zo toe tot de motor volledig op het nieuwe filter draait.", ok:()=>O().gas.schak===0 && f0().lucht<0.02 && HM[k].toestand==="loopt"}]
+               : [{txt:"Schakel de omschakelaar naar het nieuwe filter (100% filter 1).", ok:()=>O().gas.schak===0 && HM[k].toestand==="loopt"}]),
+        {txt:"☐ Controleer tijdens het proefdraaien op lekkages.", hand:1},
+        {txt:"Stop de motor.", ok:()=>HM[k].toestand==="stop"},
+        {txt:"Peil de motor na een kwartier en vul indien nodig smeerolie bij (tussen MIN en MAX). Sluit daarna de vuldop.", ok:()=>O().gepeild15 && peilPct(k)>=0 && peilPct(k)<=1 && O().vuldop},
+        {txt:"☐ Rond de administratie af in Marad en voorraadbeheer.", hand:1},
+      ];
+      for (const s of S) if (s.hand) s.ok = () => !!s.vink;
+      return S; },
+  };
+}
+window.kiesMethode = (k, m) => { ONDH[k].methode = m; buildSteps(); };
+// administratie afgerond → uren van deze verversing vastleggen
+EXTRA.tick.push(() => { const t = TAKEN[scn]; if (!t || !t.motor) return; const O = ONDH[t.motor];
+  if (STEPS.length && done.every(Boolean) && !O.geregistreerd) { O.geregistreerd = true; O.laatste = HM[t.motor].uren; } });
+
+// ---------- onderhoudspaneel ----------
+const css = document.createElement("style");
+css.textContent = `
+#ondBg { position:fixed; inset:0; background:rgba(10,12,16,.45); display:none; align-items:center; justify-content:center; z-index:49; padding:12px; }
+#ondBg.open { display:flex; }
+#ondPaneel { background:#f4f5f7; border-radius:10px; width:min(980px,100%); max-height:100%; overflow:auto; padding:16px 18px; font:14px "Segoe UI",Arial,sans-serif; color:#222; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+#ondPaneel h3 { margin:0 0 4px; font-size:18px; }
+#ondPaneel .sub { color:#666; font-size:13px; margin-bottom:10px; }
+#ondPaneel .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:10px; }
+#ondPaneel .kaart { background:#fff; border:1px solid #d9dde2; border-radius:8px; padding:10px 12px; }
+#ondPaneel .kaart h4 { margin:0 0 6px; font-size:14px; text-transform:uppercase; letter-spacing:.03em; color:#555; }
+#ondPaneel .ond { border-top:1px solid #eee; padding:6px 0; }
+#ondPaneel .ond:first-of-type { border-top:0; }
+#ondPaneel .st { font-weight:600; }
+#ondPaneel .st.goed { color:#1d7a2c; } #ondPaneel .st.fout { color:#c4161c; } #ondPaneel .st.let { color:#b06000; }
+#ondPaneel button { font:13px "Segoe UI",Arial,sans-serif; padding:5px 9px; margin:3px 4px 0 0; border:1px solid #b9bec5; background:#fff; border-radius:6px; cursor:pointer; }
+#ondPaneel button:hover { background:#eef2ff; }
+#ondPaneel button.on { background:#2e3192; color:#fff; border-color:#2e3192; }
+#ondPaneel .seg button { margin:2px 0; border-radius:0; } #ondPaneel .seg { display:flex; flex-wrap:wrap; }
+#ondPaneel .meld { background:#fff8e0; border-left:5px solid #f0a020; padding:6px 9px; border-radius:5px; margin:8px 0; min-height:20px; }
+#ondPaneel .noot { font-size:12px; color:#666; margin-top:8px; }
+#ondSluit { float:right; }
+`;
+document.head.appendChild(css);
+const bg = document.createElement("div"); bg.id = "ondBg";
+bg.innerHTML = `<div id="ondPaneel" role="dialog" aria-label="Onderhoud hoofdmotor"></div>`;
+document.body.appendChild(bg);
+const paneel = bg.querySelector("#ondPaneel");
+let open = null, sleutel = "";
+window.openOnderhoud = k => { open = k; sleutel = ""; bg.classList.add("open"); teken(true); };
+const sluit = () => { open = null; bg.classList.remove("open"); };
+bg.addEventListener("click", e => { if (e.target === bg) sluit(); });
+document.addEventListener("keydown", e => { if (e.key==="Escape" && open) sluit(); });
+paneel.addEventListener("click", e => { const b = e.target.closest("button[data-a]"); if (!b) return;
+  if (b.dataset.a === "sluit") return sluit();
+  const args = JSON.parse(b.dataset.arg || "[]"); ACT[b.dataset.a](open, ...args); teken(true); });
+document.querySelectorAll("[data-ond]").forEach(b => b.onclick = () => openOnderhoud(b.dataset.ond));
+
+const knop = (a, t, arg=[]) => `<button data-a="${a}" data-arg='${JSON.stringify(arg)}'>${t}</button>`;
+function peilstok(k) {
+  const p = Math.max(-0.4, Math.min(1.25, peilPct(k))), Y = v => 210 - (v+0.4)/1.65*190;
+  return `<svg viewBox="0 0 120 225" width="110" style="float:right">
+    <rect x="52" y="10" width="16" height="205" rx="3" fill="#cfd3d6" stroke="#888"/>
+    <rect x="53" y="${Y(p)}" width="14" height="${214-Y(p)}" fill="#5b3a12" opacity=".85"/>
+    ${[[1,"MAX"],[0.5,"50%"],[0,"MIN"]].map(([v,t])=>`<line x1="44" x2="76" y1="${Y(v)}" y2="${Y(v)}" stroke="#222" stroke-width="2"/><text x="80" y="${Y(v)+4}" font-size="12">${t}</text>`).join("")}
+  </svg>`;
+}
+function drukmeter(v, t) { const a = (225 - 270*Math.min(1, v/600))*Math.PI/180;
+  return `<svg viewBox="0 0 80 80" width="70"><circle cx="40" cy="40" r="36" fill="#fafafa" stroke="#777" stroke-width="3"/>
+    ${[0,1,2,3,4,5,6].map(i=>{ const b=(225-270*i/6)*Math.PI/180; return `<line x1="${40+Math.cos(b)*30}" y1="${40-Math.sin(b)*30}" x2="${40+Math.cos(b)*25}" y2="${40-Math.sin(b)*25}" stroke="#333"/>`; }).join("")}
+    <line x1="40" y1="40" x2="${40+Math.cos(a)*27}" y2="${40-Math.sin(a)*27}" stroke="#d01818" stroke-width="3"/><circle cx="40" cy="40" r="4"/>
+    <text x="40" y="62" font-size="10" text-anchor="middle">${Math.round(v)} kPa</text><text x="40" y="76" font-size="9" text-anchor="middle">${t}</text></svg>`;
+}
+function stOlie(f) { return f.staat==="oud" ? `<span class="st let">oud filter</span>` : f.staat==="weg" ? `<span class="st fout">verwijderd</span>${f.klaar?" · nieuw filter gevuld klaar":""}` :
+  `<span class="st ${f.gevuld&&!f.nat?"goed":"fout"}">nieuw${f.gevuld?", gevuld":", LEEG"}${f.nat?", nagetrokken!":""}</span>`; }
+function stGas(f) { return f.staat==="oud" ? `<span class="st let">oud (in gebruik)</span>` : f.staat==="schoon" ? `<span class="st goed">schoon (reserve)</span>` : f.staat==="weg" ? `<span class="st fout">verwijderd</span>` :
+  `<span class="st ${f.nat?"fout":"goed"}">nieuw${f.vulling===0?" (leeg geplaatst)":" (half gevuld)"}${f.nat?", nagetrokken!":""}</span>`; }
+function teken(forceer) {
+  if (!open) return; const k = open, O = ONDH[k], m = HM[k];
+  const deel = [DEEL[O.gas.schak], 1-DEEL[O.gas.schak]];
+  const druk = i => { const f = O.gas.f[i]; return m.toestand!=="loopt" || f.staat==="weg" ? 0 : P_GAS*(1 - Math.max(f.lucht, f.vent?0.5:0)) * (O.luchtIn > 0.35 && deel[i] > 0 && f.lucht > 0.2 ? 0.6 : 1); };
+  // alleen opnieuw opbouwen als de toestand verandert (anders gaan klikken verloren)
+  const key = JSON.stringify([k, O.vuldop, O.olie, O.gas.schak, O.gas.f.map(f=>[f.staat,f.vent,f.vulling,f.nat,f.lucht<=0]), O.damp, m.toestand, Math.round(peilPct(k)*100), Math.round(druk(0)/10), Math.round(druk(1)/10), O.meldingT>0?O.melding:"", Math.round(urenSinds(k)??-1)]);
+  if (!forceer && key === sleutel) return; sleutel = key;
+  const us = urenSinds(k);
+  paneel.innerHTML = `<button id="ondSluit" data-a="sluit">✕ Sluiten</button>
+    <h3>Onderhoud hoofdmotor ${k} · Caterpillar C32</h3>
+    <div class="sub">Motor: <b>${m.nood?"NOODSTOP":m.toestand==="loopt"?Math.round(m.rpm)+" rpm":m.toestand}</b> · Draaiuren ${Math.floor(m.uren)} · Sinds verversen: <b>${us==null?"onbekend":Math.floor(us)+" / "+GEGEVENS.verversinterval_uren+" uur"}</b>
+      · <a href="#" onclick="openKast('${k}');return false">bedieningskast</a></div>
+    <div class="meld">${O.meldingT>0 ? O.melding : "Kies een handeling."}</div>
+    <div class="grid">
+      <div class="kaart"><h4>Smeerolie</h4>${peilstok(k)}
+        <div class="ond">Vuldop: <span class="st ${O.vuldop?"goed":"let"}">${O.vuldop?"erop":"eraf"}</span><br>${knop("vuldop", O.vuldop?"Vuldop eraf":"Vuldop erop")}</div>
+        <div class="ond">Peilstok ${knop("peilen","Peilen")}<br><span class="noot">Carter ≈ ${Math.round(liters(k))} L · MIN ${CARTER_MIN} · 50% ${Math.round(PEIL50)} · MAX ${Math.round(CARTER_MAX)} L (indicatief; totaal ${GEGEVENS.carter_hm_l} L incl. filters en koeler)</span></div>
+        <div class="ond">Vulpistool (schone olie):<br>${knop("vul","+ 20 L",[20])}${knop("vul","+ 5 L",[5])}${knop("vul","+ 1 L",[1])}</div>
+      </div>
+      <div class="kaart"><h4>Smeeroliefilters</h4>
+        ${O.olie.map((f,i)=>`<div class="ond">Filter ${i+1}: ${stOlie(f)}<br>${f.staat==="weg"
+          ? (f.klaar?"":knop("olieVul","Nieuw filter vullen met schone olie",[i])) + knop("oliePlaats","Plaatsen (handvast)",[i,false]) + knop("oliePlaats","Plaatsen + natrekken met sleutel",[i,true])
+          : knop("olieLos","Losdraaien",[i])}</div>`).join("")}
+      </div>
+      <div class="kaart"><h4>Gasoliefilters (duplex, CAT 1R-0755)</h4>
+        <div class="ond">Omschakelaar (filter 1 / filter 2):<div class="seg">${STANDNAAM.map((t,p)=>`<button data-a="schak" data-arg="[${p}]" class="${O.gas.schak===p?"on":""}">${t}</button>`).join("")}</div></div>
+        ${O.gas.f.map((f,i)=>`<div class="ond" style="display:flex;gap:8px;align-items:center"><div>${drukmeter(druk(i), "filter "+(i+1))}</div><div>Filter ${i+1}: ${stGas(f)} · aandeel ${Math.round(deel[i]*100)}%<br>${f.staat==="weg"
+          ? knop("gasPlaats","Nieuw plaatsen, NIET gevuld (handvast)",[i,0,false]) + knop("gasPlaats","Nieuw plaatsen, half gevuld (handvast)",[i,0.5,false]) + knop("gasPlaats","Plaatsen + natrekken",[i,0,true])
+          : knop("gasLos","Losdraaien",[i]) + knop("vent",f.vent?"Ontluchting dicht":"Ontluchting open",[i]) + knop("primer","Opvulpompje (5 slagen)",[i])}</div></div>`).join("")}
+      </div>
+      <div class="kaart"><h4>Carterdampfilters</h4>
+        ${O.damp.map((d,i)=>`<div class="ond">${d.naam}: ${d.staat==="oud"?`<span class="st let">oud</span>`:d.staat==="weg"?`<span class="st fout">verwijderd</span>`:`<span class="st ${d.top?"goed":"fout"}">nieuw${d.groot?(d.top?", TOP boven":", TOP ONDER!"):""}</span>`}<br>${d.staat==="weg"
+          ? (d.groot ? knop("dampPlaats","Plaatsen, TOP boven",[i,true]) + knop("dampPlaats","Plaatsen, TOP onder",[i,false]) : knop("dampPlaats","Nieuw plaatsen",[i,true]))
+          : knop("dampLos","Verwijderen",[i])}</div>`).join("")}
+      </div>
+    </div>
+    <div class="noot">Hoeveelheden en drukken zijn een simulatie (indicatief). Naar de gebruiksaanwijzing "C32 HOMO Verversen" (mts Sumatra).</div>`;
+}
+let tp = 0;
+EXTRA.tick.push((dt, dtReal) => { tp += dtReal; if (tp > 0.25) { tp = 0; teken(false);
+  const st = document.getElementById("hmVervers");
+  if (st) st.innerHTML = ["BB","SB"].map(k => { const u = urenSinds(k); return `HM ${k} verversen: ${u==null?"laatste onbekend":Math.floor(u)+" / "+GEGEVENS.verversinterval_uren+" uur"}`; }).join(" · ");
+} });
+})();
+</script>
+<script>
+/* =====================================================================
    3D-WEERGAVE. Assen: x = vooruit (motoren voor, keerkoppelingen achter),
    y = omhoog, z = naar SB. Maten in meters, schematisch.
    ===================================================================== */
@@ -3236,6 +3572,7 @@ const MAT = {
   rubber:std(0x161616, {r:0.95, m:0.0}),
   filter:std(0x2f3235, {r:0.8,  m:0.05, rm:KORREL}),   // luchtfilter
   filter2:verf(0xe9e6dc, {r:0.4}),
+  filterGeel:verf(0xd9a514, {r:0.4}),           // CAT-filters (geel)
   hoes:  std(0x8f8d88, {r:0.95, m:0.0, rm:KORREL, bm:KORREL, bs:0.004}),   // voorfilterhoes luchtfilter
   zink:  std(0xaab0b5, {r:0.45, m:0.85, rm:KORREL}),                      // verzinkt profiel
   kast:  verf(0x141518, {r:0.35, cc:0.5}),             // olie- en brandstoffilters
@@ -3389,17 +3726,36 @@ function hoofdmotor(zc, kant) {
   staaf(V3(2.6,0.62,si*0.3), V3(2.7,0.62,si*0.3), 0.04, S, g);
   staaf(V3(2.7,0.62,si*0.3), V3(2.7,1.58,si*0.5), 0.04, S, g);
   // binnenboordzijde: oliefilters, brandstoffilters, oliekoeler, ECM, peilstok, olievuldop
-  mesh(box(0.5,0.08,0.12), Y, V3(2.1,0.98,si*0.6), g);
-  for (const x of [1.94,2.1,2.26]) { mesh(cylY(0.065,0.26,20), MAT.filter2, V3(x,0.82,si*0.64), g); mesh(cylY(0.067,0.03,20), D, V3(x,0.95,si*0.64), g); }
-  mesh(box(0.3,0.07,0.1), Y, V3(1.3,1.02,si*0.6), g);
-  for (const x of [1.22,1.38]) mesh(cylY(0.05,0.2,16), MAT.filter2, V3(x,0.88,si*0.62), g);
+  // ---- onderhoudsonderdelen: klikbaar, openen het onderhoudspaneel ----
+  const OD = OND3[kant] = {olie:[], gas:[], damp:[]};
+  const ond = (o) => { o.traverse(x => { if (x.isMesh) { x.userData = {ond:kant}; PICK.push(x); } }); return o; };
+  const groep = () => { const q = new THREE.Group(); g.add(q); return q; };
+  mesh(box(0.42,0.08,0.13), Y, V3(2.1,0.99,si*0.6), g);                        // filterkop smeerolie
+  for (const x of [2.0,2.2]) { const q = groep();                               // 2 smeeroliefilters
+    mesh(cylY(0.075,0.3,32), MAT.filterGeel, V3(x,0.8,si*0.645), q); mesh(cylY(0.077,0.035,32), Z, V3(x,0.6,si*0.645), q);
+    mesh(cylY(0.077,0.03,32), D, V3(x,0.95,si*0.645), q); OD.olie.push(ond(q)); }
+  // duplex-gasoliefilter (CAT 1R-0755) met omschakelaar, drukmeters, opvulpompje
+  ond(mesh(box(0.4,0.1,0.14), Y, V3(1.3,1.07,si*0.76), g));
+  ond(mesh(cylZ(0.075,0.02,32), MAT.staal, V3(1.3,1.07,si*0.84), g));          // draaiplaat met standen
+  { const h = new THREE.Group(); h.position.set(1.3,1.07,si*0.855); g.add(h); mesh(box(0.016,0.1,0.016), MAT.zwart, V3(0,0.04,0), h); ond(h); OD.schak = h; }
+  for (const x of [1.18,1.42]) ond(mesh(cylZ(0.025,0.015,20), MAT.staal, V3(x,1.12,si*0.84), g));   // drukmeters
+  ond(mesh(cylY(0.022,0.07,16), D, V3(1.3,1.15,si*0.74), g));                  // opvulpompje
+  for (const x of [1.18,1.42]) { const q = groep();
+    mesh(cylY(0.072,0.32,32), MAT.filterGeel, V3(x,0.86,si*0.76), q); mesh(cylY(0.074,0.035,32), Z, V3(x,0.75,si*0.76), q);
+    mesh(cylY(0.074,0.03,32), D, V3(x,1.01,si*0.76), q); OD.gas.push(ond(q)); }
+  // carterdampfilters: 2 per kant (groot met "TOP", klein)
+  for (const [idx, s2, groot] of [[0,-1,false],[1,-1,true],[2,1,false],[3,1,true]]) { const q = groep();
+    if (groot) { mesh(cylZ(0.11,0.12,32), MAT.zwart, V3(0.62,1.42,s2*0.7), q); mesh(new THREE.TorusGeometry(0.11,0.01,8,32), MAT.staal, V3(0.62,1.42,s2*0.76), q); }
+    else mesh(cylZ(0.06,0.09,24), MAT.zwart, V3(0.95,1.42,s2*0.66), q);
+    OD.damp[idx] = ond(q); }
   mesh(cylX(0.08,0.75,20), Y, V3(1.35,0.68,si*0.62), g);                      // oliekoeler
   for (const x of [1.05,1.65]) mesh(cylX(0.09,0.03,20), YD, V3(x,0.68,si*0.62), g);
   mesh(box(0.34,0.24,0.05), Z, V3(0.7,0.92,si*0.6), g);                       // motorregeling (ECM)
   for (let i=0;i<6;i++) mesh(box(0.3,0.012,0.03), D, V3(0.7,0.83+i*0.035,si*0.635), g);
-  staaf(V3(1.7,0.75,si*0.58), V3(1.7,1.12,si*0.6), 0.008, S, g, 6);            // peilstok
-  mesh(new THREE.TorusGeometry(0.025,0.008,6,12), MAT.geel, V3(1.7,1.15,si*0.6), g);
-  mesh(cylY(0.04,0.05,16), D, V3(2.05,1.2,si*0.53), g);                       // olievuldop
+  ond(staaf(V3(1.7,0.75,si*0.58), V3(1.7,1.12,si*0.6), 0.008, S, g, 6));       // peilstok
+  ond(mesh(new THREE.TorusGeometry(0.03,0.01,8,16), MAT.geel, V3(1.7,1.16,si*0.6), g));
+  ond(mesh(cylY(0.03,0.08,12), Y, V3(2.05,1.17,si*0.53), g));                   // vulpijp
+  { const q = groep(); mesh(cylY(0.045,0.05,20), D, V3(2.05,1.23,si*0.53), q); mesh(box(0.07,0.02,0.015), D, V3(2.05,1.265,si*0.53), q); OD.vuldop = ond(q); }   // olievuldop
   staaf(V3(0.35,1.62,si*0.12), V3(0.35,1.62,si*0.58), 0.025, Z, g, 8);         // carterontluchting
   staaf(V3(0.35,1.62,si*0.58), V3(0.35,0.95,si*0.6), 0.025, Z, g, 8);
   // typeplaatje op de expansietank
@@ -3452,7 +3808,7 @@ function hoofdmotor(zc, kant) {
   }
   label(V3(1.2,2.15,zc), `Hoofdmotor ${kant}<small>Caterpillar C32</small><span class=lvl data-t="${kant==="BB"?"CBB":"CSB"}" data-pre="carter "></span>`, "groot");
 }
-const OCCL = [], DEMPER = {}, ASSEN = {}, KASTSCHERM = {};
+const OCCL = [], DEMPER = {}, ASSEN = {}, KASTSCHERM = {}, OND3 = {};
 const PICK = [];   // klikbare meshes   // grove kisten voor het verbergen van labels achter motoren
 hoofdmotor(-1.6, "BB");
 hoofdmotor(1.6, "SB");
@@ -3723,9 +4079,16 @@ VIEW.render = function(hints, dt) {
     const html = `${p.naam} · ${p.on?"AAN":"UIT"}`; if (p.lbl.el.innerHTML!==html) p.lbl.el.innerHTML = html;
     p.lbl.el.className = "lbl pomp" + (p.on?" aan":"") + (hints[id]?" hint":"");
   }
-  for (const k in TANKMESH) { const T = TANKMESH[k], tk = TANK[T.tank||k], l = Math.max(0.002, tk.lvl);
+  for (const k in TANKMESH) { const T = TANKMESH[k], tk = TANK[T.tank||k], l = Math.min(1.08, Math.max(0.002, tk.lvl));
     T.mesh.scale.y = T.h*l; T.mesh.position.y = T.y0 + T.h*l/2; T.mesh.visible = tk.lvl>0.002; }
   document.querySelectorAll(".lvl").forEach(s=>{ const T=TANK[s.dataset.t]; const t = (s.dataset.pre||"")+peilTxt(T)+(T.bekend?" van "+T.vol+" L":" (inhoud ?)"); if (s.textContent!==t) s.textContent=t; });
+  // onderhoud: losgedraaide filters en vuldop wegnemen, omschakelaar draaien
+  for (const k of ["BB","SB"]) { const O = ONDH[k], D3 = OND3[k]; if (!D3) continue;
+    D3.olie.forEach((q,i) => q.visible = O.olie[i].staat !== "weg");
+    D3.gas.forEach((q,i) => q.visible = O.gas.f[i].staat !== "weg");
+    D3.damp.forEach((q,i) => { q.visible = O.damp[i].staat !== "weg"; q.rotation.x = 0; });
+    D3.vuldop.visible = O.vuldop;
+    D3.schak.rotation.z = (O.gas.schak - 2) * -0.6; }
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];
     if (DEMPER[k]) DEMPER[k].rotation.x -= Math.min(h.rpm, 900)/60*2*Math.PI*dt*0.15;
@@ -3807,12 +4170,12 @@ canvas.addEventListener("pointerup", e => {
   if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
   const d = raak(e); if (!d) return;
   if (d.valve) bedienAfsluiter(d.valve); else if (d.pump) bedienPomp(d.pump);
-  else if (d.kast) openKast(d.kast); else if (d.noodstop) { HM.api.noodstop(HM[d.noodstop]); openKast(d.noodstop); }
+  else if (d.ond) openOnderhoud(d.ond); else if (d.kast) openKast(d.kast); else if (d.noodstop) { HM.api.noodstop(HM[d.noodstop]); openKast(d.noodstop); }
 });
 canvas.addEventListener("pointermove", e => {
   const d = raak(e);
   canvas.style.cursor = d ? "pointer" : "";
-  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
+  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
     tip.style.left = (e.clientX-r.left+14)+"px"; tip.style.top = (e.clientY-r.top+14)+"px"; tip.style.opacity = 1; }
   else tip.style.opacity = 0;
 });
@@ -3825,7 +4188,7 @@ labelsEl.addEventListener("click", e => {
   const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
-    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
     for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;

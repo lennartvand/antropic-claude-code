@@ -21,10 +21,21 @@ In 2D en 3D (knoppen "Bedieningskast BB/SB" in het zijpaneel, of klik op de kast
 - Koppeling met de vuile olie: melding als het carter of de keerkoppeling wordt leeggepompt terwijl de motor draait, lage oliedruk bij een (bijna) leeg carter (de motor valt dan uit in de simulatie), het stappenplan controleert eerst dat de motor stilstaat.
 - **Alle waarden zijn een simulatie (indicatief)**, geen gegevens van de motor. Aangenomen: starten alleen in neutraal; groene knop = gereed/reset.
 
+## Verversen hoofdmotoren
+Taken **Verversen HM BB / SB**, naar de gebruiksaanwijzing "C32 HOMO Verversen" (mts Sumatra). Stappenplan met kopjes Voorafgaand, Smeeroliefilters, Gasoliefilters, Carterdampfilters, Proefdraaien. Stappen met ☐ (monster, filtervoorraad, lock-out, lekkages, Marad-administratie) vink je zelf af; de rest controleert het programma.
+- **Onderhoudspaneel** per motor (knop "Onderhoud BB/SB", of in 3D klikken op filters/vuldop/peilstok): vuldop, peilstok (MIN / 50% / MAX), vulpistool, 2 smeeroliefilters (vullen met schone olie, handvast plaatsen), duplex-gasoliefilter CAT 1R-0755 met omschakelaar in 5 standen, drukmeters, ontluchtingskraantje en opvulpompje, 4 carterdampfilters (klein + groot met "TOP").
+- Gasoliefilter: keuze **methode 1** (nieuw filter leeg, tijdens proefdraaien via 75-25 en 50-50 naar het nieuwe filter) of **methode 2** (half vullen, ontluchten met het opvulpompje).
+- Wat er misgaat: vuldop dicht → vacuüm, pomp zuigt nauwelijks; na het leegpompen loopt er olie na (5 min); filter leeg geplaatst of nagetrokken; "TOP" verkeerd om; motor starten zonder filter; te snel naar het nieuwe gasoliefilter → motor sputtert of slaat af; vuldop eraf of ontluchting open bij draaiende motor; carter te vol.
+- Bij het afronden van de administratie wordt de verversing vastgelegd; het zijpaneel toont uren sinds verversen / interval (1000 uur, Marad).
+- Ook de taken "Carter HM leeg" hebben nu de stap "vuldop eraf" (en aan het eind "vuldop erop").
+- **Nog te doen:** EMS-scherm (Weintek) voor het starten van de carterpomp, zodra er een duidelijke foto is.
+
 ## Gegevens
 In `bron/gegevens.js` (één plek voor 2D en 3D):
-- `carter_hm_l: 138`: carter per hoofdmotor (Caterpillar C32), 138 L smeerolie (opgegeven door Lennart).
-- `keerkoppeling_l`, `lekbak_l`, `vuilolietank_l`, `carterpomp_l_min`: nog `null` (wordt opgezocht).
+- `carter_hm_l: 138`: totale smeerolievulling per hoofdmotor (C32), inclusief filters en koeler (opgegeven door Lennart). Het carter zit bij MAX op 138 − `olie_in_systeem_l` (indicatief 13 L) = 125 L.
+- `olie_in_systeem_l`, `oliefilter_l`, `naloop_l`, `peil_min_l`: nog onbekend, indicatief 13 / 2,5 / 5 / 100 L.
+- `vuilolietank_l: 1300` (1,3 m³, opgegeven door Lennart). `verversinterval_uren: 1000`.
+- `keerkoppeling_l`, `lekbak_l`, `carterpomp_l_min`: nog `null` (wordt opgezocht).
 - `hm_stationair_rpm`, `hm_max_rpm`, `kk_reductie`, `draaiuren_bb`, `draaiuren_sb` (1975, van de foto): voor de bedieningskast.
 - Bij `null` rekent de simulator met een indicatieve waarde (keerkoppeling 40 L, lekbak 30 L, vuile-olietank 1000 L, pomp 20 L/min) en toont hij alleen %.
 
@@ -42,6 +53,7 @@ python3 vuilolie/bron/build.py
 | `gegevens.js` | Inhouden en pompcapaciteit. |
 | `logica.js` | Gedeeld: routes, stroming, stappenplan, meldingen, simulatielus. |
 | `motor.js` | Gedeeld: motorsimulatie en scherm van de bedieningskast. |
+| `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
 | `zijpaneel.html` | Gedeeld zijpaneel. |
 | `sim_template.html` | 2D-weergave (SVG). |
 | `sim3d_template.html` | 3D-weergave (three.js r147). |

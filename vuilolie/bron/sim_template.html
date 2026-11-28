@@ -27,6 +27,12 @@
   ol#steps li::before { content: counter(s); position:absolute; left:8px; top:6px; width:22px; height:22px; border-radius:50%; background:#ccd; color:#fff; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
   ol#steps li.ok { border-color:#9bd3a4; background:#effaf1; }
   ol#steps li.ok::before { content:"✓"; background:var(--grn); }
+  ol#steps li.kop { counter-increment:none; background:none; border:0; padding:10px 2px 2px; font-weight:700; color:#555; text-transform:uppercase; font-size:12px; letter-spacing:.04em; }
+  ol#steps li.kop::before { display:none; }
+  ol#steps li.hand { cursor:pointer; }
+  ol#steps li.hand.cur::after { content:"  ← klik als gedaan"; color:#2e3192; font-size:12px; font-weight:600; }
+  #taak .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px; }
+  #taak label { display:inline-flex; gap:4px; align-items:center; cursor:pointer; }
   ol#steps li.cur { border-color:var(--blue); box-shadow:0 0 0 2px #c9cbf0; }
   ol#steps li.cur::before { background:var(--blue); }
   .note { font-size:12px; color:#666; margin-top:6px; }
@@ -79,6 +85,9 @@ __LOGICA__
 </script>
 <script>
 __MOTOR__
+</script>
+<script>
+__ONDERHOUD__
 </script>
 <script>
 const IMG_CARTER = "__IMG_CARTER__";
@@ -160,7 +169,7 @@ for (const [id,k] of [["CBB","B"],["CSB","S"]]) {
   el("tanks","rect",{x,y,width:w,height:h,fill:"#fff",stroke:BLK,"stroke-width":1.5});
   const f = el("tanks","rect",{x:x+1,y:y+1,width:0,height:h-2,fill:OIL,opacity:.7});
   const pct = text("tanks",x+w,y-6,"",17,"end",{weight:"bold"});
-  TANK[id].draw = l => { f.setAttribute("width",(w-2)*l); pct.textContent=peilTxt(TANK[id])+" van "+TANK[id].vol+" L"; };
+  TANK[id].draw = l => { f.setAttribute("width",(w-2)*Math.min(1,l)); pct.textContent=peilTxt(TANK[id])+" van "+TANK[id].vol+" L"; };
 }
 { // lekbak
   const x0=537,x1=680,top=610,bot=687,r=24;
