@@ -3966,8 +3966,8 @@ document.querySelectorAll("[data-schade]").forEach(b => b.onclick = () => window
    POWER ON/OFF, NOODSTOP, ALARM RESET. Gekoppeld aan GS3 in het EMS.
    Waarden zijn een simulatie (stilstandwaarden van de foto's).
    Bevestigd: draaikolkje = AUTOMAAT (groen ledje). Aannames: in AUTO ("REMOTE") wordt GS3 vanuit het EMS bediend, in MAN
-   met de knoppen op het paneel; de functie van het sleutelschakelaartje
-   is onbekend; POWER OFF zet de regelaar uit en stopt GS3.
+   met de knoppen op het paneel; het sleutelschakelaartje is het slot
+   van de kast (bevestigd); POWER OFF zet de regelaar uit en stopt GS3.
    ===================================================================== */
 (function () {
 const D = window.GS3D = { power:true, auto:true, nood:false, latch:false, pagina:0, rpm:0, pOil:0, tCool:46, tFuel:41, tIn:45, boost:0, fuel:0,
@@ -4038,7 +4038,7 @@ function actie(k) {
     a.start(); a.note("GS3 lokaal gestart (DEIF-paneel)."); meld("Start…"); }
   else if (k==="stop") { if (D.auto) return meld("AUTO: stoppen via het EMS. Zet eerst op MAN."); a.stop(); a.note("GS3 lokaal gestopt (DEIF-paneel)."); meld("Stop."); }
   else if (k==="stil") { D.stil = !D.stil; meld(D.stil ? "Toeter stil." : "Toeter aan."); }
-  else if (k==="sleutel") meld("Sleutelschakelaar: functie onbekend (nog navragen).");
+  else if (k==="sleutel") meld("Slot van de kast: hiermee maak je het kastje open (geen bedieningsfunctie).");
 }
 const f2 = v => v.toFixed(2), f1 = v => v.toFixed(1);
 function regels(a) {
