@@ -25,6 +25,9 @@ Zwarte kast met DEIF-regelaar boven de fluisterkist (naast RVS-tank "Koelwater h
 - AUTO (REMOTE, EMS bedient) / MAN (lokaal START/STOP). POWER ON/OFF, NOODSTOP (blokkeert ook start vanuit EMS), ALARM RESET. Rood/groen vierkant = generatorschakelaar open/gesloten.
 - Gekoppeld aan GS3 in het EMS; draaiuren lopen op en staan ook in het EMS. Bevestigd: de knop met het draaikolkje is AUTOMAAT (groen ledje = automaat, REMOTE). Nog aannames: de knop met de twee pijltjes (⇄) als MAN, POWER OFF stopt GS3. Het sleutelschakelaartje (Schneider) is het slot van de kast (bevestigd).
 
+## Noodverlichting bij black-out
+Zodra het EMS geen boordnetbron heeft (geen GS3, en ook niet GS1/GS2/asgenerator via de microgrid): 3D wordt schemerig en alleen de noodlampen branden (5 stuks; die boven de trap met groen bordje UITGANG is opgegeven, de andere plekken zijn een aanname). 2D: verduisterd met lichtplekken en een rode balk. Op de accu's werken nog: EMS-paneel, bedieningskasten hoofdmotoren, voorsmeerpompen. Carterpomp en vuiloliepomp vallen uit en starten niet. Komt er een bron terug, dan gaat het licht weer aan.
+
 ## Fouten hebben gevolgen (schade.js)
 Wat je ziet als het misgaat (2D en 3D; lesweergave, geen voorspelling van echte schade):
 - **Motor draaien zonder smeeroliefilter**: olie spuit uit het filterhuis (±5 L/s), plas op de vloer groeit, carter loopt leeg, oliedruk zakt.

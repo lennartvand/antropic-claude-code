@@ -2801,7 +2801,9 @@ const RATE = (POMP_BEKEND ? GEGEVENS.carterpomp_l_min : 20)/60;   // liter per s
 function getState(id) { if (PUMPS[id]) return PUMPS[id].on; const v=VALVES[id]; return v.type===3?v.pos:v.open; }
 function setState(id,val) { if (PUMPS[id]) PUMPS[id].on=val; else if (VALVES[id].type===3) VALVES[id].pos=val; else VALVES[id].open=val; }
 function bedienAfsluiter(id) { const V=VALVES[id]; if (V.type===3) V.pos = V.pos==="vsm"?"afv":"vsm"; else V.open=!V.open; }
-function bedienPomp(id) { if (PUMPS[id].defect && !PUMPS[id].on) return; PUMPS[id].on = !PUMPS[id].on; }
+function bedienPomp(id) { if (PUMPS[id].defect && !PUMPS[id].on) return;
+  if (id==="CP" && !PUMPS.CP.on && window.BOORDNET && !BOORDNET()) return;   // black-out: geen spanning op de carterpomp
+  PUMPS[id].on = !PUMPS[id].on; }
 function doelStand() {
   const t=TAKEN[scn]; if (!t) return null;
   if (t.stappen) { const s = STEPS[done.indexOf(false)]; const d = s && (typeof s.doel==="function" ? s.doel() : s.doel); return d ? {...huidig(), ...d} : null; }
@@ -3677,6 +3679,11 @@ EXTRA.msgs.push(() => { if (!S) return []; const r = [];
   for (const g of ["g1","g2","g3"]) if (S.fault[g]) r.push(["alarm", "Storing "+GSN[g]+" (EMS, generatoren)."]);
   return r; });
 loadScen("haven");
+window.BOORDNET = () => !S || fed();   // false = black-out: alleen noodverlichting; carterpomp en vuiloliepomp zonder spanning
+EXTRA.tick.push(() => { if (!S || fed()) return;
+  if (PUMPS.CP.on) { PUMPS.CP.on = false; note("Black-out: carterpomp valt uit (geen spanning)."); }
+  if (vuilPomp) { vuilPomp = false; note("Black-out: vuiloliepomp valt uit (geen spanning)."); } });
+EXTRA.msgs.push(() => (!S || fed()) ? [] : [["warn", "Black-out: alleen noodverlichting. Op de accu's werken nog: EMS-paneel, bedieningskasten hoofdmotoren, voorsmeerpompen. Carterpomp en vuiloliepomp hebben geen spanning."]]);
 window.GS3API = { start:()=>genStart("g3"), stop:()=>genStop("g3"), alive:()=>alive("g3"), fault:()=>!!S.fault.g3, aan:()=>!!S.g3, fed:()=>fed(), note };
 window.GENSTAT = () => ({g3: alive("g3"), storing3: !!S.fault.g3});   // voor de 3D-weergave van GS3
 // HM BB stopt terwijl de asgenerator het boordnet voedt → black-out, daarna automatische GS3-overname (p.2)
@@ -3878,8 +3885,8 @@ bg.querySelector("#emsSluit").onclick = sluit;
 bg.addEventListener("click", e => { if (e.target === bg) return sluit();
   const g = e.target.closest("[data-a]"); if (!g) return; const a = g.dataset.a;
   if (a.startsWith("tab:")) { const p = a.slice(4); if (p==="mkas" && pagina==="mkas") mkas = mkas%5 + 1; pagina = p; }
-  else if (a==="cpStart") { if (!PUMPS.CP.defect) PUMPS.CP.on = true; } else if (a==="cpStop") PUMPS.CP.on = false;
-  else if (a==="vpStart") vuilPomp = TANK.VOT.lvl > 0.001; else if (a==="vpStop") vuilPomp = false;
+  else if (a==="cpStart") { if (!PUMPS.CP.defect && fed()) PUMPS.CP.on = true; } else if (a==="cpStop") PUMPS.CP.on = false;
+  else if (a==="vpStart") vuilPomp = TANK.VOT.lvl > 0.001 && fed(); else if (a==="vpStop") vuilPomp = false;
   else if (a==="licht") licht[g.dataset.n] = !licht[g.dataset.n]; else if (a==="licht0") licht["VAAR"] = !licht["VAAR"];
   else if (a.startsWith("gen:")) genKlik(a);
   else if (a==="reset") { for (let i=log.length-1;i>=0;i--) if (!log[i].actief) log.splice(i,1); }
@@ -4121,7 +4128,7 @@ const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.12;
 controls.maxPolarAngle = Math.PI*0.495; controls.minDistance = 1.5; controls.maxDistance = 25;
 
-scene.add(new THREE.HemisphereLight(0xfff6e8, 0x5d6670, 0.2));
+const hemi = new THREE.HemisphereLight(0xfff6e8, 0x5d6670, 0.2); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.1);      // als de TL-verlichting boven in de machinekamer
 sun.position.set(2.5, 9, 3.5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
 sun.shadow.mapSize.set(2048,2048);
@@ -4838,6 +4845,48 @@ const EFFECT = (() => {
   } };
 })();
 
+/* ---------- noodverlichting: bij een black-out (geen boordnetbron) wordt het schemerig en branden alleen de noodlampen ---------- */
+const NOOD = (() => {
+  const plekken = [   // [positie, uitgangsbordje]; trap is opgegeven, de rest is een aanname
+    [V3(-4.2, 3.0, -0.8), true],   // boven de trap / uitgang
+    [V3(1.35, 2.75, 0), false],    // boven het hoofdschakelbord
+    [V3(2.9, 2.7, -ZM), false],    // voor HM BB
+    [V3(2.9, 2.7, ZM), false],     // voor HM SB
+    [V3(-3.9, 2.9, 1.9), false],   // bij GS3 / carterpomp
+  ];
+  const kap = std(0xf2f2ee, {r:0.5, m:0.1});
+  const lamp = []; const uit = new THREE.Color(0xdcdcd4), aan = new THREE.Color(0xfff6d8);
+  const bord = (() => { const c = document.createElement("canvas"); c.width = 256; c.height = 96; const x = c.getContext("2d");
+    x.fillStyle = "#119a3c"; x.fillRect(0,0,256,96); x.fillStyle = "#fff"; x.font = "bold 40px Arial"; x.fillText("⇧ UITGANG", 18, 62);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })();
+  for (const [p, exit] of plekken) {
+    const g = new THREE.Group(); g.position.copy(p); scene.add(g);
+    mesh(box(0.34, 0.08, 0.12), kap, V3(0,0,0), g);
+    const glas = new THREE.MeshStandardMaterial({color:uit, emissive:aan, emissiveIntensity:0});
+    mesh(box(0.3, 0.02, 0.1), glas, V3(0,-0.045,0), g);
+    let bm = null;
+    if (exit) { bm = new THREE.MeshStandardMaterial({map:bord, emissive:0xffffff, emissiveMap:bord, emissiveIntensity:0.25});
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.13), bm); b.position.set(0.18, -0.13, 0); b.rotation.y = Math.PI/2; g.add(b);
+      const b2 = b.clone(); b2.position.x = -0.18; b2.rotation.y = -Math.PI/2; g.add(b2); }
+    const L = new THREE.PointLight(0xffefc8, 0, 3.2, 2); L.position.set(p.x, p.y - 0.15, p.z); scene.add(L);
+    g.traverse(o => { if (o.isMesh) o.userData.dyn = true; });
+    lamp.push({glas, L, bm});
+  }
+  let mats = null, f = 1;   // f = 1: normaal licht, 0.15: noodverlichting
+  const achter = new THREE.Color(0xdfe4ea), donker = new THREE.Color(0x1b1f26);
+  return { update(dt) {
+    if (!mats) { mats = []; scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && !m._nood) { m._nood = true; mats.push([m, m.envMapIntensity]); } }); }
+    const doel = (window.BOORDNET && !BOORDNET()) ? 0.04 : 1;
+    f += (doel - f) * Math.min(1, dt * 2.5);
+    sun.intensity = 1.1 * f; fill.intensity = 0.35 * f; hemi.intensity = 0.015 + 0.185 * f;
+    for (const [m, e] of mats) m.envMapIntensity = e * (0.02 + 0.98 * f);
+    renderer.toneMappingExposure = 0.9 * (0.45 + 0.55 * f);
+    scene.background.copy(achter).lerp(donker, 1 - f);
+    const n = Math.max(0, (1 - f) / 0.96);
+    for (const l of lamp) { l.L.intensity = 1.1 * n; l.glas.emissiveIntensity = 1.4 * n; if (l.bm) l.bm.emissiveIntensity = 0.25 + 0.9 * n; }
+  } };
+})();
+
 /* ---------- weergave per frame ---------- */
 const GRN3 = new THREE.Color(0x39b54a), RED3 = new THREE.Color(0xed1c24);
 let t3 = 0, frameNr = 0;
@@ -4884,6 +4933,7 @@ VIEW.render = function(hints, dt) {
     GS3.storing.material.color.set(st.storing3 ? 0xff3030 : 0x555555); GS3.storing.material.emissive.set(st.storing3 ? 0xcc1010 : 0x000000);
     if (window.GS3D) { GS3.power.material.emissiveIntensity = GS3D.power ? 1 : 0; GS3.power.material.color.set(GS3D.power ? 0x3fe05f : 0x1f5a2a); GS3.noodk.position.z = (GS3D.nood ? -0.008 : 0) + GS3.noodZ; } }
   EFFECT.update(dt);
+  NOOD.update(dt);
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];
     if (DEMPER[k]) DEMPER[k].rotation.x -= Math.min(h.rpm, 900)/60*2*Math.PI*dt*0.15;

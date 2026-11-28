@@ -115,6 +115,11 @@ EXTRA.msgs.push(() => { if (!S) return []; const r = [];
   for (const g of ["g1","g2","g3"]) if (S.fault[g]) r.push(["alarm", "Storing "+GSN[g]+" (EMS, generatoren)."]);
   return r; });
 loadScen("haven");
+window.BOORDNET = () => !S || fed();   // false = black-out: alleen noodverlichting; carterpomp en vuiloliepomp zonder spanning
+EXTRA.tick.push(() => { if (!S || fed()) return;
+  if (PUMPS.CP.on) { PUMPS.CP.on = false; note("Black-out: carterpomp valt uit (geen spanning)."); }
+  if (vuilPomp) { vuilPomp = false; note("Black-out: vuiloliepomp valt uit (geen spanning)."); } });
+EXTRA.msgs.push(() => (!S || fed()) ? [] : [["warn", "Black-out: alleen noodverlichting. Op de accu's werken nog: EMS-paneel, bedieningskasten hoofdmotoren, voorsmeerpompen. Carterpomp en vuiloliepomp hebben geen spanning."]]);
 window.GS3API = { start:()=>genStart("g3"), stop:()=>genStop("g3"), alive:()=>alive("g3"), fault:()=>!!S.fault.g3, aan:()=>!!S.g3, fed:()=>fed(), note };
 window.GENSTAT = () => ({g3: alive("g3"), storing3: !!S.fault.g3});   // voor de 3D-weergave van GS3
 // HM BB stopt terwijl de asgenerator het boordnet voedt → black-out, daarna automatische GS3-overname (p.2)
@@ -316,8 +321,8 @@ bg.querySelector("#emsSluit").onclick = sluit;
 bg.addEventListener("click", e => { if (e.target === bg) return sluit();
   const g = e.target.closest("[data-a]"); if (!g) return; const a = g.dataset.a;
   if (a.startsWith("tab:")) { const p = a.slice(4); if (p==="mkas" && pagina==="mkas") mkas = mkas%5 + 1; pagina = p; }
-  else if (a==="cpStart") { if (!PUMPS.CP.defect) PUMPS.CP.on = true; } else if (a==="cpStop") PUMPS.CP.on = false;
-  else if (a==="vpStart") vuilPomp = TANK.VOT.lvl > 0.001; else if (a==="vpStop") vuilPomp = false;
+  else if (a==="cpStart") { if (!PUMPS.CP.defect && fed()) PUMPS.CP.on = true; } else if (a==="cpStop") PUMPS.CP.on = false;
+  else if (a==="vpStart") vuilPomp = TANK.VOT.lvl > 0.001 && fed(); else if (a==="vpStop") vuilPomp = false;
   else if (a==="licht") licht[g.dataset.n] = !licht[g.dataset.n]; else if (a==="licht0") licht["VAAR"] = !licht["VAAR"];
   else if (a.startsWith("gen:")) genKlik(a);
   else if (a==="reset") { for (let i=log.length-1;i>=0;i--) if (!log[i].actief) log.splice(i,1); }

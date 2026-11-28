@@ -64,7 +64,9 @@ const RATE = (POMP_BEKEND ? GEGEVENS.carterpomp_l_min : 20)/60;   // liter per s
 function getState(id) { if (PUMPS[id]) return PUMPS[id].on; const v=VALVES[id]; return v.type===3?v.pos:v.open; }
 function setState(id,val) { if (PUMPS[id]) PUMPS[id].on=val; else if (VALVES[id].type===3) VALVES[id].pos=val; else VALVES[id].open=val; }
 function bedienAfsluiter(id) { const V=VALVES[id]; if (V.type===3) V.pos = V.pos==="vsm"?"afv":"vsm"; else V.open=!V.open; }
-function bedienPomp(id) { if (PUMPS[id].defect && !PUMPS[id].on) return; PUMPS[id].on = !PUMPS[id].on; }
+function bedienPomp(id) { if (PUMPS[id].defect && !PUMPS[id].on) return;
+  if (id==="CP" && !PUMPS.CP.on && window.BOORDNET && !BOORDNET()) return;   // black-out: geen spanning op de carterpomp
+  PUMPS[id].on = !PUMPS[id].on; }
 function doelStand() {
   const t=TAKEN[scn]; if (!t) return null;
   if (t.stappen) { const s = STEPS[done.indexOf(false)]; const d = s && (typeof s.doel==="function" ? s.doel() : s.doel); return d ? {...huidig(), ...d} : null; }
