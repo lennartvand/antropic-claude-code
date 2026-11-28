@@ -127,6 +127,7 @@
       <button class="big" data-kast="SB">Bedieningskast SB</button>
       <button class="big" data-ond="BB">Onderhoud BB</button>
       <button class="big" data-ond="SB">Onderhoud SB</button>
+      <button class="big" data-gs3="1" style="flex-basis:100%">GS3 lokaal paneel (DEIF)</button>
       <button class="big" data-ems="mkas" data-emsn="4" style="flex-basis:100%">EMS-scherm (carterpomp: Machinekamer AS 4-5)</button>
     </div>
     <div id="hmVervers" class="note"></div>
@@ -3647,7 +3648,8 @@ function volgendeStap() {
   if (a==="auto1") { if (S.auto&&S.sync&&!S.fault.g1) { S.g1 = true; note("GS1 automatisch gestart (p.3). Microgrid-overname volgt in volgende stap; stappen zijn geen seconden."); } else note("Automatische GS1-start niet uitgevoerd; voorwaarden/storing controleren."); }
   if (a==="autoMicro") { if (S.auto&&S.sync&&alive("g1")) { S.micro = true; note("Microgrid automatisch bijgenomen; GS1 voedt boordnet (p.3)."); } else note("Microgrid-overname niet uitgevoerd; GS1 niet beschikbaar of vertrekvoorwaarden ontbreken."); }
 }
-function genStart(g) { if (g==="shaft" && !hmBB()) { infoTekst = "Asgenerator: start niet mogelijk, HM BB draait niet (asgenerator zit op de BB-hoofdmotor)."; return; }
+function genStart(g) { if (g==="g3" && window.GS3D && GS3D.blok()) { infoTekst = "GS3: start geblokkeerd op het lokale DEIF-paneel ("+GS3D.blok()+")."; return; }
+ if (g==="shaft" && !hmBB()) { infoTekst = "Asgenerator: start niet mogelijk, HM BB draait niet (asgenerator zit op de BB-hoofdmotor)."; return; }
   if (S.fault[g]) { infoTekst = GSN[g]+": start geblokkeerd, gesimuleerde storing. Herstel via ‘Storingen’."; return; }
   S[g] = true; note(GSN[g]+" handmatig gestart. "+(g==="g3" ? "Directe boordnetbron (p.1)." : "Voor boordnetvoeding is microgrid nodig (p.1).")); }
 function genStop(g) { S[g] = false; note(GSN[g]+" gestopt (oefenbediening)."); }
@@ -3675,6 +3677,7 @@ EXTRA.msgs.push(() => { if (!S) return []; const r = [];
   for (const g of ["g1","g2","g3"]) if (S.fault[g]) r.push(["alarm", "Storing "+GSN[g]+" (EMS, generatoren)."]);
   return r; });
 loadScen("haven");
+window.GS3API = { start:()=>genStart("g3"), stop:()=>genStop("g3"), alive:()=>alive("g3"), fault:()=>!!S.fault.g3, aan:()=>!!S.g3, fed:()=>fed(), note };
 window.GENSTAT = () => ({g3: alive("g3"), storing3: !!S.fault.g3});   // voor de 3D-weergave van GS3
 // HM BB stopt terwijl de asgenerator het boordnet voedt → black-out, daarna automatische GS3-overname (p.2)
 let shaftWas = false;
@@ -3714,7 +3717,7 @@ function genPagina() {
   const bron = (i, g, naam, u1, u2, r3, r4) => vak(col(i), 110, W2, 34, naam, 9) + st(i, 150, u1) + st(i, 174, u2) + r3 + r4
     + st(i, 246, "BEDRIJF", (g==="micro" ? mg : alive(g)) ? ok : null)
     + knop(col(i), 272, W2, 54, "START", "gen:start:"+g, 13, g==="micro" ? mg : alive(g)) + knop(col(i), 332, W2, 54, "STOP", "gen:stop:"+g, 13);
-  s += bron(4, "g3", "GENERATOR|3", "11483  HR", "11483  HR", "", st(4, 222, "STORING", S.fault.g3 ? bad : null))
+  s += bron(4, "g3", "GENERATOR|3", (window.GS3D ? Math.floor(GS3D.uren) : 11484)+"  HR", (window.GS3D ? Math.floor(GS3D.uren) : 11484)+"  HR", "", st(4, 222, "STORING", S.fault.g3 ? bad : null))
     + bron(5, "micro", "MICROGRID", "2206  HR", "2206  HR", st(5, 198, "READY", ["g1","g2","shaft"].some(alive) ? ok : null), st(5, 222, "STORING"))
     + bron(6, "shaft", "AS|GENERATOR", hmBB() ? "HM BEDRIJF" : "HM STOP", "VOORLADEN", st(6, 198, "READY", !S.fault.shaft && hmBB() ? ok : null), st(6, 222, "STORING", S.fault.shaft ? bad : null))
     + bron(7, "g1", "GENERATOR|1", "921  HR", "921  HR", st(7, 198, "COMAP IGNT", S.fault.g1 ? bad : null), st(7, 222, "COMAP DCU", S.fault.g1 ? bad : null))
@@ -3953,6 +3956,146 @@ window.schadeHerstellen = () => {
   for (const k of ["plas","spuit","rook"]) SCHADE[k] = {};
 };
 document.querySelectorAll("[data-schade]").forEach(b => b.onclick = () => window.schadeHerstellen());
+})();
+</script>
+<script>
+/* =====================================================================
+   GS3 LOKAAL BEDIENINGSPANEEL – DEIF-generatorregelaar in een zwarte kast
+   boven de fluisterkist (naar de foto's). Gedeeld door 2D en 3D.
+   Werkend: 3 schermpagina's (pijltjes), START/STOP (in MAN), AUTO/MAN,
+   POWER ON/OFF, NOODSTOP, ALARM RESET. Gekoppeld aan GS3 in het EMS.
+   Waarden zijn een simulatie (stilstandwaarden van de foto's).
+   Aannames: in AUTO ("REMOTE") wordt GS3 vanuit het EMS bediend, in MAN
+   met de knoppen op het paneel; de functie van het sleutelschakelaartje
+   is onbekend; POWER OFF zet de regelaar uit en stopt GS3.
+   ===================================================================== */
+(function () {
+const D = window.GS3D = { power:true, auto:true, nood:false, latch:false, pagina:0, rpm:0, pOil:0, tCool:46, tFuel:41, tIn:45, boost:0, fuel:0,
+  trip:69.227, uren:11484, last:0, melding:"", meldT:0, stil:true };
+D.blok = () => !D.power ? "POWER OFF" : D.nood ? "NOODSTOP ingedrukt" : D.latch ? "noodstop nog niet gereset (ALARM RESET)" : "";
+const API = () => window.GS3API;
+const meld = t => { D.melding = t; D.meldT = 4; };
+const naar = (v, d, k) => v + (d - v) * Math.min(1, k);
+
+EXTRA.tick.push((dt, dtReal) => {
+  const a = API(); if (!a) return;
+  D.meldT = Math.max(0, D.meldT - dtReal);
+  if ((D.nood || !D.power) && a.aan()) { a.stop(); a.note(D.nood ? "GS3 gestopt door NOODSTOP op het lokale paneel." : "GS3 gestopt: POWER OFF op het lokale paneel."); }
+  const loopt = a.alive();
+  D.rpm = naar(D.rpm, loopt ? 1500 : 0, dtReal*1.5);
+  const f = D.rpm / 1500;
+  D.last = loopt ? 35 : 0;                                      // % belasting, indicatief
+  D.pOil = naar(D.pOil, 4.2*f, dtReal*2);
+  D.tCool = naar(D.tCool, loopt ? 82 : 46, dt/300);
+  D.tFuel = naar(D.tFuel, loopt ? 45 : 41, dt/600);
+  D.tIn = naar(D.tIn, loopt ? 52 : 45, dt/200);
+  D.boost = naar(D.boost, loopt ? 0.25 + D.last/100*1.2 : 0, dtReal*2);
+  D.fuel = loopt ? 3.5 + D.last/100*14 : 0;
+  if (D.rpm > 300) { D.uren += dt/3600; D.trip += D.fuel*dt/3600/1000; }
+});
+EXTRA.msgs.push(() => {
+  const r = [];
+  if (D.nood) r.push(["alarm", "Noodstop GS3 (lokaal paneel) is ingedrukt."]);
+  else if (D.latch) r.push(["warn", "GS3: noodstop ontgrendeld, nog resetten met ALARM RESET."]);
+  if (!D.power) r.push(["warn", "GS3: regelaar staat uit (POWER OFF)."]);
+  if (D.power && !D.auto) r.push(["info", "GS3 staat op MAN (lokaal): het EMS kan GS3 niet automatisch starten."]);
+  return r;
+});
+
+// ---------- venster ----------
+const css = document.createElement("style");
+css.textContent = `#g3Bg { position:fixed; inset:0; background:rgba(10,12,16,.55); display:none; align-items:center; justify-content:center; z-index:52; padding:12px; }
+#g3Bg.open { display:flex; }
+#g3Kast { position:relative; background:radial-gradient(circle at 30% 20%, #2a2c30, #0d0e10); border-radius:8px; width:min(620px,100%); max-height:100%; overflow:auto; padding:26px 26px 22px; box-shadow:0 20px 60px rgba(0,0,0,.6); font-family:Arial,sans-serif; }
+#g3Sluit { position:absolute; right:8px; top:6px; font:13px Arial; padding:4px 9px; border-radius:6px; border:1px solid #777; background:#fff; cursor:pointer; }
+#g3Kast svg { display:block; width:100%; height:auto; }
+#g3Kast svg [data-k] { cursor:pointer; }
+#g3Noot { color:#aaa; font-size:11px; text-align:center; margin-top:8px; }`;
+document.head.appendChild(css);
+const bg = document.createElement("div"); bg.id = "g3Bg";
+bg.innerHTML = `<div id="g3Kast" role="dialog" aria-label="GS3 lokaal paneel"><button id="g3Sluit">✕ Sluiten</button><svg viewBox="0 0 560 620" id="g3Svg"></svg>
+  <div id="g3Noot">Simulatie van het lokale DEIF-paneel van GS3 (Caterpillar C4.4). Waarden indicatief.</div></div>`;
+document.body.appendChild(bg);
+let open = false;
+window.openGS3 = () => { open = true; bg.classList.add("open"); teken(); };
+const sluit = () => { open = false; bg.classList.remove("open"); };
+bg.querySelector("#g3Sluit").onclick = sluit;
+bg.addEventListener("click", e => { if (e.target === bg) return sluit();
+  const g = e.target.closest("[data-k]"); if (!g) return; actie(g.dataset.k); teken(); });
+document.addEventListener("keydown", e => { if (e.key==="Escape" && open) sluit(); });
+document.querySelectorAll("[data-gs3]").forEach(b => b.onclick = () => openGS3());
+
+function actie(k) {
+  const a = API();
+  if (k==="power") { D.power = !D.power; meld(D.power ? "Regelaar aan." : "Regelaar uit."); return; }
+  if (k==="nood") { D.nood = !D.nood; if (D.nood) { D.latch = true; meld("NOODSTOP"); } else meld("Noodstop ontgrendeld. Reset met ALARM RESET."); return; }
+  if (k==="reset") { if (D.nood) return meld("Eerst de noodstop ontgrendelen."); D.latch = false; meld("Alarm gereset."); return; }
+  if (!D.power) return;
+  if (k==="up") D.pagina = (D.pagina+2)%3; else if (k==="down" || k==="ok") D.pagina = (D.pagina+1)%3;
+  else if (k==="auto") { D.auto = true; meld("Modus AUTO: bediening op afstand (EMS)."); }
+  else if (k==="man") { D.auto = !D.auto; meld(D.auto ? "Modus AUTO: bediening op afstand (EMS)." : "Modus MAN: bediening met de knoppen op dit paneel."); }
+  else if (k==="start") { if (D.auto) return meld("AUTO: starten via het EMS. Zet eerst op MAN."); if (D.blok()) return meld("Start geblokkeerd: "+D.blok()+".");
+    a.start(); a.note("GS3 lokaal gestart (DEIF-paneel)."); meld("Start…"); }
+  else if (k==="stop") { if (D.auto) return meld("AUTO: stoppen via het EMS. Zet eerst op MAN."); a.stop(); a.note("GS3 lokaal gestopt (DEIF-paneel)."); meld("Stop."); }
+  else if (k==="stil") { D.stil = !D.stil; meld(D.stil ? "Toeter stil." : "Toeter aan."); }
+  else if (k==="sleutel") meld("Sleutelschakelaar: functie onbekend (nog navragen).");
+}
+const f2 = v => v.toFixed(2), f1 = v => v.toFixed(1);
+function regels(a) {
+  const loopt = a.alive(), st = D.nood || D.latch ? "EMERGENCY STOP" : a.fault() ? "ENGINE ALARM" : loopt ? "ENGINE RUNNING" : a.aan() ? "ENGINE STARTING" : "ENGINE READY";
+  const kop = `${st} ${D.auto ? "REMOTE" : "MANUAL"}`;
+  const n = new Date(Date.now() + (window.SIMTIJD||0)*1000), p2 = x => String(x).padStart(2,"0");
+  const r = (l, v) => [l, v];
+  if (D.pagina===0) return [kop, r("U-Supply", f1(26.2 + (loopt?1.8:0))+"V"), r("Speed", Math.round(D.rpm)+"rpm"), r("Run absolute", Math.floor(D.uren)+"hrs"), ["",""],
+    [`${n.getFullYear()}-${p2(n.getMonth()+1)}-${p2(n.getDate())}  ${p2(n.getHours())}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`, ""], "1/3"];
+  if (D.pagina===1) return [kop, r("P. Oil", f2(D.pOil)+"bar"), r("T. Coolant", f1(D.tCool)+"deg"), r("T. Fuel", f1(D.tFuel)+"deg"), r("LoadSpeed", Math.round(D.last)+"%"), ["",""], "2/3"];
+  return [kop, r("T Intake Man", f1(D.tIn)+"deg"), r("P. Boost", f2(D.boost)+"bar"), r("Fuel Rate", f1(D.fuel)+"L/h"), r("Trip fuel", D.trip.toFixed(3)+"kL"), ["",""], "3/3"];
+}
+const knopC = (x, y, k, inner, r=20) => `<g data-k="${k}"><circle cx="${x}" cy="${y}" r="${r}" fill="#3a3d42" stroke="#c9ccd1" stroke-width="2"/>${inner}</g>`;
+function teken() {
+  if (!open) return; const a = API(); if (!a) return;
+  const on = D.power, R = regels(a), loopt = a.alive(), gbGesloten = loopt && a.fed();
+  const lcd = on ? R.slice(0,6).map((rg,i) => i===0 ? `<text x="150" y="${112}" font-size="13" fill="#2b3a8f" font-family="monospace" letter-spacing="1">${rg}</text>`
+      : `<text x="150" y="${112+i*19}" font-size="13" fill="#2b3a8f" font-family="monospace">${rg[0]}</text><text x="378" y="${112+i*19}" font-size="13" fill="#2b3a8f" font-family="monospace" text-anchor="end">${rg[1]}</text>`).join("")
+      + `<text x="380" y="222" font-size="9" fill="#2b3a8f" text-anchor="end">${R[6]}</text>` : "";
+  const led = (x, y, aan, kl="#38e05a") => `<circle cx="${x}" cy="${y}" r="4" fill="${aan ? kl : "#555"}" ${aan ? `style="filter:drop-shadow(0 0 3px ${kl})"` : ""}/>`;
+  bg.querySelector("#g3Svg").innerHTML = `
+    <rect x="80" y="70" width="410" height="300" rx="4" fill="#5b5f66"/><rect x="88" y="78" width="394" height="284" rx="3" fill="#7d8188"/>
+    <rect x="88" y="200" width="394" height="162" fill="#3f4247"/>
+    <rect x="98" y="84" width="42" height="18" rx="3" fill="#ddd"/><text x="119" y="97" font-size="11" font-weight="bold" font-style="italic" fill="#555" text-anchor="middle">DEIF</text>
+    <rect x="140" y="92" width="250" height="138" rx="3" fill="#3a3d42"/>
+    <rect x="146" y="96" width="238" height="130" fill="${on ? "#e9ecf6" : "#6f7663"}"/>${lcd}
+    ${led(112,150,on)}<text x="124" y="154" font-size="10" fill="#ccc">⏻</text>
+    ${knopC(436,112,"up",`<path d="M428,116 L436,107 L444,116" stroke="#ddd" stroke-width="2.5" fill="none"/>`,15)}
+    ${knopC(410,140,"up",`<path d="M414,132 L406,140 L414,148" stroke="#ddd" stroke-width="2.5" fill="none"/>`,15)}
+    ${knopC(436,140,"ok",`<text x="436" y="144" font-size="10" fill="#ddd" text-anchor="middle" font-weight="bold">OK</text>`,15)}
+    ${knopC(462,140,"down",`<path d="M458,132 L466,140 L458,148" stroke="#ddd" stroke-width="2.5" fill="none"/>`,15)}
+    ${knopC(436,168,"down",`<path d="M428,164 L436,173 L444,164" stroke="#ddd" stroke-width="2.5" fill="none"/>`,15)}
+    ${knopC(452,196,"up",`<path d="M445,196 h12 M445,196 l4,-4 M445,196 l4,4" stroke="#ddd" stroke-width="2" fill="none"/>`,12)}
+    <g data-k="start"><circle cx="122" cy="245" r="17" fill="#2c2f33" stroke="${on ? "#3fe05f" : "#264"}" stroke-width="4"/><line x1="122" y1="236" x2="122" y2="254" stroke="${on ? "#3fe05f" : "#264"}" stroke-width="4"/></g>
+    <g data-k="stop"><circle cx="122" cy="292" r="17" fill="#2c2f33" stroke="${on ? "#ff4a3a" : "#622"}" stroke-width="4"/><circle cx="122" cy="292" r="7" fill="none" stroke="${on ? "#ff4a3a" : "#622"}" stroke-width="4"/></g>
+    <rect x="152" y="258" width="34" height="26" rx="2" fill="#4a3434" stroke="${on ? (gbGesloten ? "#3fe05f" : "#ff3030") : "#633"}" stroke-width="3"><title>Generatorschakelaar: ${gbGesloten ? "gesloten" : "open"}</title></rect>
+    ${led(400,236,on && D.auto)}${knopC(420,252,"auto",`<text x="420" y="257" font-size="16" fill="#ddd" text-anchor="middle">@</text>`,16)}
+    ${led(447,226,on && !D.stil,"#ffb020")}<text x="444" y="222" font-size="11" fill="#ddd">⚠</text>${knopC(460,252,"stil",`<text x="460" y="257" font-size="13" fill="#ddd" text-anchor="middle">🔇</text>`,16)}
+    ${led(400,282,on && !D.auto,"#eee")}${knopC(420,298,"man",`<text x="420" y="303" font-size="15" fill="#ddd" text-anchor="middle">⇄</text>`,16)}
+    ${knopC(460,298,"man",`<text x="460" y="303" font-size="13" fill="#ddd" text-anchor="middle">≡</text>`,16)}
+    <text x="300" y="352" font-size="10" fill="#aaa" text-anchor="middle">${D.meldT>0 ? D.melding : (D.auto ? "AUTO · bediening via EMS" : "MAN · lokale bediening")}</text>
+    <g data-k="sleutel"><rect x="22" y="218" width="40" height="64" rx="10" fill="#1a1a1a" stroke="#444"/><circle cx="42" cy="245" r="10" fill="#9a9a9a"/><rect x="40" y="236" width="4" height="18" fill="#444"/>
+      <text x="42" y="274" font-size="6" fill="#bbb" text-anchor="middle">Schneider</text></g>
+    <g data-k="power"><circle cx="150" cy="450" r="34" fill="#222"/><circle cx="150" cy="450" r="26" fill="${on ? "#3fe05f" : "#1f5a2a"}" stroke="#ccc" stroke-width="3" ${on ? `style="filter:drop-shadow(0 0 8px #3fe05f)"` : ""}/>
+      <text x="150" y="447" font-size="9" fill="#e8fff0" text-anchor="middle">POWER</text><text x="150" y="458" font-size="9" fill="#e8fff0" text-anchor="middle">ON/OFF</text></g>
+    <g data-k="nood"><circle cx="280" cy="455" r="44" fill="#f2c200"/><circle cx="280" cy="455" r="${D.nood ? 26 : 30}" fill="#d41414" stroke="#7a0909" stroke-width="3"/>
+      <path d="M270,446 a12,12 0 1,0 20,0" stroke="#7a0909" stroke-width="3" fill="none"/><path d="M290,446 l-1,-6 l-5,3" stroke="#7a0909" stroke-width="2" fill="none"/></g>
+    <g data-k="reset"><circle cx="410" cy="450" r="30" fill="#222"/><circle cx="410" cy="450" r="23" fill="${D.latch && !D.nood ? "#3fe05f" : "#1e7a33"}" stroke="#ccc" stroke-width="3" ${D.latch && !D.nood ? `style="filter:drop-shadow(0 0 6px #3fe05f)"` : ""}/>
+      <text x="410" y="447" font-size="9" fill="#e8fff0" text-anchor="middle">ALARM</text><text x="410" y="458" font-size="9" fill="#e8fff0" text-anchor="middle">RESET</text></g>
+    <rect x="40" y="520" width="190" height="86" fill="#f4f4f4"/><rect x="40" y="520" width="190" height="3" fill="#d9a514"/>
+    <text x="48" y="536" font-size="7" fill="#777">Equipment :</text><text x="52" y="546" font-size="8" fill="#222">MTS Sumatra</text>
+    <text x="48" y="558" font-size="7" fill="#777">Component :</text><text x="52" y="568" font-size="8" fill="#222">Engine - Diesel Generator MKA</text>
+    <text x="48" y="580" font-size="7" fill="#777">Lubricant :</text><text x="52" y="590" font-size="8" fill="#222">Rimula R4 L 15W-40 (CK-4)</text>
+    <rect x="190" y="560" width="32" height="32" fill="#fff" stroke="#222"/>${[0,1,2,3].map(i=>`<rect x="${193+(i%2)*15}" y="${563+Math.floor(i/2)*15}" width="10" height="10" fill="#222"/>`).join("")}`;
+}
+let tt = 0;
+EXTRA.tick.push((dt, dtReal) => { tt += dtReal; if (tt > 0.25) { tt = 0; teken(); } });
 })();
 </script>
 <script>
@@ -4371,16 +4514,40 @@ const GS3 = {};
   for (const xe of [x0, x1]) { const s = xe < xc ? -1 : 1;                                        // ventilatieroosters (koptoeren)
     mesh(box(0.008, h*0.7, z1-z0-0.2), rooster, V3(xe+s*0.004, 0.12+h*0.5, zc), g);
     for (let i=0;i<12;i++) mesh(box(0.03, 0.012, z1-z0-0.24), kist, V3(xe+s*0.016, 0.12+h*0.18+i*h*0.054, zc), g).rotation.z = s*0.5; }
-  // bedieningspaneel met venster en statuslamp (gangpadzijde, naar de trap)
-  mesh(box(0.42, 0.3, 0.02), MAT.zwart, V3(x1-0.45, 0.12+h*0.7, z0-0.012), g);
+  // lokaal bedieningspaneel (zwarte kast met DEIF-regelaar) en RVS-expansietank "Koelwater hulpmotor 3", op een raam boven de kist (foto)
+  const pg = new THREE.Group(); g.add(pg);
+  const yb = h + 0.12, zb = z0 + 0.15;
+  for (const xx of [x1-0.2, x1-1.3]) mesh(box(0.06, 0.55, 0.06), MAT.zink, V3(xx, yb+0.27, zb+0.12), g);       // raam
+  mesh(box(1.25, 0.06, 0.06), MAT.zink, V3(x1-0.75, yb+0.53, zb+0.12), g);
+  const kx = x1-0.42, ky = yb+0.85;
+  mesh(box(0.5, 0.55, 0.22), MAT.kast, V3(kx, ky, zb+0.02), pg);                                               // zwarte kast
+  const dc = document.createElement("canvas"); dc.width = 256; dc.height = 300; const dx = dc.getContext("2d");
+  dx.fillStyle = "#7d8188"; dx.fillRect(0,0,256,300); dx.fillStyle = "#3f4247"; dx.fillRect(0,150,256,150);
+  dx.fillStyle = "#e9ecf6"; dx.fillRect(40,20,150,90); dx.fillStyle = "#2b3a8f"; dx.font = "11px monospace";
+  ["ENGINE READY REMOTE","U-Supply   26.2V","Speed       0rpm","Run abs. 11484hrs"].forEach((t,i)=>dx.fillText(t, 45, 38+i*18));
+  dx.fillStyle = "#ddd"; dx.fillRect(8,8,26,12); dx.strokeStyle = "#3fe05f"; dx.lineWidth = 5; dx.beginPath(); dx.arc(30,190,13,0,7); dx.stroke();
+  dx.strokeStyle = "#ff4a3a"; dx.beginPath(); dx.arc(30,235,13,0,7); dx.stroke(); dx.strokeRect(60,200,26,20);
+  const dt = new THREE.CanvasTexture(dc); dt.encoding = THREE.sRGBEncoding;
+  const scr = mesh(new THREE.PlaneGeometry(0.3, 0.35), new THREE.MeshStandardMaterial({map:dt, emissive:0xffffff, emissiveMap:dt, emissiveIntensity:0.35, roughness:0.3}), V3(kx, ky+0.07, zb-0.092), pg);
+  scr.rotation.y = Math.PI;
+  GS3.power = mesh(cylZ(0.025, 0.03, 20), new THREE.MeshStandardMaterial({color:0x3fe05f, emissive:0x1fbf4f}), V3(kx+0.15, ky-0.19, zb-0.1), pg);  // POWER ON/OFF
+  mesh(cylZ(0.04, 0.02, 24), MAT.geel, V3(kx, ky-0.19, zb-0.095), pg); GS3.noodk = mesh(cylZ(0.028, 0.04, 24), MAT.rood, V3(kx, ky-0.19, zb-0.12), pg); GS3.noodZ = zb-0.12;  // noodstop
+  mesh(cylZ(0.025, 0.03, 20), verf(0x1e7a33), V3(kx-0.15, ky-0.19, zb-0.1), pg);                                // ALARM RESET
+  pg.traverse(o => { if (o.isMesh) o.userData = {gs3p:true}; });
+  { const rvs = std(0xc9ccd0,{r:0.32,m:0.9,rm:RUIS}); mesh(box(0.45, 0.45, 0.3), rvs, V3(x1-1.0, ky, zb+0.06), g);   // RVS-expansietank
+    mesh(cylY(0.018, 0.3, 12), MAT.glas, V3(x1-0.8, ky-0.02, zb-0.1), g);
+    const lc = document.createElement("canvas"); lc.width = 256; lc.height = 40; const lx = lc.getContext("2d"); lx.fillStyle="#f4f4f4"; lx.fillRect(0,0,256,40); lx.fillStyle="#222"; lx.font="19px Arial"; lx.fillText("Koelwater hulpmotor 3", 10, 27);
+    const lt = new THREE.CanvasTexture(lc); lt.encoding = THREE.sRGBEncoding;
+    mesh(new THREE.PlaneGeometry(0.3, 0.047), new THREE.MeshStandardMaterial({map:lt, roughness:0.6}), V3(x1-1.05, ky+0.08, zb-0.092), g).rotation.y = Math.PI; }
+  mesh(box(0.001, 0.001, 0.001), MAT.zwart, V3(x1-0.45, 0.12+h*0.7, z0-0.012), g);
   const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const cx = cv.getContext("2d");
   cx.fillStyle = "#1d1d1b"; cx.fillRect(0,0,256,64); cx.fillStyle = "#f2b400"; cx.font = "bold 30px Arial"; cx.fillText("CAT C4.4", 12, 42);
   const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
   const pl = mesh(new THREE.PlaneGeometry(0.4, 0.1), new THREE.MeshStandardMaterial({map:tex, roughness:0.6}), V3(xc-0.4, 0.12+h*0.82, z0-0.012), g); pl.rotation.y = Math.PI;
   GS3.lamp = mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({color:0x555555}), V3(x1-0.3, 0.12+h*0.7+0.08, z0-0.03), g);
   GS3.storing = mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({color:0x555555}), V3(x1-0.6, 0.12+h*0.7+0.08, z0-0.03), g);
-  g.traverse(o => { if (o.isMesh) { o.userData = {gs3:true}; PICK.push(o); } });
-  label(V3(xc, h+0.45, zc), "GS3 · Caterpillar C4.4<small>fluisterkist · 64,4 kVA · klik = EMS generatoren</small>", "groot");
+  g.traverse(o => { if (o.isMesh) { if (!o.userData.gs3p) o.userData = {gs3:true}; PICK.push(o); } });
+  label(V3(xc, h+0.45, zc), "GS3 · Caterpillar C4.4<small>fluisterkist · 64,4 kVA · klik op de zwarte kast = lokaal paneel</small>", "groot");
   OCCL.push(new THREE.Box3(V3(x0,0,z0), V3(x1,h+0.12,z1)));
 }
 
@@ -4714,7 +4881,8 @@ VIEW.render = function(hints, dt) {
     D3.schak.rotation.z = (O.gas.schak - 2) * -0.6; }
   if (window.GENSTAT && GS3.lamp) { const st = GENSTAT();
     GS3.lamp.material.color.set(st.g3 ? 0x39d36a : 0x555555); GS3.lamp.material.emissive.set(st.g3 ? 0x1fbf4f : 0x000000);
-    GS3.storing.material.color.set(st.storing3 ? 0xff3030 : 0x555555); GS3.storing.material.emissive.set(st.storing3 ? 0xcc1010 : 0x000000); }
+    GS3.storing.material.color.set(st.storing3 ? 0xff3030 : 0x555555); GS3.storing.material.emissive.set(st.storing3 ? 0xcc1010 : 0x000000);
+    if (window.GS3D) { GS3.power.material.emissiveIntensity = GS3D.power ? 1 : 0; GS3.power.material.color.set(GS3D.power ? 0x3fe05f : 0x1f5a2a); GS3.noodk.position.z = (GS3D.nood ? -0.008 : 0) + GS3.noodZ; } }
   EFFECT.update(dt);
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];
@@ -4798,6 +4966,7 @@ canvas.addEventListener("pointerup", e => {
   if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
   const d = raak(e); if (!d) return;
   if (d.valve) bedienAfsluiter(d.valve); else if (d.pump) bedienPomp(d.pump);
+  else if (d.gs3p) openGS3();
   else if (d.gs3) openEMS("gen");
   else if (d.ems) openEMS();
   else if (d.racor) ONDERHOUD_ACT.racorKraan(...d.racor);
@@ -4806,7 +4975,7 @@ canvas.addEventListener("pointerup", e => {
 canvas.addEventListener("pointermove", e => {
   const d = raak(e);
   canvas.style.cursor = d ? "pointer" : "";
-  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.gs3 ? "GS3 · Caterpillar C4.4 in fluisterkist – klik om het EMS (generatoren) te openen" : d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
+  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.gs3p ? "GS3 lokaal bedieningspaneel (DEIF) – klik om te openen" : d.gs3 ? "GS3 · Caterpillar C4.4 in fluisterkist – klik om het EMS (generatoren) te openen" : d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
     tip.style.left = (e.clientX-r.left+14)+"px"; tip.style.top = (e.clientY-r.top+14)+"px"; tip.style.opacity = 1; }
   else tip.style.opacity = 0;
 });
@@ -4819,7 +4988,7 @@ labelsEl.addEventListener("click", e => {
   const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || o.userData.gs3p || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
     for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN || p===SCHAKELBORD) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;

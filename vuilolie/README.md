@@ -19,6 +19,12 @@ Tussen de motoren staat het hoofdschakelbord (grijs, 4 deuren) met het EMS-panee
 ## GS3 (3D)
 Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas van HM SB en de trap, met ±90 cm vrije ruimte naar de trap. Statuslampjes volgen het EMS (groen = in bedrijf, rood = storing); klik op GS3 opent het EMS op GENERATOREN. De lekbak staat nu onder de trap. Kist wit. Maten (2,2 × 1,0 × 1,35 m) zijn aannames.
 
+## GS3 lokaal paneel (gs3.js)
+Zwarte kast met DEIF-regelaar boven de fluisterkist (naast RVS-tank "Koelwater hulpmotor 3"), naar de foto's. Knop "GS3 lokaal paneel (DEIF)" of klik op de kast in 3D.
+- Scherm 3 pagina's (pijltjes/OK): 1/3 U-Supply, Speed, Run absolute (11484 hrs), datum/tijd; 2/3 P. Oil, T. Coolant, T. Fuel, LoadSpeed; 3/3 T Intake Man, P. Boost, Fuel Rate, Trip fuel. Statusregel ENGINE READY/RUNNING · REMOTE/MANUAL.
+- AUTO (REMOTE, EMS bedient) / MAN (lokaal START/STOP). POWER ON/OFF, NOODSTOP (blokkeert ook start vanuit EMS), ALARM RESET. Rood/groen vierkant = generatorschakelaar open/gesloten.
+- Gekoppeld aan GS3 in het EMS; draaiuren lopen op en staan ook in het EMS. Aannames: AUTO/MAN-gedrag, POWER OFF stopt GS3, functie sleutelschakelaar onbekend.
+
 ## Fouten hebben gevolgen (schade.js)
 Wat je ziet als het misgaat (2D en 3D; lesweergave, geen voorspelling van echte schade):
 - **Motor draaien zonder smeeroliefilter**: olie spuit uit het filterhuis (±5 L/s), plas op de vloer groeit, carter loopt leeg, oliedruk zakt.
@@ -78,6 +84,7 @@ python3 vuilolie/bron/build.py
 | `logica.js` | Gedeeld: routes, stroming, stappenplan, meldingen, simulatielus. |
 | `motor.js` | Gedeeld: motorsimulatie en scherm van de bedieningskast. |
 | `ems.js` | Gedeeld: EMS-scherm. |
+| `gs3.js` | Gedeeld: lokaal DEIF-paneel GS3. |
 | `schade.js` | Gedeeld: gevolgen van fouten (schade, plassen, rook). |
 | `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
 | `zijpaneel.html` | Gedeeld zijpaneel. |

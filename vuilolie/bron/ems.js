@@ -86,7 +86,8 @@ function volgendeStap() {
   if (a==="auto1") { if (S.auto&&S.sync&&!S.fault.g1) { S.g1 = true; note("GS1 automatisch gestart (p.3). Microgrid-overname volgt in volgende stap; stappen zijn geen seconden."); } else note("Automatische GS1-start niet uitgevoerd; voorwaarden/storing controleren."); }
   if (a==="autoMicro") { if (S.auto&&S.sync&&alive("g1")) { S.micro = true; note("Microgrid automatisch bijgenomen; GS1 voedt boordnet (p.3)."); } else note("Microgrid-overname niet uitgevoerd; GS1 niet beschikbaar of vertrekvoorwaarden ontbreken."); }
 }
-function genStart(g) { if (g==="shaft" && !hmBB()) { infoTekst = "Asgenerator: start niet mogelijk, HM BB draait niet (asgenerator zit op de BB-hoofdmotor)."; return; }
+function genStart(g) { if (g==="g3" && window.GS3D && GS3D.blok()) { infoTekst = "GS3: start geblokkeerd op het lokale DEIF-paneel ("+GS3D.blok()+")."; return; }
+ if (g==="shaft" && !hmBB()) { infoTekst = "Asgenerator: start niet mogelijk, HM BB draait niet (asgenerator zit op de BB-hoofdmotor)."; return; }
   if (S.fault[g]) { infoTekst = GSN[g]+": start geblokkeerd, gesimuleerde storing. Herstel via ‘Storingen’."; return; }
   S[g] = true; note(GSN[g]+" handmatig gestart. "+(g==="g3" ? "Directe boordnetbron (p.1)." : "Voor boordnetvoeding is microgrid nodig (p.1).")); }
 function genStop(g) { S[g] = false; note(GSN[g]+" gestopt (oefenbediening)."); }
@@ -114,6 +115,7 @@ EXTRA.msgs.push(() => { if (!S) return []; const r = [];
   for (const g of ["g1","g2","g3"]) if (S.fault[g]) r.push(["alarm", "Storing "+GSN[g]+" (EMS, generatoren)."]);
   return r; });
 loadScen("haven");
+window.GS3API = { start:()=>genStart("g3"), stop:()=>genStop("g3"), alive:()=>alive("g3"), fault:()=>!!S.fault.g3, aan:()=>!!S.g3, fed:()=>fed(), note };
 window.GENSTAT = () => ({g3: alive("g3"), storing3: !!S.fault.g3});   // voor de 3D-weergave van GS3
 // HM BB stopt terwijl de asgenerator het boordnet voedt → black-out, daarna automatische GS3-overname (p.2)
 let shaftWas = false;
@@ -153,7 +155,7 @@ function genPagina() {
   const bron = (i, g, naam, u1, u2, r3, r4) => vak(col(i), 110, W2, 34, naam, 9) + st(i, 150, u1) + st(i, 174, u2) + r3 + r4
     + st(i, 246, "BEDRIJF", (g==="micro" ? mg : alive(g)) ? ok : null)
     + knop(col(i), 272, W2, 54, "START", "gen:start:"+g, 13, g==="micro" ? mg : alive(g)) + knop(col(i), 332, W2, 54, "STOP", "gen:stop:"+g, 13);
-  s += bron(4, "g3", "GENERATOR|3", "11483  HR", "11483  HR", "", st(4, 222, "STORING", S.fault.g3 ? bad : null))
+  s += bron(4, "g3", "GENERATOR|3", (window.GS3D ? Math.floor(GS3D.uren) : 11484)+"  HR", (window.GS3D ? Math.floor(GS3D.uren) : 11484)+"  HR", "", st(4, 222, "STORING", S.fault.g3 ? bad : null))
     + bron(5, "micro", "MICROGRID", "2206  HR", "2206  HR", st(5, 198, "READY", ["g1","g2","shaft"].some(alive) ? ok : null), st(5, 222, "STORING"))
     + bron(6, "shaft", "AS|GENERATOR", hmBB() ? "HM BEDRIJF" : "HM STOP", "VOORLADEN", st(6, 198, "READY", !S.fault.shaft && hmBB() ? ok : null), st(6, 222, "STORING", S.fault.shaft ? bad : null))
     + bron(7, "g1", "GENERATOR|1", "921  HR", "921  HR", st(7, 198, "COMAP IGNT", S.fault.g1 ? bad : null), st(7, 222, "COMAP DCU", S.fault.g1 ? bad : null))
