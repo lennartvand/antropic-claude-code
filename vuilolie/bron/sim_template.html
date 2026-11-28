@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vuile olie MK-achter</title>
+<style>
+  :root { --blue:#2e3192; --grn:#39b54a; --red:#ed1c24; --ink:#231f20; --panel:#f4f5f7; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font-family: "Myriad Pro", "Segoe UI", Arial, sans-serif; color:var(--ink); background:#e9ebee; }
+  #app { display:grid; grid-template-columns: 1fr 360px; height:100vh; }
+  #stage { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#fff; }
+  #stage svg { width:100%; height:100%; display:block; }
+  aside { background:var(--panel); border-left:1px solid #cfd3d8; overflow-y:auto; padding:14px 14px 30px; }
+  aside h2 { font-size:15px; margin:18px 0 8px; text-transform:uppercase; letter-spacing:.04em; color:#555; }
+  aside h2:first-child { margin-top:0; }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; font-size:14px; padding:8px 11px; border:1px solid #b9bec5; background:#fff; border-radius:6px; cursor:pointer; color:var(--ink); }
+  button:hover { background:#eef2ff; }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.big { font-size:14px; font-weight:600; flex:1 1 45%; }
+  label.chk { display:flex; align-items:center; gap:8px; font-size:14px; margin:10px 0 6px; cursor:pointer; }
+  select { font:inherit; font-size:14px; padding:6px; border-radius:6px; border:1px solid #b9bec5; background:#fff; }
+  #taak { font-size:14px; margin-top:8px; background:#fff; border:1px solid #dde0e4; border-radius:6px; padding:8px 10px; line-height:1.35; }
+  ol#steps { padding-left:0; list-style:none; margin:0; counter-reset: s; }
+  ol#steps li { counter-increment: s; position:relative; padding:7px 8px 7px 38px; margin:4px 0; border-radius:6px; background:#fff; border:1px solid #dde0e4; font-size:14px; line-height:1.3; }
+  ol#steps li::before { content: counter(s); position:absolute; left:8px; top:6px; width:22px; height:22px; border-radius:50%; background:#ccd; color:#fff; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  ol#steps li.ok { border-color:#9bd3a4; background:#effaf1; }
+  ol#steps li.ok::before { content:"✓"; background:var(--grn); }
+  ol#steps li.cur { border-color:var(--blue); box-shadow:0 0 0 2px #c9cbf0; }
+  ol#steps li.cur::before { background:var(--blue); }
+  .note { font-size:12px; color:#666; margin-top:6px; }
+  #msgs { list-style:none; padding:0; margin:0; }
+  #msgs li { font-size:14px; padding:7px 9px; margin:4px 0; border-radius:6px; border-left:5px solid; background:#fff; }
+  #msgs li.info { border-color:#7a8; }
+  #msgs li.warn { border-color:#f0a020; background:#fff8e8; }
+  #msgs li.alarm { border-color:var(--red); background:#fdecec; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { background:#fff; } }
+  table.peil { border-collapse:collapse; width:100%; font-size:13px; }
+  table.peil td { padding:3px 4px; border-bottom:1px solid #e3e5e8; }
+  .bar { position:relative; width:110px; height:12px; border:1px solid #999; background:#fff; }
+  .bar i { position:absolute; left:0; top:0; bottom:0; background:#6b4a1c; }
+  ul.open { padding-left:18px; margin:4px 0; font-size:13px; line-height:1.35; }
+  ul.open li { margin:3px 0; }
+  .leg { display:flex; align-items:center; gap:8px; font-size:13px; margin:3px 0; }
+  .leg span.sw { display:inline-block; width:30px; height:6px; }
+  @media (max-width: 1000px) { #app { grid-template-columns: 1fr; height:auto; } #stage { height:72vw; } aside { border-left:0; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1414" preserveAspectRatio="xMidYMid meet"><style>
+    .flow { fill:none; stroke:#2e3192; stroke-width:9; stroke-linecap:butt; stroke-dasharray:22 12; animation: dash .6s linear infinite; }
+    .flow.lube { stroke:#8a5a00; }
+    .flow.paused { animation-play-state: paused; }
+    @keyframes dash { to { stroke-dashoffset:-34; } }
+    .valve { cursor:pointer; }
+    .valve .hit { fill:transparent; }
+    .valve:hover .hit { fill:rgba(46,49,146,.12); }
+    .vnum { cursor:pointer; }
+    .vnum:hover { fill:#2e3192; }
+    .hint { fill:none; stroke:#ff8c00; stroke-width:4; opacity:0; pointer-events:none; }
+    .hint.show { opacity:1; animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 50% { stroke-width:8; opacity:.35; } }
+    .pump { cursor:pointer; }
+    .pump .ring { fill:none; stroke:#2e3192; stroke-width:5; stroke-dasharray:10 9; opacity:0; transform-box: fill-box; transform-origin: center; }
+    .pump.run .ring { opacity:.9; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pump:hover .phit { fill:rgba(46,49,146,.08); }
+  </style></svg></div>
+  <aside>
+    <h2>Situatie</h2>
+    <div class="btns" id="scnBtns">
+      <button class="big" data-scn="cbb">Carter HM BB leeg</button>
+      <button class="big" data-scn="csb">Carter HM SB leeg</button>
+      <button class="big" data-scn="kbb">Keerkoppeling BB leeg</button>
+      <button class="big" data-scn="ksb">Keerkoppeling SB leeg</button>
+      <button class="big" data-scn="lek">Lekbak leeg</button>
+      <button class="big" data-scn="vrij">Vrij oefenen</button>
+    </div>
+    <div id="taak"></div>
+
+    <label class="chk"><input type="checkbox" id="showTarget" checked> Toon wat er nog moet veranderen (oranje)</label>
+    <div class="btns">
+      <button id="btnTarget">Zet alles in doelstand</button>
+      <button id="btnRust">Ruststand</button>
+    </div>
+
+    <h2>Stappenplan</h2>
+    <ol id="steps"></ol>
+    <div class="note">Klik op een afsluiter (of het nummer) om hem te bedienen, op een pomp om hem aan of uit te zetten. Afsluiter 1 is een driewegkraan: klikken wisselt tussen <b>voorsmeren</b> en <b>vuile olie</b>.</div>
+
+    <h2>Meldingen</h2>
+    <ul id="msgs"></ul>
+
+    <h2>Peilen &amp; simulatie</h2>
+    <table class="peil" id="peilTab"></table>
+    <div class="btns" style="margin-top:8px">
+      <button id="lvFull">Alles vol</button>
+      <button id="lvVot">Vuile-olietank 20 %</button>
+    </div>
+    <div class="btns" style="margin-top:8px;align-items:center">
+      <button id="btnPause">⏸ Pauze</button>
+      <span style="font-size:14px">Snelheid</span>
+      <select id="speed"><option value="1">1×</option><option value="3">3×</option><option value="10" selected>10×</option><option value="30">30×</option></select>
+    </div>
+    <div class="note">Inhoud en pompsnelheid zijn <b>indicatief</b> (alleen in %). Echte inhouden zijn nog niet bekend.</div>
+
+    <h2>Legenda</h2>
+    <div class="leg"><span class="sw" style="background:#ed1c24"></span> vuile-olieleiding (zuigleiding carterpomp)</div>
+    <div class="leg"><span class="sw" style="background:#231f20"></span> leiding voorsmeerpomp → motor</div>
+    <div class="leg"><span class="sw" style="background:repeating-linear-gradient(90deg,#2e3192 0 10px,transparent 10px 16px)"></span> stroming vuile olie</div>
+    <div class="leg"><span class="sw" style="background:repeating-linear-gradient(90deg,#8a5a00 0 10px,transparent 10px 16px)"></span> stroming smeerolie (voorsmeren)</div>
+    <div class="leg"><span class="sw" style="background:#39b54a"></span> afsluiter open &nbsp; <span class="sw" style="background:#ed1c24"></span> dicht</div>
+
+    <h2>Aannames &amp; open vragen</h2>
+    <ul class="open">
+      <li><b>BB/SB:</b> bovenste motor = BB, onderste = SB (zoals in het ballastschema). Klopt dat?</li>
+      <li><b>Afsluiter 1</b> is getekend als driewegkraan met twee standen: carter → voorsmeerpomp, of carter → vuile-olieleiding. Is er ook een stand "dicht"?</li>
+      <li><b>Ruststand</b> (aanname): carterpomp en voorsmeerpompen uit, 1 BB en 1 SB op voorsmeren, 2, 3 en 4 dicht, persafsluiter voorsmeerpomp BB open.</li>
+      <li><b>2 en 3 BB</b> zitten in dezelfde leiding, achter elkaar. Waarom twee? Moeten ze allebei open?</li>
+      <li><b>Persafsluiter voorsmeerpomp BB</b> (zonder nummer): normaal open? Bij SB is er geen getekend.</li>
+      <li><b>Voorsmeerpomp SB:</b> in de tekening naast de vuile-olieleiding. Hier aangenomen dat hij net als BB achter afsluiter 1 zit.</li>
+      <li><b>Lekbak:</b> de zuigleiding eindigt open in de lekbak, zonder afsluiter. Trekt de pomp lucht als de lekbak leeg is?</li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+const IMG_CARTER = "__IMG_CARTER__";
+const IMG_VSMBB = "__IMG_VSMBB__";
+const IMG_VSMSB = "__IMG_VSMSB__";
+</script>
+<script>
+"use strict";
+/* ---------------- svg helpers ---------------- */
+const NS = "http://www.w3.org/2000/svg";
+const BLK="#231f20", RED="#ed1c24", GRN="#39b54a", BLUE="#2e3192", OIL="#6b4a1c";
+const svg = document.getElementById("svg");
+const L = {};
+for (const n of ["back","pipes","flow","tanks","valves","ui"]) { L[n]=document.createElementNS(NS,"g"); svg.appendChild(L[n]); }
+const PT = pts => pts.map(p=>p.join(",")).join(" ");
+function el(parent, tag, attrs={}, txt) {
+  const e = document.createElementNS(NS,tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (txt!=null) e.textContent = txt;
+  (typeof parent==="string" ? L[parent] : parent).appendChild(e); return e;
+}
+function line(p, pts, w=4, c=BLK, extra={}) { return el(p,"polyline",{points:PT(pts),fill:"none",stroke:c,"stroke-width":w,"stroke-linejoin":"round",...extra}); }
+function text(p, x, y, s, size=16, anchor="start", opt={}) {
+  return el(p,"text",{x,y,"font-size":size,"text-anchor":anchor,"font-weight":opt.weight||"normal",fill:opt.fill||BLK,class:opt.cls||""},s);
+}
+function arrow(x,y,dir,len=34) { // pijltje zoals in de tekening
+  const d={r:[1,0],l:[-1,0],u:[0,-1],d:[0,1]}[dir], x2=x+d[0]*len, y2=y+d[1]*len;
+  line("back",[[x,y],[x2,y2]],1.6);
+  const a=Math.atan2(d[1],d[0]), h=9;
+  el("back","polygon",{points:PT([[x2,y2],[x2-h*Math.cos(a)+4*Math.sin(a),y2-h*Math.sin(a)-4*Math.cos(a)],[x2-h*Math.cos(a)-4*Math.sin(a),y2-h*Math.sin(a)+4*Math.cos(a)]]),fill:BLK});
+}
+
+/* ---------------- statisch tekenwerk ---------------- */
+el("back","rect",{x:12,y:12,width:1976,height:1390,fill:"#fff",stroke:BLK,"stroke-width":2});
+text("back",60,70,"Vuile olie MK-achter",34,"start",{weight:"bold"});
+text("back",60,100,"carters hoofdmotoren, keerkoppelingen en lekbak → vuile-olietank",18,"start",{fill:"#555"});
+text("back",717,70,"Dit is de voorsmeerpomp, welke niet gebruikt",15);
+text("back",717,88,"wordt voor het leeghalen van het carter.",15);
+text("back",770,1236,"Dit is de voorsmeerpomp, welke niet gebruikt",15);
+text("back",770,1254,"wordt voor het leeghalen van het carter.",15);
+text("back",92,584,"De pomp om de carters van de hoofdmotoren en de",15);
+text("back",92,602,"keerkoppelingen leeg te pompen zit onder de trap",15);
+text("back",92,620,"onder de platen, achter de lekbak.",15);
+text("back",545,556,"De lekbak bevindt zich onder",15);
+text("back",545,574,"de trap onder de platen.",15);
+
+// hoofdmotoren
+const MOT = {
+  B:{x:1342,y:353,w:446,h:155,naam:"HOOFDMOTOR BB",bar:[1392,462,346,26]},
+  S:{x:1355,y:825,w:445,h:153,naam:"HOOFDMOTOR SB",bar:[1405,932,346,26]},
+};
+for (const k in MOT) { const m=MOT[k];
+  el("back","rect",{x:m.x,y:m.y,width:m.w,height:m.h,rx:42,fill:"#fff",stroke:BLK,"stroke-width":4});
+  text("back",m.x+m.w/2,m.y+56,m.naam,34,"middle",{weight:"bold"});
+  text("back",m.x+m.w/2,m.y+82,"Caterpillar",17,"middle",{fill:"#555"});
+}
+// tanks (vulling wordt in render() getekend)
+const TANK = {
+  CBB:{naam:"Carter HM BB",kort:"carter",vol:1.0,lvl:1},
+  CSB:{naam:"Carter HM SB",kort:"carter",vol:1.0,lvl:1},
+  KBB:{naam:"Keerkoppeling BB",kort:"",vol:0.35,lvl:1},
+  KSB:{naam:"Keerkoppeling SB",kort:"",vol:0.35,lvl:1},
+  LEK:{naam:"Lekbak",kort:"",vol:0.25,lvl:0.6},
+  VOT:{naam:"Vuile-olietank",kort:"",vol:6.0,lvl:0.2},
+};
+function boxTank(id, x, y, w, h, title) {
+  el("back","rect",{x,y,width:w,height:h,fill:"#fff"});
+  const fill = el("tanks","rect",{x:x+2,y:y+h-2,width:w-4,height:0,fill:OIL,opacity:.55});
+  el("tanks","rect",{x,y,width:w,height:h,fill:"none",stroke:BLK,"stroke-width":4});
+  text("tanks",x+12,y+30,title,14);
+  const pct = text("tanks",x+w/2,y+h-14,"",18,"middle",{weight:"bold"});
+  TANK[id].draw = l => { const hh=(h-4)*l; fill.setAttribute("y",y+h-2-hh); fill.setAttribute("height",hh); pct.textContent=Math.round(l*100)+" %"; };
+}
+boxTank("KBB",813,453,175,124,"KEERKOPPELING BB");
+boxTank("KSB",801,978,176,124,"KEERKOPPELING SB");
+boxTank("VOT",1092,716,175,124,"vuile-olietank");
+for (const [id,k] of [["CBB","B"],["CSB","S"]]) {
+  const [x,y,w,h]=MOT[k].bar;
+  text("tanks",x,y-6,"carter",14,"start",{fill:"#555"});
+  el("tanks","rect",{x,y,width:w,height:h,fill:"#fff",stroke:BLK,"stroke-width":1.5});
+  const f = el("tanks","rect",{x:x+1,y:y+1,width:0,height:h-2,fill:OIL,opacity:.7});
+  const pct = text("tanks",x+w,y-6,"",17,"end",{weight:"bold"});
+  TANK[id].draw = l => { f.setAttribute("width",(w-2)*l); pct.textContent=Math.round(l*100)+" %"; };
+}
+{ // lekbak
+  const x0=537,x1=680,top=610,bot=687,r=24;
+  const clip = el("back","clipPath",{id:"lekclip"});
+  el(clip,"path",{d:`M${x0},${top} V${bot-r} Q${x0},${bot} ${x0+r},${bot} H${x1-r} Q${x1},${bot} ${x1},${bot-r} V${top} Z`});
+  const f = el("tanks","rect",{x:x0,y:bot,width:x1-x0,height:0,fill:OIL,opacity:.55,"clip-path":"url(#lekclip)"});
+  el("tanks","path",{d:`M${x0},${top} V${bot-r} Q${x0},${bot} ${x0+r},${bot} H${x1-r} Q${x1},${bot} ${x1},${bot-r} V${top}`,fill:"none",stroke:BLK,"stroke-width":4});
+  text("tanks",585,627,"lekbak",15);
+  const pct = text("tanks",640,680,"",15,"middle",{weight:"bold"});
+  TANK.LEK.draw = l => { const hh=(bot-top-12)*l; f.setAttribute("y",bot-hh); f.setAttribute("height",hh); pct.textContent=Math.round(l*100)+" %"; };
+}
+
+/* ---------------- leidingnet (punten in stroomrichting) ---------------- */
+const E = {
+  a1:{c:RED, p:[[1403,353],[1403,283]]},                                   // carter BB → afsluiter 1
+  a2:{c:BLK, p:[[1403,283],[1403,180]], lube:1},                           // 1 → voorsmeerpomp BB
+  a3:{c:BLK, p:[[1403,180],[1403,160],[1394,143],[1410,125],[1828,125],[1828,555],[1635,555],[1635,508]], lube:1},
+  a4:{c:RED, p:[[1403,283],[1520,283],[1520,135]]},                        // 1 → 2 → 3
+  a5:{c:RED, p:[[1520,135],[1378,135],[1374,180],[1358,220],[1330,252],[1295,276],[1250,290],[775,295],[775,600]]},
+  k1:{c:RED, p:[[858,577],[858,600],[775,600]]},                           // keerkoppeling BB → 4
+  c2:{c:RED, p:[[775,600],[775,728]]},
+  l1:{c:RED, p:[[775,728],[560,728],[560,648]]},
+  l2:{c:RED, p:[[560,632],[560,648]]},                                     // open zuigeind lekbak
+  l3:{c:RED, p:[[560,648],[430,648],[430,690]]},
+  p1:{c:RED, p:[[430,690],[430,777],[1092,777]]},                          // pers → vuile-olietank
+  b1:{c:RED, p:[[1455,978],[1455,1160]]},                                  // carter SB → 1
+  b2:{c:RED, p:[[1455,1160],[838,1163]]},
+  k2:{c:RED, p:[[838,1102],[838,1163]]},
+  b5:{c:RED, p:[[838,1163],[770,1165],[770,797],[786,794],[800,785],[806,772],[800,760],[786,753],[775,752],[775,728]]},
+  b3:{c:BLK, p:[[1455,1160],[1455,1185],[1545,1185]], lube:1},
+  b4:{c:BLK, p:[[1545,1185],[1830,1185],[1830,783],[1665,783],[1665,825]], lube:1},
+};
+for (const id in E) {
+  const e=E[id];
+  line("pipes",e.p,e.c===RED?5:4.5,e.c);
+  e.flow = line("flow",e.p,9,BLUE,{class:"flow"+(e.lube?" lube":""),style:"display:none"});
+}
+// stroompijltjes uit de tekening
+[[1415,117,"r"],[1545,115,"r"],[1475,145,"l"],[1385,238,"u"],[1393,320,"u"],[1440,273,"r"],[1515,240,"u"],
+ [1228,302,"l"],[795,340,"d"],[790,645,"d"],[745,716,"l"],[545,705,"u"],[488,632,"l"],[447,680,"d"],
+ [633,764,"r"],[968,769,"r"],[787,975,"u"],[1170,1157,"l"],[900,1157,"l"],[1442,1098,"d"],[1580,1176,"r"]]
+  .forEach(a=>arrow(...a));
+text("back",1590,150,"NAAR DE MOTOR",16);
+text("back",1680,1176,"NAAR DE MOTOR",16);
+
+/* ---------------- afsluiters ---------------- */
+const VALVES = {};
+function tri(x,y,dir,Ln=15,W=11) { // driehoek met punt in (x,y), basis richting dir
+  const d={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]}[dir], bx=x+d[0]*Ln, by=y+d[1]*Ln;
+  return [[bx-d[1]*W,by-d[0]*W],[bx+d[1]*W,by+d[0]*W],[x,y]];
+}
+function valve2(id, x, y, orient, handle, naam, num, numPos) {
+  const g = el("valves","g",{class:"valve"}); g.dataset.id=id;
+  el(g,"title",{},naam);
+  el(g,"circle",{cx:x,cy:y,r:26,class:"hit"});
+  const dirs = orient==="h" ? ["l","r"] : ["u","d"];
+  const tris = dirs.map(d=>el(g,"polygon",{points:PT(tri(x,y,d)),fill:"#fff",stroke:BLK,"stroke-width":2}));
+  const h=20;
+  if (handle==="up") { line(g,[[x,y],[x,y-h]],2); line(g,[[x-9,y-h],[x+9,y-h]],2); }
+  if (handle==="down") { line(g,[[x,y],[x,y+h]],2); line(g,[[x-9,y+h],[x+9,y+h]],2); }
+  if (handle==="right") { line(g,[[x,y],[x+h+6,y]],1.6); line(g,[[x+h,y-11],[x+h,y+11]],1.6); }
+  const hint = el(g,"circle",{cx:x,cy:y,r:26,class:"hint"});
+  const st = text(g,x+(orient==="h"?0:-34),y+(orient==="h"?34:6),"",13,"middle",{weight:"bold"});
+  let nt=null; if (num) { nt=text("valves",numPos[0],numPos[1],num,42,"middle",{cls:"vnum"}); nt.dataset.id=id; el(nt,"title",{},naam); }
+  VALVES[id] = {id,naam,kort:num?num.replace(/\s.*/,""):"",type:2,open:false,tris,hint,st};
+}
+// driewegkraan: ports = {c: gemeenschappelijk (carter), vsm: naar voorsmeerpomp, afv: naar vuile olie}
+function valve3(id, x, y, ports, naam, num, numPos) {
+  const g = el("valves","g",{class:"valve"}); g.dataset.id=id;
+  el(g,"title",{},naam);
+  el(g,"circle",{cx:x,cy:y,r:30,class:"hit"});
+  const tris = {};
+  for (const k of ["c","vsm","afv"]) tris[k]=el(g,"polygon",{points:PT(tri(x,y,ports[k])),fill:"#fff",stroke:BLK,"stroke-width":2});
+  el(g,"circle",{cx:x,cy:y,r:3.5,fill:BLK});
+  const hint = el(g,"circle",{cx:x,cy:y,r:30,class:"hint"});
+  const sx = ports.afv==="r" ? x-28 : x+28, anc = ports.afv==="r" ? "end" : "start";
+  const st = text(g,sx,y+(ports.afv==="r"?-12:-14),"",13,anc,{weight:"bold"});
+  const nt=text("valves",numPos[0],numPos[1],num,42,"middle",{cls:"vnum"}); nt.dataset.id=id; el(nt,"title",{},naam);
+  VALVES[id] = {id,naam,type:3,pos:"vsm",tris,hint,st};
+}
+valve3("v1B",1403,283,{c:"d",vsm:"u",afv:"r"},"1 BB – driewegkraan carter HM BB","1",[1364,333]);
+valve2("v2B",1478,283,"h","up","2 BB – afsluiter vuile olie HM BB","2",[1476,331]);
+valve2("v3B",1520,248,"v","right","3 BB – afsluiter vuile olie HM BB","3",[1555,236]);
+valve2("pvB",1403,180,"v","right","Persafsluiter voorsmeerpomp BB",null);
+valve2("v4B",808,600,"h","up","4 BB – aftap keerkoppeling BB","4",[815,674]);
+valve3("v1S",1455,1160,{c:"u",vsm:"d",afv:"l"},"1 SB – driewegkraan carter HM SB","1",[1413,1124]);
+valve2("v4S",838,1135,"v","right","4 SB – aftap keerkoppeling SB","4",[792,1150]);
+
+/* ---------------- pompen ---------------- */
+const PUMPS = {};
+function pump(id, naam, img, x, y, w, h, cx, cy, lx, ly, anchor="middle") {
+  const g = el("ui","g",{class:"pump"}); g.dataset.id=id;
+  el(g,"title",{},naam+" – klik om aan/uit te zetten");
+  el(g,"rect",{x:x-6,y:y-6,width:w+12,height:h+12,rx:10,class:"phit",fill:"transparent"});
+  el(g,"image",{x,y,width:w,height:h,href:img,preserveAspectRatio:"none"});
+  el(g,"circle",{cx,cy,r:Math.min(w,h)*0.42,class:"ring"});
+  const hint = el(g,"rect",{x:x-8,y:y-8,width:w+16,height:h+16,rx:12,class:"hint"});
+  text(g,lx,ly,naam,19,anchor,{weight:"bold"});
+  const st = text(g,lx,ly+24,"UIT",18,anchor,{weight:"bold",fill:"#888"});
+  PUMPS[id] = {id,naam,on:false,g,st,hint};
+}
+pump("CP","Carterpomp",IMG_CARTER,316,656,121,78,372,695,330,812);
+pump("VB","Voorsmeerpomp BB",IMG_VSMBB,1420,192,75,60,1460,222,1336,196,"end");
+pump("VS","Voorsmeerpomp SB",IMG_VSMSB,1545,1156,84,62,1592,1188,1587,1242);
+
+// titelblok
+{ const g=L.back, x=1405,y=1270;
+  el(g,"rect",{x,y,width:583,height:132,fill:"#fff",stroke:BLK,"stroke-width":1.5});
+  text(g,x+14,y+34,"Vuile olie MK-achter",22,"start",{weight:"bold"});
+  text(g,x+14,y+60,"Interactief schema · naar tekening 0.2",15,"start",{fill:"#555"});
+  text(g,x+14,y+84,"Concept – aannames staan in het zijpaneel",15,"start",{fill:"#b06000"});
+  text(g,x+14,y+116,"Groen = open · Rood = dicht · Blauw = stroming",14,"start",{fill:"#555"});
+}
+
+/* ---------------- toestand ---------------- */
+const ROUTES = {           // zuigroutes naar de carterpomp
+  CBB:{e:["a1","a4","a5","c2","l1","l3"], ok:()=>VALVES.v1B.pos==="afv"&&VALVES.v2B.open&&VALVES.v3B.open},
+  KBB:{e:["k1","c2","l1","l3"], ok:()=>VALVES.v4B.open},
+  CSB:{e:["b1","b2","b5","l1","l3"], ok:()=>VALVES.v1S.pos==="afv"},
+  KSB:{e:["k2","b5","l1","l3"], ok:()=>VALVES.v4S.open},
+  LEK:{e:["l2","l3"], ok:()=>true},
+};
+const RUST = {v1B:"vsm",v1S:"vsm",v2B:false,v3B:false,v4B:false,v4S:false,pvB:true,CP:false,VB:false,VS:false};
+const TAKEN = {
+  cbb:{bron:"CBB",titel:"Carter hoofdmotor BB leegpompen",wat:"het carter van HM BB",set:{v1B:"afv",v2B:true,v3B:true}},
+  csb:{bron:"CSB",titel:"Carter hoofdmotor SB leegpompen",wat:"het carter van HM SB",set:{v1S:"afv"}},
+  kbb:{bron:"KBB",titel:"Keerkoppeling BB leegpompen",wat:"keerkoppeling BB",set:{v4B:true}},
+  ksb:{bron:"KSB",titel:"Keerkoppeling SB leegpompen",wat:"keerkoppeling SB",set:{v4S:true}},
+  lek:{bron:"LEK",titel:"Lekbak leegpompen",wat:"de lekbak",set:{}},
+  vrij:null,
+};
+let scn = "cbb", paused=false, speed=10;
+const RATE = 0.02;      // indicatief: carterpomp verplaatst 0,02 volume-eenheden per s (1×)
+
+function getState(id) { if (PUMPS[id]) return PUMPS[id].on; const v=VALVES[id]; return v.type===3?v.pos:v.open; }
+function setState(id,val) { if (PUMPS[id]) PUMPS[id].on=val; else if (VALVES[id].type===3) VALVES[id].pos=val; else VALVES[id].open=val; }
+function doelStand() { const t=TAKEN[scn]; return t ? {...RUST,...t.set,CP:true} : null; }
+function isRust() { return Object.keys(RUST).every(k=>getState(k)===RUST[k]); }
+function standTxt(id,val) {
+  if (VALVES[id]?.type===3) return val==="afv"?"op vuile olie":"op voorsmeren";
+  if (PUMPS[id]) return val?"aan":"uit";
+  return val?"open":"dicht";
+}
+function vNaam(id) { return VALVES[id] ? VALVES[id].naam.replace(/ – .*/,"") : PUMPS[id].naam; }
+
+/* ---------------- stroming ---------------- */
+let FLOW = {active:new Set(), src:[], lube:[], msgs:[]};
+function solve() {
+  const act = new Set(), msgs = [], src = [], lube = [];
+  const cp = PUMPS.CP.on;
+  if (cp) {
+    for (const k in ROUTES) if (ROUTES[k].ok()) {
+      if (k==="LEK" && TANK.LEK.lvl<=0.001) continue;
+      if (TANK[k].lvl>0.001) { src.push(k); ROUTES[k].e.forEach(e=>act.add(e)); }
+    }
+    const votVol = TANK.VOT.lvl>=0.999;
+    if (votVol) { src.length=0; act.clear(); msgs.push(["alarm","Vuile-olietank is VOL. De carterpomp perst tegen een volle tank: pomp direct stoppen."]); }
+    else if (src.length) act.add("p1");
+    if (!votVol && !src.length) msgs.push(["alarm","Carterpomp draait zonder aanvoer (droog). Staan de juiste afsluiters open? Is de bron al leeg?"]);
+    if (!votVol && TANK.LEK.lvl<=0.001 && src.length) msgs.push(["info","Lekbak is leeg. De zuigleiding staat daar open: de pomp kan lucht trekken en minder goed uit de andere leidingen zuigen (aan boord controleren)."]);
+    if (VALVES.v1B.pos==="afv" && !(VALVES.v2B.open&&VALVES.v3B.open)) msgs.push(["warn","1 BB staat op vuile olie, maar "+(!VALVES.v2B.open&&!VALVES.v3B.open?"2 en 3":!VALVES.v2B.open?"2":"3")+" BB is dicht: er komt niets uit carter BB."]);
+    if (src.length>1) msgs.push(["info","De pomp zuigt uit meerdere plekken tegelijk ("+src.map(s=>TANK[s].naam).join(", ")+")."]);
+  }
+  // voorsmeerpompen
+  for (const [p,v,c,edges,pers] of [["VB","v1B","CBB",["a1","a2","a3"],"pvB"],["VS","v1S","CSB",["b1","b3","b4"],null]]) {
+    if (!PUMPS[p].on) continue;
+    const n = PUMPS[p].naam;
+    if (VALVES[v].pos==="afv") msgs.push(["alarm",`${n} draait droog: afsluiter 1 ${p==="VB"?"BB":"SB"} staat op vuile olie.`]);
+    else if (pers && !VALVES[pers].open) msgs.push(["alarm",`${n} draait tegen de dichte persafsluiter.`]);
+    else if (TANK[c].lvl<0.05) msgs.push(["alarm",`${n} draait droog: het carter is leeg.`]);
+    else { edges.forEach(e=>act.add(e)); lube.push(p); }
+  }
+  FLOW = {active:act, src, lube, msgs};
+}
+
+/* ---------------- stappenplan ---------------- */
+let STEPS = [], done = [];
+function buildSteps() {
+  STEPS = []; done = [];
+  const t = TAKEN[scn];
+  if (!t) { renderSteps(); return; }
+  const doel = doelStand();
+  STEPS.push({txt:"Ruststand controleren. Voorsmeerpompen uit.", ok:()=>!PUMPS.VB.on&&!PUMPS.VS.on, prep:1});
+  const order = ["v1B","v2B","v3B","v1S","v4B","v4S"].filter(k=>doel[k]!==RUST[k]);
+  for (const k of order) STEPS.push({txt:`${vNaam(k)} ${standTxt(k,doel[k])}.`, ok:()=>getState(k)===doel[k], prep:1});
+  const rest = Object.keys(RUST).filter(k=>!PUMPS[k] && doel[k]===RUST[k]);
+  STEPS.push({txt:"Overige afsluiters in ruststand ("+rest.map(k=>vNaam(k)+" "+standTxt(k,RUST[k])).join(", ")+").", ok:()=>rest.every(k=>getState(k)===RUST[k]), prep:1});
+  STEPS.push({txt:"Carterpomp starten.", ok:()=>PUMPS.CP.on, start:1});
+  STEPS.push({txt:`Bewaken tot ${t.wat} leeg is. Let op het peil in de vuile-olietank.`, ok:()=>TANK[t.bron].lvl<=0.01});
+  STEPS.push({txt:"Carterpomp stoppen.", ok:()=>!PUMPS.CP.on});
+  STEPS.push({txt:"Alles terug in ruststand"+(order.length?" ("+order.map(k=>vNaam(k)+" "+standTxt(k,RUST[k])).join(", ")+")":"")+".", ok:isRust});
+  done = STEPS.map(()=>false);
+  renderSteps();
+}
+function renderSteps() {
+  const ol = document.getElementById("steps"); ol.innerHTML="";
+  if (!STEPS.length) { ol.innerHTML='<li style="padding-left:10px">Vrij oefenen: geen stappenplan. Alle meldingen werken wel.</li>'; return; }
+  STEPS.forEach((s,i)=>{ const li=document.createElement("li"); li.textContent=s.txt; ol.appendChild(li); s.li=li; });
+}
+function updateSteps() {
+  if (!STEPS.length) return;
+  const startIdx = STEPS.findIndex(s=>s.start);
+  const started = done[startIdx];
+  for (let i=0;i<STEPS.length;i++) {
+    const s=STEPS[i], prevOk = i===0 || done[i-1];
+    if (s.prep && !started) done[i] = prevOk && s.ok();           // live tot de pomp draait
+    else if (!done[i] && prevOk && s.ok()) done[i]=true;
+  }
+  const cur = done.indexOf(false);
+  STEPS.forEach((s,i)=>{ s.li.className = done[i]?"ok":(i===cur?"cur":""); });
+}
+
+/* ---------------- weergave ---------------- */
+function hintTarget() {
+  const t = TAKEN[scn]; if (!t) return null;
+  const doel = doelStand(), si = STEPS.findIndex(s=>s.txt.startsWith("Carterpomp stoppen"));
+  const monitorDone = done[si-1];
+  if (monitorDone) return {...RUST};                     // na het leegpompen: terug naar rust
+  const prepOk = STEPS.every((s,i)=>!s.prep||done[i]);
+  const d = {...doel}; if (!prepOk) d.CP = PUMPS.CP.on;  // eerst klaarzetten, dan pas starten
+  return d;
+}
+function render() {
+  for (const id in E) E[id].flow.style.display = FLOW.active.has(id)?"":"none";
+  document.querySelectorAll(".flow").forEach(f=>f.classList.toggle("paused",paused));
+  for (const id in VALVES) { const v=VALVES[id];
+    if (v.type===2) { v.tris.forEach(t=>t.setAttribute("fill",v.open?GRN:RED)); v.st.textContent=v.open?"O":"D"; v.st.setAttribute("fill",v.open?"#1d7a2c":"#c4161c"); }
+    else { v.tris.c.setAttribute("fill",GRN); v.tris.vsm.setAttribute("fill",v.pos==="vsm"?GRN:RED); v.tris.afv.setAttribute("fill",v.pos==="afv"?GRN:RED);
+      v.st.textContent = v.pos==="afv"?"vuile olie":"voorsmeren"; v.st.setAttribute("fill",v.pos==="afv"?"#c4161c":"#1d7a2c"); }
+  }
+  for (const id in PUMPS) { const p=PUMPS[id]; p.g.classList.toggle("run",p.on); p.st.textContent=p.on?"AAN":"UIT"; p.st.setAttribute("fill",p.on?"#1d7a2c":"#888"); }
+  for (const id in TANK) TANK[id].draw(TANK[id].lvl);
+  // hints
+  const show = document.getElementById("showTarget").checked, tgt = hintTarget();
+  for (const id in RUST) { const h=(VALVES[id]||PUMPS[id]).hint; h.classList.toggle("show", !!(show && tgt && getState(id)!==tgt[id])); }
+  // meldingen
+  const msgs = [...FLOW.msgs];
+  const t = TAKEN[scn];
+  if (PUMPS.CP.on && t && done[STEPS.findIndex(s=>s.start)]===false) msgs.unshift(["warn","Pomp gestart terwijl nog niet alles klaarstaat. Eerst alles klaarzetten, dan pas de pomp starten."]);
+  if (TANK.VOT.lvl>=0.9 && TANK.VOT.lvl<0.999) msgs.push(["warn","Vuile-olietank bijna vol ("+Math.round(TANK.VOT.lvl*100)+" %)."]);
+  if (t && TANK[t.bron].lvl<=0.01 && PUMPS.CP.on) msgs.push(["info",TANK[t.bron].naam+" is leeg. Pomp stoppen."]);
+  if (t && STEPS.length && done.every(Boolean)) msgs.push(["info","Taak klaar: "+t.titel+". Alles staat weer in de ruststand."]);
+  if (!msgs.length) msgs.push(["info", isRust()?"Alles in ruststand.":"Geen meldingen."]);
+  document.getElementById("msgs").innerHTML = msgs.map(m=>`<li class="${m[0]}">${m[1]}</li>`).join("");
+  // peilentabel
+  document.getElementById("peilTab").innerHTML = Object.keys(TANK).map(k=>{ const l=TANK[k].lvl;
+    return `<tr><td>${TANK[k].naam}</td><td><div class="bar"><i style="width:${l*100}%"></i></div></td><td style="text-align:right">${Math.round(l*100)} %</td></tr>`; }).join("");
+}
+
+/* ---------------- lus ---------------- */
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.25,(now-last)/1000)*speed; last=now;
+  solve();
+  if (!paused && FLOW.src.length) {
+    const per = RATE*dt/FLOW.src.length; let moved=0;
+    for (const s of FLOW.src) { const T=TANK[s], dv=Math.min(per, T.lvl*T.vol); T.lvl=Math.max(0,T.lvl-dv/T.vol); moved+=dv; }
+    TANK.VOT.lvl = Math.min(1, TANK.VOT.lvl + moved/TANK.VOT.vol);
+  }
+  updateSteps();
+  render();
+  requestAnimationFrame(tick);
+}
+
+/* ---------------- interactie ---------------- */
+svg.addEventListener("click", e=>{
+  const v = e.target.closest(".valve, .vnum"), p = e.target.closest(".pump");
+  if (v) { const id=v.dataset.id, V=VALVES[id]; if (V.type===3) V.pos = V.pos==="vsm"?"afv":"vsm"; else V.open=!V.open; }
+  else if (p) PUMPS[p.dataset.id].on = !PUMPS[p.dataset.id].on;
+});
+function applyState(s) { for (const k in s) setState(k,s[k]); }
+function setScenario(k) {
+  scn = k;
+  document.querySelectorAll("#scnBtns button").forEach(b=>b.classList.toggle("on",b.dataset.scn===k));
+  applyState(RUST);
+  const t = TAKEN[k];
+  if (t) { TANK[t.bron].lvl = 1; if (TANK.VOT.lvl>0.6) TANK.VOT.lvl=0.2; }
+  document.getElementById("taak").innerHTML = t
+    ? `<b>Taak:</b> ${t.titel}.<br>Begint in de ruststand. Vuile olie gaat via de carterpomp naar de vuile-olietank.`
+    : "<b>Vrij oefenen:</b> bedien alles zelf. De meldingen laten zien wat er misgaat.";
+  buildSteps();
+}
+document.querySelectorAll("#scnBtns button").forEach(b=>b.onclick=()=>setScenario(b.dataset.scn));
+document.getElementById("btnTarget").onclick=()=>{ const d=doelStand(); if (d) applyState(d); };
+document.getElementById("btnRust").onclick=()=>applyState(RUST);
+document.getElementById("lvFull").onclick=()=>{ for (const k of ["CBB","CSB","KBB","KSB"]) TANK[k].lvl=1; TANK.LEK.lvl=0.6; };
+document.getElementById("lvVot").onclick=()=>{ TANK.VOT.lvl=0.2; };
+document.getElementById("btnPause").onclick=e=>{ paused=!paused; e.target.textContent=paused?"▶ Verder":"⏸ Pauze"; };
+document.getElementById("speed").onchange=e=>{ speed=+e.target.value; };
+
+setScenario("cbb");
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
