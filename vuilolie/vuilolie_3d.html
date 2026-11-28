@@ -3753,7 +3753,7 @@ const TRAAN = canvasTex(128,128,(x,w,h)=>{      // traanplaat (bump)
 },[1,1],false);
 
 // motoren uit elkaar: alles wat bij een motor hoort schuift DZ naar buiten (hoofdschakelbord ertussen)
-const DZ = 0.5, ZM = 1.6 + DZ, zs = z => Math.abs(z) >= 1.4 ? z + Math.sign(z)*DZ : z, ZP = p => [p[0], p[1], zs(p[2])];
+const DZ = 0.9, ZM = 1.6 + DZ, zs = z => Math.abs(z) >= 1.4 ? z + Math.sign(z)*DZ : z, ZP = p => [p[0], p[1], zs(p[2])];
 /* ---------- materialen ---------- */
 const V3 = (x,y,z) => new THREE.Vector3(x,y,z);
 const std = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:o.r??0.55, metalness:o.m??0.15, ...(o.rm?{roughnessMap:o.rm}:{}), ...(o.bm?{bumpMap:o.bm, bumpScale:o.bs??0.001}:{}), ...(o.extra||{})});
@@ -4084,7 +4084,7 @@ keerkoppeling(ZM, "SB");
 
 /* ---------- hoofdschakelbord tussen de motoren, met het EMS-paneel (Weintek) ---------- */
 const SCHAKELBORD = new THREE.Group(); scene.add(SCHAKELBORD);
-{ const x0 = 0.35, x1 = 2.35, d = 0.5, h = 2.05, zf = d/2;      // front naar SB (aanname)
+{ const x0 = 0.35, x1 = 2.35, d = 0.5, h = 2.05, zf = d/2;      // getekend met front naar SB, daarna 180° gedraaid: front naar BB
   const grijs = verf(0xd3d6d2, {r:0.5, cc:0.15}), naad = std(0x9ea3a0, {r:0.7, m:0.2});
   const kast = mesh(box(x1-x0, h, d), grijs, V3((x0+x1)/2, h/2+0.1, 0), SCHAKELBORD);
   mesh(box(x1-x0+0.04, 0.1, d+0.04), MAT.zwart, V3((x0+x1)/2, 0.05, 0), SCHAKELBORD);           // sokkel
@@ -4113,6 +4113,7 @@ const SCHAKELBORD = new THREE.Group(); scene.add(SCHAKELBORD);
   const scr = mesh(new THREE.PlaneGeometry(0.34, 0.2), new THREE.MeshStandardMaterial({map:et, emissive:0xffffff, emissiveMap:et, emissiveIntensity:0.85, roughness:0.2}), V3(xe, 1.46, zf+0.032), SCHAKELBORD);
   for (const o of [rand, scr]) { o.userData = {ems:true}; PICK.push(o); }
   label(V3((x0+x1)/2, h+0.35, 0), "Hoofdschakelbord<small>EMS-paneel (Weintek): klik op het scherm</small>", "groot");
+  SCHAKELBORD.position.x = x0 + x1; SCHAKELBORD.rotation.y = Math.PI;   // 180° om het eigen hart
   const ob = new THREE.Box3(V3(x0,0.1,-d/2), V3(x1,h+0.1,d/2)); ob.bord = true; OCCL.push(ob);
 }
 
