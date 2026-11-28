@@ -464,6 +464,23 @@ function keerkoppeling(zc, kant) {
   const g = new THREE.Group(); g.position.z = zc; scene.add(g);
   const so = Math.sign(zc), M = MAT.masson, D = MAT.donker, S = MAT.staal;
   mesh(cylX(0.46,0.15,48), M, V3(-0.22,0.95,0), g);                       // aansluithuis op vliegwielhuis
+  if (kant === "BB") {   // asgenerator (PTO) op de keerkoppeling, achter de bovenste as (foto)
+    const grijs = std(0x5e6368, {r:0.55, m:0.35, rm:RUIS}), tp = TRAAN.clone(); tp.needsUpdate = true; tp.repeat.set(2,1);
+    const traan = new THREE.MeshStandardMaterial({color:0xc2c7cc, roughness:0.35, metalness:0.85, bumpMap:tp, bumpScale:0.004, roughnessMap:RUIS});
+    const ya = 1.18, xm = -1.75;
+    mesh(box(0.36, 0.3, 0.42), traan, V3(-1.12, ya, 0), g);                     // traanplaat afscherming over de koppeling
+    mesh(cylX(0.3, 0.12, 40), grijs, V3(-1.36, ya, 0), g);                      // flens
+    mesh(cylX(0.27, 0.72, 40), grijs, V3(xm, ya, 0), g);                        // motorhuis
+    for (let i=0;i<20;i++) { const a = i/20*Math.PI*2; if (Math.sin(a) > 0.75) continue;
+      mesh(box(0.66, 0.02, 0.05), grijs, V3(xm, ya+Math.sin(a)*0.285, Math.cos(a)*0.285), g).rotation.x = -a; }   // koelribben
+    mesh(cylX(0.24, 0.1, 40), MAT.donker, V3(-2.16, ya, 0), g);                 // ventilatorkap
+    mesh(box(0.3, 0.18, 0.26), grijs, V3(-1.62, ya+0.36, 0), g);                // klemmenkast
+    mesh(box(0.22, 0.04, 0.22), grijs, V3(-1.62, ya+0.46, 0), g);
+    mesh(new THREE.TorusGeometry(0.05, 0.016, 8, 20), MAT.staal, V3(-1.92, ya+0.31, 0), g);   // hijsoog
+    for (const zz of [-0.24, 0.24]) { mesh(box(0.7, 0.06, 0.08), grijs, V3(xm, ya-0.28, zz), g);           // voeten
+      mesh(box(0.08, ya-0.3, 0.08), MAT.fund, V3(-1.5, (ya-0.3)/2, zz), g); mesh(box(0.08, ya-0.3, 0.08), MAT.fund, V3(-2.0, (ya-0.3)/2, zz), g); }
+    label(V3(-1.75, 1.75, zc), "Asgenerator<small>PTO op keerkoppeling BB</small>", "groot");
+  }
   for (let i=0;i<16;i++) { const a=i/16*Math.PI*2; mesh(cylX(0.014,0.03,8), D, V3(-0.14,0.95+Math.sin(a)*0.43,Math.cos(a)*0.43), g); }
   mesh(box(0.62,0.66,0.86), M, V3(-0.6,0.93,0), g);                        // hoofdhuis
   mesh(cylX(0.36,0.62,40), M, V3(-0.6,1.18,0), g);                         // bovenkant rond

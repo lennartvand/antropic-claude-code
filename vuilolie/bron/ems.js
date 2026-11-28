@@ -37,6 +37,7 @@ const GSN = {g1:"GS1", g2:"GS2", g3:"GS3", shaft:"Asgenerator"};
 let S, exercise = null, stepIndex = 0, exLog = [], hadOutage = false, systems = {}, ventStopped = false,
     rotations = {sb:0, bb:0}, redGroups = true, redResetStage = 0, gpsOut = false, checks = {}, genMode = "vaart", infoTekst = "";
 const SCEN = [
+ {id:"haven",title:"Haven • stilliggend op GS3 (aanname, niet uit de instructie)",mode:"haven",page:"–",route:"Stilliggend: GS3 voedt het boordnet direct, hoofdmotoren mogen uit. Startsituatie van deze simulator; geen scenario uit SI Blackout.",steps:[]},
  {id:"vaart",title:"Vaart • normaal op asgenerator",mode:"vaart",page:"p.1",route:"Asgenerator voedt het boordnet via microgrid. Controle vóór vertrek: synchronisatie en overname AAN.",steps:[]},
  {id:"vblack",title:"Vaart • black-out → GS3 automatisch",mode:"vaart",page:"p.2",route:"Black-out → GS3 start automatisch en neemt het boordnet over.",steps:["outage","auto3"]},
  {id:"vmanual",title:"Vaart • automatische GS3-start lukt niet",mode:"vaart",page:"p.2",route:"Automatische GS3-start werkt niet → GS3 handmatig starten. Indien nodig GS1 of GS2 via microgrid.",steps:["outage","failAuto3"]},
@@ -49,15 +50,20 @@ const SCEN = [
  {id:"lossen2",title:"Lossen • normaal op GS2",mode:"lossen2",page:"p.5",route:"Tijdens lossen draait GS2. Boordnetvoeding via microgrid (p.1).",steps:[]},
  {id:"u2black",title:"Lossen • GS2 uitval → andere groep handmatig",mode:"lossen2",page:"p.5–6",route:"P.5: andere groep (GS1) zelf starten, daarna microgrid herstarten. P.6 noemt daarentegen GS2 starten. Deze oefening volgt p.5; verschil blijft een open instructiepunt.",steps:["outage"]},
 ];
-const alive = g => !!S[g] && !S.fault[g];
+const hmBB = () => !!(window.HM && HM.BB && HM.BB.toestand === "loopt");   // asgenerator zit op de BB-hoofdmotor
+const alive = g => !!S[g] && !S.fault[g] && (g !== "shaft" || hmBB());
 const fed = () => alive("g3") || S.micro && (alive("g1") || alive("g2") || alive("shaft"));
 function note(tx) { exLog.push(tx); infoTekst = ""; }
 function loadScen(id) {
   exercise = SCEN.find(x => x.id === id) || SCEN[0]; genMode = exercise.mode;
-  S = {sync:true, auto:true, micro:genMode!=="laden", g1:genMode==="lossen1", g2:genMode==="lossen2", g3:genMode==="laden", shaft:genMode==="vaart", fault:{g1:false,g2:false,g3:false,shaft:false}};
+  S = {sync:true, auto:true, micro:genMode!=="laden" && genMode!=="haven", g1:genMode==="lossen1", g2:genMode==="lossen2", g3:genMode==="laden" || genMode==="haven", shaft:genMode==="vaart", fault:{g1:false,g2:false,g3:false,shaft:false}};
   stepIndex = 0; exLog = []; checks = {}; hadOutage = false; ventStopped = false; rotations = {sb:0,bb:0}; redGroups = true; redResetStage = 0; gpsOut = false;
   systems = {vent:true,pressure:true,separator:true,trim:true,chargers:true,water:true,tresco:true,conning:true,cameras:true};
   note(exercise.route);
+  if (genMode==="vaart" && window.HM && HM.BB.toestand !== "loopt" && !HM.BB.nood) {   // varen: HM BB draait (asgenerator)
+    HM.BB.toestand = "loopt"; HM.BB.rpm = HM.api.IDLE; HM.BB.alarm = "";
+    note(exercise.route + " · HM BB is gestart (asgenerator zit op de BB-hoofdmotor).");
+  }
 }
 function outage() {
   hadOutage = true; gpsOut = genMode!=="vaart" && redGroups; S.micro = false;
@@ -80,7 +86,8 @@ function volgendeStap() {
   if (a==="auto1") { if (S.auto&&S.sync&&!S.fault.g1) { S.g1 = true; note("GS1 automatisch gestart (p.3). Microgrid-overname volgt in volgende stap; stappen zijn geen seconden."); } else note("Automatische GS1-start niet uitgevoerd; voorwaarden/storing controleren."); }
   if (a==="autoMicro") { if (S.auto&&S.sync&&alive("g1")) { S.micro = true; note("Microgrid automatisch bijgenomen; GS1 voedt boordnet (p.3)."); } else note("Microgrid-overname niet uitgevoerd; GS1 niet beschikbaar of vertrekvoorwaarden ontbreken."); }
 }
-function genStart(g) { if (S.fault[g]) { infoTekst = GSN[g]+": start geblokkeerd, gesimuleerde storing. Herstel via ‘Storingen’."; return; }
+function genStart(g) { if (g==="shaft" && !hmBB()) { infoTekst = "Asgenerator: start niet mogelijk, HM BB draait niet (asgenerator zit op de BB-hoofdmotor)."; return; }
+  if (S.fault[g]) { infoTekst = GSN[g]+": start geblokkeerd, gesimuleerde storing. Herstel via ‘Storingen’."; return; }
   S[g] = true; note(GSN[g]+" handmatig gestart. "+(g==="g3" ? "Directe boordnetbron (p.1)." : "Voor boordnetvoeding is microgrid nodig (p.1).")); }
 function genStop(g) { S[g] = false; note(GSN[g]+" gestopt (oefenbediening)."); }
 function microStart() { if (!["g1","g2","shaft"].some(alive)) { infoTekst = "Microgrid: geen beschikbare bron GS1, GS2 of asgenerator. Microgrid is geen zelfstandige energiebron (p.1)."; return; }
@@ -106,7 +113,16 @@ EXTRA.msgs.push(() => { if (!S) return []; const r = [];
   if (!fed()) r.push(["alarm", "Black-out: geen boordnetbron (EMS, generatoren)."]);
   for (const g of ["g1","g2","g3"]) if (S.fault[g]) r.push(["alarm", "Storing "+GSN[g]+" (EMS, generatoren)."]);
   return r; });
-loadScen("vaart");
+loadScen("haven");
+// HM BB stopt terwijl de asgenerator het boordnet voedt → black-out, daarna automatische GS3-overname (p.2)
+let shaftWas = false;
+EXTRA.tick.push(() => { if (!S) return; const nu = !!S.shaft && !S.fault.shaft && S.micro && hmBB();
+  if (shaftWas && !nu && S.shaft && !hmBB()) {
+    const zonder = !(alive("g3") || S.micro && (alive("g1") || alive("g2")));
+    if (zonder) { hadOutage = true; systems = {vent:false,pressure:false,separator:false,trim:false,chargers:false,water:false,tresco:false,conning:false,cameras:false}; ventStopped = false;
+      note("HM BB gestopt: asgenerator valt weg → black-out (p.2).");
+      if (S.auto && S.sync && !S.fault.g3) { S.g3 = true; note("GS3 automatisch gestart; neemt boordnet over (p.2)."); } } }
+  shaftWas = nu; });
 const GROEN = "#6be04a", ZWART = "#0b0f16";
 function genPagina() {
   const col = i => 8 + i*79, W2 = 72, cx = i => col(i) + W2/2;
@@ -138,7 +154,7 @@ function genPagina() {
     + knop(col(i), 272, W2, 54, "START", "gen:start:"+g, 13, g==="micro" ? mg : alive(g)) + knop(col(i), 332, W2, 54, "STOP", "gen:stop:"+g, 13);
   s += bron(4, "g3", "GENERATOR|3", "11483  HR", "11483  HR", "", st(4, 222, "STORING", S.fault.g3 ? bad : null))
     + bron(5, "micro", "MICROGRID", "2206  HR", "2206  HR", st(5, 198, "READY", ["g1","g2","shaft"].some(alive) ? ok : null), st(5, 222, "STORING"))
-    + bron(6, "shaft", "AS|GENERATOR", "HM BEDRIJF", "VOORLADEN", st(6, 198, "READY", !S.fault.shaft ? ok : null), st(6, 222, "STORING", S.fault.shaft ? bad : null))
+    + bron(6, "shaft", "AS|GENERATOR", hmBB() ? "HM BEDRIJF" : "HM STOP", "VOORLADEN", st(6, 198, "READY", !S.fault.shaft && hmBB() ? ok : null), st(6, 222, "STORING", S.fault.shaft ? bad : null))
     + bron(7, "g1", "GENERATOR|1", "921  HR", "921  HR", st(7, 198, "COMAP IGNT", S.fault.g1 ? bad : null), st(7, 222, "COMAP DCU", S.fault.g1 ? bad : null))
     + bron(8, "g2", "GENERATOR|2", "899  HR", "899  HR", st(8, 198, "COMAP IGNT", S.fault.g2 ? bad : null), st(8, 222, "COMAP DCU", S.fault.g2 ? bad : null));
   s += vak(col(9), 110, W2, 34, "BOEG|SCHROEF", 9) + ["GEVRAAGD","READY","0  RPM","0  kW"].map((x,j)=>st(9, 150+j*24, x)).join("") + st(9, 246, "BEDRIJF")
@@ -147,7 +163,7 @@ function genPagina() {
   return s;
 }
 const GEN_INFO = { wal:"Walvoeding: geen bediening van walvoeding beschreven in de black-outinstructie.",
-  gen:"Tijdens de vaart voedt de asgenerator het boordnet via microgrid. GS3: 64,4 kVA, machinekamer achter, kan het boordnet zonder microgrid voeden. GS1 en GS2: 425 kVA, machinekamer voor, boordnetvoeding via microgrid. Bij GS1 én GS3 in storing: GS2 handmatig starten via microgrid.",
+  gen:"De asgenerator zit op de BB-hoofdmotor en levert alleen als HM BB draait. Tijdens de vaart voedt de asgenerator het boordnet via microgrid. GS3: 64,4 kVA, machinekamer achter, kan het boordnet zonder microgrid voeden. GS1 en GS2: 425 kVA, machinekamer voor, boordnetvoeding via microgrid. Bij GS1 én GS3 in storing: GS2 handmatig starten via microgrid.",
   micro:"Microgrid is geen zelfstandige energiebron (p.1). Hij heeft GS1, GS2 of de asgenerator nodig.",
   boeg:"Boegschroef: de instructie vermeldt beperkt starten tijdens een black-out, maar beschrijft geen volledige bronselectielogica. Deze wordt niet verzonnen." };
 function genKlik(a) {
