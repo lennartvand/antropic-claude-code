@@ -579,7 +579,7 @@ const GS3 = {};
   GS3.lamp = mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({color:0x555555}), V3(x1-0.3, 0.12+h*0.7+0.08, z0-0.03), g);
   GS3.storing = mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({color:0x555555}), V3(x1-0.6, 0.12+h*0.7+0.08, z0-0.03), g);
   g.traverse(o => { if (o.isMesh) { if (!o.userData.gs3p) o.userData = {gs3:true}; PICK.push(o); } });
-  label(V3(xc, h+0.45, zc), "GS3 · Caterpillar C4.4<small>fluisterkist · 64,4 kVA · klik op de zwarte kast = lokaal paneel</small>", "groot");
+  label(V3(xc, h+0.45, zc), "GS3 · Caterpillar C4.4<small>fluisterkist · 64,4 kVA · klik op de zwarte kast = lokaal paneel</small><span class=lvl data-t='CG3' data-pre='carter '></span>", "groot");
   OCCL.push(new THREE.Box3(V3(x0,0,z0), V3(x1,h+0.12,z1)));
 }
 
@@ -660,6 +660,7 @@ const P3 = {
   k1:[[-0.45,0.3,-1.6],[-0.45,0.12,-1.6],[-1.4,0.12,-1.6]],
   c2:[[-1.4,0.12,-1.6],[-1.4,0.12,-0.3]],
   l1:[[-1.4,0.12,-0.3],[-3.4,0.12,-0.3],[-3.4,0.4,-0.3]],
+  g3a:[[-2.45,0.25,0.62],[-2.45,0.06,0.62],[-2.45,0.06,-0.3]],      // aftap carter GS3 (aanname)
   l2:[[-2.62,0.04,-0.6],[-2.62,0.4,-0.6],[-3.1,0.4,-0.6],[-3.1,0.4,-0.3],[-3.4,0.4,-0.3]],
   l3:[[-3.4,0.4,-0.3],[-3.4,0.4,-0.9],[-3.4,0.42,-0.9]],
   p1:[[-3.32,0.3,-0.9],[-3.0,0.3,-0.9],[-3.0,0.9,-0.9],[-3.0,0.9,0],[-0.95,0.9,0],[-0.95,0.71,0]],
@@ -780,6 +781,7 @@ afsluiter2("v3B","3 BB – afsluiter vuile olie HM BB","3 BB",[0.95,0.65,-2.6],"
 afsluiter2("pvB","Persafsluiter voorsmeerpomp BB","pers",[0.4,0.9,-2.6],"y","-z",[0,0.05,-0.25]);
 afsluiter2("v4B","4 BB – aftap keerkoppeling BB","4 BB",[-0.9,0.12,-1.6],"x","+y",[0,0.25,0]);
 afsluiter3("v1S","1 SB – driewegkraan carter HM SB","1 SB",[0.4,0.3,2.6],{c:"-y",vsm:"+x",afv:"-x"},[0,-0.12,0.25]);
+afsluiter2("v5","5 GS3 – aftap carter GS3 (aanname)","5 GS3",[-2.45,0.06,0.25],"z","+y",[0,0.25,0]);
 afsluiter2("v4S","4 SB – aftap keerkoppeling SB","4 SB",[-0.45,0.18,2.1],"z","+y",[0,0.22,0]);
 
 /* ---------- pompen ---------- */

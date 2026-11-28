@@ -172,6 +172,7 @@ function boxTank(id, x, y, w, h, title) {
 boxTank("KBB",813,453,175,124,"KEERKOPPELING BB");
 boxTank("KSB",801,978,176,124,"KEERKOPPELING SB");
 boxTank("VOT",1092,716,175,124,"vuile-olietank");
+boxTank("CG3",90,840,170,90,"GS3 · C4.4 CARTER");
 for (const [id,k] of [["CBB","B"],["CSB","S"]]) {
   const [x,y,w,h]=MOT[k].bar;
   text("tanks",x,y-6,"carter",14,"start",{fill:"#555"});
@@ -203,7 +204,8 @@ const E = {
   l1:{c:RED, p:[[775,728],[560,728],[560,648]]},
   l2:{c:RED, p:[[560,632],[560,648]]},                                     // open zuigeind lekbak
   l3:{c:RED, p:[[560,648],[430,648],[430,690]]},
-  p1:{c:RED, p:[[430,690],[430,777],[1092,777]]},                          // pers → vuile-olietank
+  p1:{c:RED, p:[[430,690],[430,777],[1092,777]]},
+  g3a:{c:RED, p:[[260,885],[480,885],[480,648]]},                         // aftap carter GS3 (aanname)                          // pers → vuile-olietank
   b1:{c:RED, p:[[1455,978],[1455,1160]]},                                  // carter SB → 1
   b2:{c:RED, p:[[1455,1160],[838,1163]]},
   k2:{c:RED, p:[[838,1102],[838,1163]]},
@@ -265,6 +267,7 @@ valve2("pvB",1403,180,"v","right","Persafsluiter voorsmeerpomp BB",null);
 valve2("v4B",808,600,"h","up","4 BB – aftap keerkoppeling BB","4",[815,674]);
 valve3("v1S",1455,1160,{c:"u",vsm:"d",afv:"l"},"1 SB – driewegkraan carter HM SB","1",[1413,1124]);
 valve2("v4S",838,1135,"v","right","4 SB – aftap keerkoppeling SB","4",[792,1150]);
+valve2("v5",480,840,"v","right","5 GS3 – aftap carter GS3 (aanname)","5",[520,850]);
 
 /* ---------------- pompen ---------------- */
 function pump(id, naam, img, x, y, w, h, cx, cy, lx, ly, anchor="middle") {

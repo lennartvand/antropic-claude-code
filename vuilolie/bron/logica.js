@@ -33,6 +33,7 @@ const TANK = {
   CSB:{naam:"Carter HM SB",lvl:1,vol:CARTER_MAX,bekend:true},
   KBB:{naam:"Keerkoppeling BB",lvl:1,...inh(GEGEVENS.keerkoppeling_l,40)},
   KSB:{naam:"Keerkoppeling SB",lvl:1,...inh(GEGEVENS.keerkoppeling_l,40)},
+  CG3:{naam:"Carter GS3 (C4.4)",lvl:1,...inh(GEGEVENS.carter_gs3_l,11)},
   LEK:{naam:"Lekbak",lvl:0.6,...inh(GEGEVENS.lekbak_l,30)},
   VOT:{naam:"Vuile-olietank",lvl:0.2,...inh(GEGEVENS.vuilolietank_l,1000)},
 };
@@ -47,14 +48,16 @@ const ROUTES = {           // zuigroutes naar de carterpomp
   CSB:{e:["b1","b2","b5","l1","l3"], ok:()=>VALVES.v1S.pos==="afv"},
   KSB:{e:["k2","b5","l1","l3"], ok:()=>VALVES.v4S.open},
   LEK:{e:["l2","l3"], ok:()=>true},
+  CG3:{e:["g3a","l1","l3"], ok:()=>VALVES.v5.open},   // aftap carter GS3 via afsluiter 5 (aanname)
 };
-const RUST = {v1B:"vsm",v1S:"vsm",v2B:false,v3B:false,v4B:false,v4S:false,pvB:true,CP:false,VB:false,VS:false};
+const RUST = {v1B:"vsm",v1S:"vsm",v2B:false,v3B:false,v4B:false,v4S:false,v5:false,pvB:true,CP:false,VB:false,VS:false};
 const TAKEN = {
   cbb:{bron:"CBB",titel:"Carter hoofdmotor BB leegpompen",wat:"het carter van HM BB",set:{v1B:"afv",v2B:true,v3B:true}},
   csb:{bron:"CSB",titel:"Carter hoofdmotor SB leegpompen",wat:"het carter van HM SB",set:{v1S:"afv"}},
   kbb:{bron:"KBB",titel:"Keerkoppeling BB leegpompen",wat:"keerkoppeling BB",set:{v4B:true}},
   ksb:{bron:"KSB",titel:"Keerkoppeling SB leegpompen",wat:"keerkoppeling SB",set:{v4S:true}},
   lek:{bron:"LEK",titel:"Lekbak leegpompen",wat:"de lekbak",set:{}},
+  cg3:{bron:"CG3",titel:"Carter GS3 (C4.4) leegpompen",wat:"het carter van GS3",set:{v5:true},gs3:true},
   vrij:null,
 };
 let scn = "cbb", paused=false, speed=10;
@@ -122,9 +125,11 @@ function buildSteps() {
   const mk = MOTOR_VAN[scn];
   STEPS.push({txt:mk ? `Ruststand controleren. Hoofdmotor ${mk} gestopt, voorsmeerpompen uit.` : "Ruststand controleren. Voorsmeerpompen uit.",
               ok:()=>!PUMPS.VB.on&&!PUMPS.VS.on&&!(mk&&motorDraait(mk)), prep:1});
+  if (t.gs3) STEPS.push({txt:"GS3 stoppen. Let op: GS3 voedt in de haven het boordnet. Zet eerst een andere bron bij (EMS, GENERATOREN: GS1 of GS2 starten + microgrid), anders black-out en geen spanning op de carterpomp.",
+    ok:()=>!!window.GS3API && !GS3API.alive() && BOORDNET(), prep:1});
   const carter = t.bron==="CBB" || t.bron==="CSB", dop = () => window.ONDH ? ONDH[mk].vuldop : true;
   if (carter) STEPS.push({txt:`Haal de smeerolievuldop van HM ${mk} eraf (anders ontstaat vacuüm en zuigt de pomp nauwelijks).`, ok:()=>!dop(), prep:1});
-  const order = ["v1B","v2B","v3B","v1S","v4B","v4S"].filter(k=>doel[k]!==RUST[k]);
+  const order = ["v1B","v2B","v3B","v1S","v4B","v4S","v5"].filter(k=>doel[k]!==RUST[k]);
   for (const k of order) STEPS.push({txt:`${vNaam(k)} ${standTxt(k,doel[k])}.`, ok:()=>getState(k)===doel[k], prep:1});
   const rest = Object.keys(RUST).filter(k=>!PUMPS[k] && doel[k]===RUST[k]);
   STEPS.push({txt:"Overige afsluiters in ruststand ("+rest.map(k=>vNaam(k)+" "+standTxt(k,RUST[k])).join(", ")+").", ok:()=>rest.every(k=>getState(k)===RUST[k]), prep:1});
@@ -231,7 +236,7 @@ function start() {
   document.querySelectorAll("#scnBtns button").forEach(b=>b.onclick=()=>setScenario(b.dataset.scn));
   document.getElementById("btnTarget").onclick=()=>{ const d=doelStand(); if (d) applyState(d); };
   document.getElementById("btnRust").onclick=()=>applyState(RUST);
-  document.getElementById("lvFull").onclick=()=>{ for (const k of ["CBB","CSB","KBB","KSB"]) TANK[k].lvl=1; TANK.LEK.lvl=0.6; };
+  document.getElementById("lvFull").onclick=()=>{ for (const k of ["CBB","CSB","KBB","KSB","CG3"]) TANK[k].lvl=1; TANK.LEK.lvl=0.6; };
   document.getElementById("lvVot").onclick=()=>{ TANK.VOT.lvl=0.2; ONTVANGEN=0; };
   document.getElementById("btnPause").onclick=e=>{ paused=!paused; e.target.textContent=paused?"▶ Verder":"⏸ Pauze"; };
   document.getElementById("speed").onchange=e=>{ speed=+e.target.value; };

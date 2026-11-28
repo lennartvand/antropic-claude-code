@@ -11,7 +11,7 @@
 (function () {
 const D = window.GS3D = { power:true, auto:true, nood:false, latch:false, pagina:0, rpm:0, pOil:0, tCool:46, tFuel:41, tIn:45, boost:0, fuel:0,
   trip:69.227, uren:11484, last:0, melding:"", meldT:0, stil:true };
-D.blok = () => !D.power ? "POWER OFF" : D.nood ? "NOODSTOP ingedrukt" : D.latch ? "noodstop nog niet gereset (ALARM RESET)" : "";
+D.blok = () => TANK.CG3.lvl < 0.15 ? "carter GS3 leeg, eerst vullen (11 L)" : !D.power ? "POWER OFF" : D.nood ? "NOODSTOP ingedrukt" : D.latch ? "noodstop nog niet gereset (ALARM RESET)" : "";
 const API = () => window.GS3API;
 const meld = t => { D.melding = t; D.meldT = 4; };
 const naar = (v, d, k) => v + (d - v) * Math.min(1, k);
@@ -20,6 +20,7 @@ EXTRA.tick.push((dt, dtReal) => {
   const a = API(); if (!a) return;
   D.meldT = Math.max(0, D.meldT - dtReal);
   if ((D.nood || !D.power) && a.aan()) { a.stop(); a.note(D.nood ? "GS3 gestopt door NOODSTOP op het lokale paneel." : "GS3 gestopt: POWER OFF op het lokale paneel."); }
+  if (a.alive() && TANK.CG3.lvl < 0.15) { a.stop(); a.note("GS3 uitgevallen: LAGE OLIEDRUK (carter GS3 bijna leeg)."); meld("SHUTDOWN: LOW OIL PRESSURE"); }
   const loopt = a.alive();
   D.rpm = naar(D.rpm, loopt ? 1500 : 0, dtReal*1.5);
   const f = D.rpm / 1500;
@@ -34,6 +35,8 @@ EXTRA.tick.push((dt, dtReal) => {
 });
 EXTRA.msgs.push(() => {
   const r = [];
+  if (API() && API().aan() && FLOW.src.includes("CG3")) r.push(["alarm", "Het carter van GS3 wordt leeggepompt terwijl GS3 draait! GS3 eerst stoppen."]);
+  if (TANK.CG3.lvl < 0.15) r.push(["warn", "Carter GS3 is (bijna) leeg: GS3 kan niet starten. Vullen met 11 L (knop 'Carter GS3 vullen')."]);
   if (D.nood) r.push(["alarm", "Noodstop GS3 (lokaal paneel) is ingedrukt."]);
   else if (D.latch) r.push(["warn", "GS3: noodstop ontgrendeld, nog resetten met ALARM RESET."]);
   if (!D.power) r.push(["warn", "GS3: regelaar staat uit (POWER OFF)."]);

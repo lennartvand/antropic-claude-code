@@ -9,6 +9,7 @@ const GEGEVENS = {
   verversinterval_uren: 1000,// Marad-interval verversen (uren)
   laatste_verversing_bb: null, // draaiuren HM BB bij de laatste verversing
   laatste_verversing_sb: null, // draaiuren HM SB bij de laatste verversing
+  carter_gs3_l: 11,         // carter GS3 (Caterpillar C4.4), liter
   keerkoppeling_l: null,     // inhoud carter per keerkoppeling, liter
   lekbak_l: null,            // inhoud lekbak, liter
   vuilolietank_l: 1300,      // inhoud vuile-olietank, liter (1,3 m³)
