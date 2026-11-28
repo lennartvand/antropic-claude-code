@@ -366,7 +366,7 @@ function hoofdmotor(zc, kant) {
   const OD = OND3[kant] = {olie:[], gas:[], damp:[]};
   const ond = (o) => { o.traverse(x => { if (x.isMesh) { x.userData = {ond:kant}; PICK.push(x); } }); return o; };
   const groep = () => { const q = new THREE.Group(); g.add(q); return q; };
-  const fz = 1;   // smeerolie- en gasoliefilters hangen bij beide motoren aan de SB-kant (SB-motor: buitenkant)
+  const fz = so;   // smeerolie- en gasoliefilters hangen bij beide motoren aan de buitenkant (BB-motor: BB-zijde, SB-motor: SB-zijde)
   mesh(box(0.42,0.08,0.13), Y, V3(2.1,0.99,fz*0.6), g);                        // filterkop smeerolie
   for (const x of [2.0,2.2]) { const q = groep();                               // 2 smeeroliefilters
     mesh(cylY(0.075,0.3,32), MAT.filterGeel, V3(x,0.8,fz*0.645), q); mesh(cylY(0.077,0.035,32), Z, V3(x,0.6,fz*0.645), q);
@@ -654,7 +654,7 @@ const RR = 0.032, RB = 0.028;
 const P3 = {
   a1:[[0.4,0.25,-1.6],[0.4,0.12,-1.6],[0.4,0.12,-2.6],[0.4,0.3,-2.6]],
   a2:[[0.4,0.3,-2.6],[0.4,0.54,-2.6]],
-  a3:[[0.4,0.76,-2.6],[0.4,1.05,-2.6],[0.4,1.05,-2.4],[1.6,1.05,-2.4],[1.6,1.05,-2.15]],
+  a3:[[0.4,0.76,-2.6],[0.4,1.3,-2.6],[1.6,1.3,-2.6],[1.6,1.3,-2.25],[1.6,1.05,-2.25],[1.6,1.05,-2.15]],
   a4:[[0.4,0.3,-2.6],[0.95,0.3,-2.6],[0.95,1.6,-2.6]],
   a5:[[0.95,1.6,-2.6],[-1.4,1.6,-2.6],[-1.4,0.12,-2.6],[-1.4,0.12,-1.6]],
   k1:[[-0.45,0.3,-1.6],[-0.45,0.12,-1.6],[-1.4,0.12,-1.6]],
@@ -821,16 +821,16 @@ const EFFECT = (() => {
   // plassen (schijven op de vloer die groeien met de hoeveelheid)
   const olieMat = new THREE.MeshPhysicalMaterial({color:0x1d1206, roughness:0.05, metalness:0, clearcoat:1, transparent:true, opacity:0.93});
   const gasMat  = new THREE.MeshPhysicalMaterial({color:0xc9a24a, roughness:0.05, metalness:0, clearcoat:1, transparent:true, opacity:0.55});
-  const PLASPOS = { motBB:[2.1, zcOf("BB")+1.0, olieMat], motSB:[2.1, zcOf("SB")+1.0, olieMat], gasBB:[1.3, zcOf("BB")+1.05, gasMat], gasSB:[1.3, zcOf("SB")+1.05, gasMat], VOT:[-0.6, 0.55, olieMat] };
+  const PLASPOS = { motBB:[2.1, zcOf("BB")-1.0, olieMat], motSB:[2.1, zcOf("SB")+1.0, olieMat], gasBB:[1.3, zcOf("BB")-1.05, gasMat], gasSB:[1.3, zcOf("SB")+1.05, gasMat], VOT:[-0.6, 0.55, olieMat] };
   const plassen = {};
   for (const k in PLASPOS) { const [x,z,m] = PLASPOS[k]; const d = new THREE.Mesh(new THREE.CircleGeometry(1, 48), m);
     d.rotation.x = -Math.PI/2; d.position.set(x, 0.004 + Object.keys(plassen).length*0.0008, z); d.visible = false; d.receiveShadow = true; scene.add(d); plassen[k] = d; }
   // spuitbronnen: plek, richting, kleur
   const BRON = {};
-  for (const k of ["BB","SB"]) { const zc = zcOf(k);
-    BRON["filter"+k] = {p:V3(2.1,0.96,zc+0.72), v:V3(0,1.2,2.6), spreid:1.2, n:6, mat:"olie"};
-    BRON["vuldop"+k] = {p:V3(2.05,1.27,zc+0.53), v:V3(0,1.8,0.3), spreid:0.8, n:2, mat:"olie"};
-    BRON["vent"+k]   = {p:V3(1.18,1.04,zc+0.76), v:V3(0,1.4,0.6), spreid:0.6, n:2, mat:"gas"}; }
+  for (const k of ["BB","SB"]) { const zc = zcOf(k), o = Math.sign(zc);   // filters zitten aan de buitenkant
+    BRON["filter"+k] = {p:V3(2.1,0.96,zc+o*0.72), v:V3(0,1.2,o*2.6), spreid:1.2, n:6, mat:"olie"};
+    BRON["vuldop"+k] = {p:V3(2.05,1.27,zc+o*0.53), v:V3(0,1.8,o*0.3), spreid:0.8, n:2, mat:"olie"};
+    BRON["vent"+k]   = {p:V3(1.18,1.04,zc+o*0.76), v:V3(0,1.4,o*0.6), spreid:0.6, n:2, mat:"gas"}; }
   BRON.VOT = {p:V3(-0.95,1.07,-0.25), v:V3(0.2,0.3,0), spreid:0.2, n:3, mat:"olie"};
   const N = 700, dummy = new THREE.Object3D();
   const druppels = {olie:new THREE.InstancedMesh(new THREE.SphereGeometry(0.022,8,6), new THREE.MeshPhysicalMaterial({color:0x3a2208, roughness:0.1, clearcoat:1}), N),

@@ -52,7 +52,7 @@ Taken **Verversen HM BB / SB**, naar de gebruiksaanwijzing "C32 HOMO Verversen" 
 - Gasoliefilter: keuze **methode 1** (nieuw filter leeg, tijdens proefdraaien via 75-25 en 50-50 naar het nieuwe filter) of **methode 2** (half vullen, ontluchten met het opvulpompje).
 - Wat er misgaat: vuldop dicht → vacuüm, pomp zuigt nauwelijks; na het leegpompen loopt er olie na (5 min); filter leeg geplaatst of nagetrokken; "TOP" verkeerd om; motor starten zonder filter; te snel naar het nieuwe gasoliefilter → motor sputtert of slaat af; vuldop eraf of ontluchting open bij draaiende motor; carter te vol.
 - **Racor-voorfilters gasolie**: 3 per motor, tussen de motoren, elk met een kogelkraantje voor en achter; standaard 2 in gebruik en 1 standby. Vervangen hoort bij het verversen (interval 1000 uur). Geen enkel element open → motor slaat af. In 3D kun je direct op de kogelkraantjes klikken. Werkwijze vervangen is een aanname (kraantjes dicht, element vervangen, kraantjes open).
-- Smeerolie- en gasoliefilters hangen bij beide motoren aan de SB-kant (HM SB: buitenkant; HM BB: aangenomen ook SB = binnenkant).
+- Smeerolie- en gasoliefilters hangen bij beide motoren aan de buitenkant (HM BB: BB-zijde, HM SB: SB-zijde). De Racor-filters staan tussen de motoren.
 - Bij het afronden van de administratie wordt de verversing vastgelegd; het zijpaneel toont uren sinds verversen / interval (1000 uur, Marad).
 - Ook de taken "Carter HM leeg" hebben nu de stap "vuldop eraf" (en aan het eind "vuldop erop").
 
