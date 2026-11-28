@@ -167,7 +167,7 @@ for (const k of ["BB","SB"]) {
         {txt:`Beveilig de motor tegen onbedoeld inschakelen: activeer de noodstop (rode knop op de bedieningskast ${k}).`, ok:()=>HM[k].nood},
         {kop:"Smeeroliefilters", txt:"Haal de smeerolievuldop eraf om vacuüm te voorkomen.", ok:()=>!O().vuldop},
         {txt:"Zet de afsluiters van de carterpomp in de verversstand ("+Object.keys(vv).map(x=>vNaam(x)+" "+standTxt(x,vv[x])).join(", ")+").", ok:verversStand, doel:VV},
-        {txt:"Start de carterpomp (op het EMS-scherm of lokaal).", ok:()=>PUMPS.CP.on, doel:{...VV, CP:true}},
+        {txt:"Start de carterpomp (op het EMS-scherm, Machinekamer AS 4-5, of lokaal).", ok:()=>PUMPS.CP.on, doel:{...VV, CP:true}},
         {txt:"Pomp het carter leeg en peil af en toe. Is het carter leeg, stop dan de carterpomp.", ok:()=>CT(k).lvl<=0.01 && !PUMPS.CP.on, doel:()=>({...VV, CP:CT(k).lvl>0.01})},
         {txt:"Wacht 5 minuten: de laatste olie loopt na in het carter.", ok:()=>O().naloop.klaar},
         {txt:"Start de carterpomp nogmaals en pomp de nagelopen olie weg. Stop daarna de pomp.", ok:()=>O().naloop.weg && CT(k).lvl<=0.01 && !PUMPS.CP.on, doel:()=>({...VV, CP:CT(k).lvl>0.01 || !O().naloop.weg})},

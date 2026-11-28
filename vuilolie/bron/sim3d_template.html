@@ -118,6 +118,9 @@ __MOTOR__
 __ONDERHOUD__
 </script>
 <script>
+__EMS__
+</script>
+<script>
 /* =====================================================================
    3D-WEERGAVE. Assen: x = vooruit (motoren voor, keerkoppelingen achter),
    y = omhoog, z = naar SB. Maten in meters, schematisch.
@@ -180,11 +183,12 @@ const MAT = {
   rubber:std(0x161616, {r:0.95, m:0.0}),
   filter:std(0x2f3235, {r:0.8,  m:0.05, rm:KORREL}),   // luchtfilter
   filter2:verf(0xe9e6dc, {r:0.4}),
-  filterGeel:verf(0xd9a514, {r:0.4}),           // CAT-filters (geel)
+  filterGeel:verf(0xd9a514, {r:0.4}),
+  messing:std(0xb8a46a, {r:0.3, m:0.9}),           // CAT-filters (geel)
   hoes:  std(0x8f8d88, {r:0.95, m:0.0, rm:KORREL, bm:KORREL, bs:0.004}),   // voorfilterhoes luchtfilter
   zink:  std(0xaab0b5, {r:0.45, m:0.85, rm:KORREL}),                      // verzinkt profiel
   kast:  verf(0x141518, {r:0.35, cc:0.5}),             // olie- en brandstoffilters
-  masson:verf(0x485868, {r:0.45}),              // kleur keerkoppeling: aanname
+  masson:verf(0xb98d1c, {r:0.42}),              // keerkoppeling: Cat-geel (foto)
   staal: std(0xb9bec4, {r:0.28, m:0.9, rm:RUIS}),
   gietijzer: std(0x4a4f55, {r:0.6, m:0.6, rm:KORREL, bm:KORREL, bs:0.0015}),
   donker:std(0x2e3236, {r:0.55, m:0.35, rm:RUIS}),
@@ -328,8 +332,18 @@ function hoofdmotor(zc, kant) {
   staaf(V3(2.62,0.85,0), V3(2.62,1.2,0), 0.012, Z, g, 6);
   mesh(cylZ(0.16,1.0,24), Y, V3(2.6,1.58,0), g);                              // warmtewisselaar
   for (const s of [-1,1]) mesh(cylZ(0.18,0.04,24), YD, V3(2.6,1.58,s*0.5), g);
-  mesh(box(0.3,0.3,0.9), Y, V3(2.6,1.9,0), g);                                // expansietank
-  mesh(cylY(0.05,0.05,16), D, V3(2.6,2.07,0.25), g);                          // vuldop koelwater
+  // expansietank LT/HT koelwater (RVS, boven de motor, met 2 peilglazen; foto)
+  { const ex = 2.2, ey = 2.55, rvs = std(0xc9ccd0,{r:0.32,m:0.9,rm:RUIS});
+    mesh(box(0.34,0.42,1.1), rvs, V3(ex,ey,0), g);
+    for (const z of [-0.27,0.27]) { mesh(cylY(0.06,0.04,24), MAT.staal, V3(ex,ey+0.23,z+(z<0?-0.18:0.18)), g);   // drukdoppen
+      mesh(cylY(0.022,0.3,16), MAT.glas, V3(ex+0.19,ey-0.01,z*0.4), g);                                       // peilglas
+      mesh(cylY(0.016,1,12), new THREE.MeshStandardMaterial({color:0x7fc4a2, transparent:true, opacity:0.8}), V3(ex+0.19,ey-0.04,z*0.4), g).scale.y = 0.2;
+      for (const dy of [-0.15,0.15]) mesh(box(0.04,0.05,0.05), MAT.zwart, V3(ex+0.19,ey+dy,z*0.4), g); }
+    const lc = document.createElement("canvas"); lc.width = 512; lc.height = 64; const lx = lc.getContext("2d");
+    lx.fillStyle="#f4f4f4"; lx.fillRect(0,0,512,64); lx.fillStyle="#222"; lx.font="34px Arial"; lx.fillText("LT koelwater", 20, 44); lx.fillText("HT koelwater", 290, 44);
+    const lt = new THREE.CanvasTexture(lc); lt.encoding = THREE.sRGBEncoding;
+    const pl = mesh(new THREE.PlaneGeometry(0.9,0.11), new THREE.MeshStandardMaterial({map:lt, roughness:0.6}), V3(ex+0.172,ey+0.08,0), g); pl.rotation.y = Math.PI/2;
+    staaf(V3(ex,ey-0.21,0.3), V3(ex,1.7,0.3), 0.025, MAT.staal, g, 12); staaf(V3(ex,ey-0.21,-0.3), V3(2.6,1.72,-0.3), 0.025, MAT.staal, g, 12); }
   mesh(cylX(0.1,0.16,20), S, V3(2.55,0.62,si*0.3), g);                        // zeewaterpomp
   staaf(V3(2.6,0.62,si*0.3), V3(2.7,0.62,si*0.3), 0.04, S, g);
   staaf(V3(2.7,0.62,si*0.3), V3(2.7,1.58,si*0.5), 0.04, S, g);
@@ -371,17 +385,22 @@ function hoofdmotor(zc, kant) {
   const cv = document.createElement("canvas"); cv.width=256; cv.height=96;
   const cx = cv.getContext("2d"); cx.fillStyle="#1d1d1b"; cx.fillRect(0,0,256,96); cx.fillStyle="#f2b400"; cx.font="bold 56px Arial"; cx.textAlign="center"; cx.fillText("C32",128,68);
   const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
-  const plate = mesh(new THREE.PlaneGeometry(0.3,0.11), new THREE.MeshStandardMaterial({map:tex, roughness:0.6}), V3(2.752,1.9,0), g);
+  const plate = mesh(new THREE.PlaneGeometry(0.3,0.11), new THREE.MeshStandardMaterial({map:tex, roughness:0.6}), V3(2.77,1.58,0), g);
   plate.rotation.y = Math.PI/2;
   OCCL.push(new THREE.Box3(V3(0,0.3,zc-0.55), V3(2.5,1.7,zc+0.55)));
   // Racor-voorfilters gasolie (3 elementen, tussen de motoren): kogelkraantje voor (gangpad) en achter (motor)
-  mesh(box(0.62,0.04,0.2), MAT.zink, V3(1.95,0.05,si*1.0), g);
+  { const lb = std(0x8d959c,{r:0.6,m:0.4}); mesh(box(0.72,0.02,0.36), lb, V3(1.95,0.01,si*1.0), g);       // lekbak (grijs)
+    for (const [w,d,x,z] of [[0.72,0.02,1.95,si*0.82],[0.72,0.02,1.95,si*1.18],[0.02,0.36,1.59,si*1.0],[0.02,0.36,2.31,si*1.0]]) mesh(box(w,0.1,d), lb, V3(x,0.05,z), g);
+    mesh(box(0.72,0.5,0.03), lb, V3(1.95,0.55,si*0.9), g); }                                           // montageplaat
   OD.racor = [];
   [1.75,1.95,2.15].forEach((x, i) => { const q = groep();
-    mesh(cylY(0.065,0.4,32), MAT.filter2, V3(x,0.33,si*1.0), q);
-    for (const y of [0.2,0.3,0.4]) mesh(new THREE.TorusGeometry(0.066,0.005,6,28).rotateX(Math.PI/2), MAT.filter2, V3(x,y,si*1.0), q);
-    mesh(cylY(0.07,0.05,32), Z, V3(x,0.555,si*1.0), q);
-    mesh(box(0.08,0.012,0.012), S, V3(x,0.6,si*1.0), q);
+    mesh(cylY(0.072,0.52,32), MAT.filter2, V3(x,0.5,si*1.0), q);                         // Racor-huis (crème)
+    for (const y of [0.42,0.55,0.68]) mesh(new THREE.TorusGeometry(0.073,0.008,6,28).rotateX(Math.PI/2), MAT.filter2, V3(x,y,si*1.0), q);
+    mesh(cylY(0.082,0.05,32), MAT.filter2, V3(x,0.26,si*1.0), q);                          // kop "OUT"
+    mesh(new THREE.SphereGeometry(0.068,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2), MAT.filter2, V3(x,0.24,si*1.0), q);   // kom onderaan
+    mesh(cylY(0.08,0.02,32), Z, V3(x,0.77,si*1.0), q);                                     // zwart deksel
+    mesh(cylY(0.012,0.06,12), MAT.messing, V3(x,0.81,si*1.0), q);                          // T-greep
+    mesh(cylX(0.009,0.09,10), MAT.messing, V3(x,0.84,si*1.0), q);
     mesh(cylY(0.018,0.1,12), S, V3(x,0.1,si*1.0), q);
     ond(q);
     const kr = {};
@@ -389,7 +408,7 @@ function hoofdmotor(zc, kant) {
       staaf(V3(x,0.1,si*1.0), V3(x,0.1,zz), 0.014, S, g, 8);
       const kg = new THREE.Group(); kg.position.set(x,0.1,zz); g.add(kg);
       mesh(new THREE.SphereGeometry(0.024,16,12), MAT.staal, V3(0,0,0), kg);
-      const hm = verf(0xb3151b, {r:0.4}); const hd = new THREE.Group(); hd.position.y = 0.03; kg.add(hd);
+      const hm = verf(0x1f55c8, {r:0.35}); const hd = new THREE.Group(); hd.position.y = 0.03; kg.add(hd);
       mesh(box(0.012,0.012,0.08), hm, V3(0,0,0.03), hd);
       kg.traverse(o => { if (o.isMesh) { o.userData = {racor:[kant, i, kant2]}; PICK.push(o); } });
       kr[kant2] = {hd, hm};
@@ -712,7 +731,7 @@ VIEW.render = function(hints, dt) {
     D3.damp.forEach((q,i) => { q.visible = O.damp[i].staat !== "weg"; q.rotation.x = 0; });
     D3.vuldop.visible = O.vuldop;
     D3.racor.forEach((kr,i) => { for (const kk of ["voor","achter"]) { const open = O.racor[i][kk];
-      kr[kk].hd.rotation.y = open ? 0 : Math.PI/2; kr[kk].hm.color.set(open ? 0x2f9e44 : 0xb3151b); } });   // open = hendel in lijn met de leiding
+      kr[kk].hd.rotation.y = open ? 0 : Math.PI/2; } });   // blauwe hendel: in lijn met de leiding = open, dwars = dicht
     D3.schak.rotation.z = (O.gas.schak - 2) * -0.6; }
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];

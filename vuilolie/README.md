@@ -30,7 +30,12 @@ Taken **Verversen HM BB / SB**, naar de gebruiksaanwijzing "C32 HOMO Verversen" 
 - Smeerolie- en gasoliefilters hangen bij beide motoren aan de SB-kant (HM SB: buitenkant; HM BB: aangenomen ook SB = binnenkant).
 - Bij het afronden van de administratie wordt de verversing vastgelegd; het zijpaneel toont uren sinds verversen / interval (1000 uur, Marad).
 - Ook de taken "Carter HM leeg" hebben nu de stap "vuldop eraf" (en aan het eind "vuldop erop").
-- **Nog te doen:** EMS-scherm (Weintek) voor het starten van de carterpomp, zodra er een duidelijke foto is.
+
+
+## EMS-scherm (Weintek)
+Knop "EMS-scherm" in het zijpaneel. Naar de foto's: tabbladen INFO, GENERATOREN, MACHINEKAMER VS 1-2 (nog geen foto), MACHINEKAMER AS 1-5 (opnieuw klikken = volgende pagina), DEKVERLICHTING, ALARM, COMMUNICATIE.
+- Werkend: **carterpomp START/STOP** (MK AS 4-5), **vuiloliepomp** (aanname: pompt de vuile-olietank leeg voor afgifte, indicatief 40 L/min), alarmpagina met de alarmen uit de simulatie (tijd van eerste melding, RESET ALARM wist de opgeloste), dekverlichting aan/uit.
+- Overige waarden (diepgang, tanks, generatoren, ventilatoren) zijn **voorbeeldwaarden van de foto's**, geen simulatie.
 
 ## Gegevens
 In `bron/gegevens.js` (één plek voor 2D en 3D):
@@ -55,6 +60,7 @@ python3 vuilolie/bron/build.py
 | `gegevens.js` | Inhouden en pompcapaciteit. |
 | `logica.js` | Gedeeld: routes, stroming, stappenplan, meldingen, simulatielus. |
 | `motor.js` | Gedeeld: motorsimulatie en scherm van de bedieningskast. |
+| `ems.js` | Gedeeld: EMS-scherm. |
 | `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
 | `zijpaneel.html` | Gedeeld zijpaneel. |
 | `sim_template.html` | 2D-weergave (SVG). |
