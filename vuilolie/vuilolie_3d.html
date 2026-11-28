@@ -3649,6 +3649,7 @@ EXTRA.msgs.push(() => { if (!S) return []; const r = [];
   for (const g of ["g1","g2","g3"]) if (S.fault[g]) r.push(["alarm", "Storing "+GSN[g]+" (EMS, generatoren)."]);
   return r; });
 loadScen("haven");
+window.GENSTAT = () => ({g3: alive("g3"), storing3: !!S.fault.g3});   // voor de 3D-weergave van GS3
 // HM BB stopt terwijl de asgenerator het boordnet voedt → black-out, daarna automatische GS3-overname (p.2)
 let shaftWas = false;
 EXTRA.tick.push(() => { if (!S) return; const nu = !!S.shaft && !S.fault.shaft && S.micro && hmBB();
@@ -3998,7 +3999,8 @@ window.LAMPEN = new THREE.Group(); scene.add(LAMPEN);
   const tm = TRAAN.clone(); tm.needsUpdate = true; tm.repeat.set(2.4,2.4);
   const pm = new THREE.MeshStandardMaterial({color:0xa9afb5, roughness:0.38, metalness:0.85, bumpMap:tm, bumpScale:0.004, roughnessMap:RUIS, transparent:true, opacity:0.92});
   for (let x=-4.4; x<2.9; x+=0.62) for (let z=-3.0; z<3.0; z+=0.62) {
-    if (Math.abs(Math.abs(z+0.31)-ZM)<0.75 && x>-1.0 && x<2.6) continue;   // gat rond motoren en keerkoppelingen
+    if (Math.abs(Math.abs(z+0.31)-ZM)<0.75 && x>-1.0 && x<2.6) continue;
+    if (z+0.31>0.45 && z+0.31<1.75 && x+0.31<-2.1 && x+0.31>-4.6) continue;          // gat rond GS3   // gat rond motoren en keerkoppelingen
     const p = mesh(box(0.6,0.012,0.6), pm, V3(x+0.31,1.0,z+0.31), g);
   }
   window.PLATEN = g; g.visible = false;
@@ -4280,6 +4282,35 @@ function keerkoppeling(zc, kant) {
 keerkoppeling(-ZM, "BB");
 keerkoppeling(ZM, "SB");
 
+/* ---------- GS3: Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas SB en de trap (±90 cm vrij naar de trap) ---------- */
+const GS3 = {};
+{ const g = new THREE.Group(); scene.add(g);
+  const x0 = -4.5, x1 = -2.3, z0 = -0.35 + 0.9, z1 = z0 + 1.0, h = 1.35, xc = (x0+x1)/2, zc = (z0+z1)/2;
+  const kist = verf(0xd9a514, {r:0.45}), rooster = MAT.donker;
+  mesh(box(x1-x0+0.06, 0.12, z1-z0+0.06), MAT.zwart, V3(xc, 0.06, zc), g);                       // grondraam
+  mesh(box(x1-x0, h, z1-z0), kist, V3(xc, 0.12+h/2, zc), g);                                       // fluisterkist
+  mesh(box(x1-x0+0.02, 0.04, z1-z0+0.02), MAT.zwart, V3(xc, 0.12+h, zc), g);                        // dakrand
+  for (const zf of [z0, z1]) { const s = zf < zc ? -1 : 1;
+    for (const xd of [-0.72, 0, 0.72]) {                                                         // 3 deuren per zijde
+      mesh(box(0.66, h-0.16, 0.008), kist, V3(xc+xd, 0.12+h/2, zf+s*0.004), g);
+      mesh(box(0.012, h-0.16, 0.012), MAT.zwart, V3(xc+xd-0.335, 0.12+h/2, zf+s*0.006), g);         // deurnaad
+      mesh(box(0.03, 0.12, 0.03), MAT.zwart, V3(xc+xd+0.25, 0.12+h*0.55, zf+s*0.02), g); } }        // slot
+  for (const xe of [x0, x1]) { const s = xe < xc ? -1 : 1;                                        // ventilatieroosters (koptoeren)
+    mesh(box(0.008, h*0.7, z1-z0-0.2), rooster, V3(xe+s*0.004, 0.12+h*0.5, zc), g);
+    for (let i=0;i<12;i++) mesh(box(0.03, 0.012, z1-z0-0.24), kist, V3(xe+s*0.016, 0.12+h*0.18+i*h*0.054, zc), g).rotation.z = s*0.5; }
+  // bedieningspaneel met venster en statuslamp (gangpadzijde, naar de trap)
+  mesh(box(0.42, 0.3, 0.02), MAT.zwart, V3(x1-0.45, 0.12+h*0.7, z0-0.012), g);
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const cx = cv.getContext("2d");
+  cx.fillStyle = "#1d1d1b"; cx.fillRect(0,0,256,64); cx.fillStyle = "#f2b400"; cx.font = "bold 30px Arial"; cx.fillText("CAT C4.4", 12, 42);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  const pl = mesh(new THREE.PlaneGeometry(0.4, 0.1), new THREE.MeshStandardMaterial({map:tex, roughness:0.6}), V3(xc-0.4, 0.12+h*0.82, z0-0.012), g); pl.rotation.y = Math.PI;
+  GS3.lamp = mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({color:0x555555}), V3(x1-0.3, 0.12+h*0.7+0.08, z0-0.03), g);
+  GS3.storing = mesh(new THREE.SphereGeometry(0.035, 16, 12), new THREE.MeshStandardMaterial({color:0x555555}), V3(x1-0.6, 0.12+h*0.7+0.08, z0-0.03), g);
+  g.traverse(o => { if (o.isMesh) { o.userData = {gs3:true}; PICK.push(o); } });
+  label(V3(xc, h+0.45, zc), "GS3 · Caterpillar C4.4<small>fluisterkist · 64,4 kVA · klik = EMS generatoren</small>", "groot");
+  OCCL.push(new THREE.Box3(V3(x0,0,z0), V3(x1,h+0.12,z1)));
+}
+
 /* ---------- hoofdschakelbord tussen de motoren, met het EMS-paneel (Weintek) ---------- */
 const SCHAKELBORD = new THREE.Group(); scene.add(SCHAKELBORD);
 { const x0 = 0.35, x1 = 2.35, d = 0.5, h = 2.05, zf = d/2;      // getekend met front naar SB, daarna 180° gedraaid: front naar BB
@@ -4336,13 +4367,13 @@ const SCHAKELBORD = new THREE.Group(); scene.add(SCHAKELBORD);
   label(V3(-0.6,0.85,0), "Vuile-olietank <span class=lvl data-t='VOT'></span>", "groot");
 }
 { // lekbak onder de trap
-  const x0=-3.0, x1=-2.3, z0=0.1, z1=0.8, h=0.22, t=0.02, m=std(0x8a9299,{r:0.35,m:0.85,rm:RUIS});
+  const x0=-2.95, x1=-2.3, z0=-1.15, z1=-0.5, h=0.22, t=0.02, m=std(0x8a9299,{r:0.35,m:0.85,rm:RUIS});
   mesh(box(x1-x0,t,z1-z0), m, V3((x0+x1)/2,t/2,(z0+z1)/2));
   for (const [w,d,x,z] of [[x1-x0,t,(x0+x1)/2,z0],[x1-x0,t,(x0+x1)/2,z1],[t,z1-z0,x0,(z0+z1)/2],[t,z1-z0,x1,(z0+z1)/2]])
     mesh(box(w,h,d), m, V3(x,h/2,z));
   const oil = mesh(box(x1-x0-0.04,1,z1-z0-0.04), MAT.olie, V3((x0+x1)/2,0.02,(z0+z1)/2));
   TANKMESH.LEK = {mesh:oil, y0:0.02, h:0.17};
-  label(V3(-2.65,0.35,0.95), "Lekbak <span class=lvl data-t='LEK'></span>", "groot");
+  label(V3(-2.62,0.35,-0.45), "Lekbak <span class=lvl data-t='LEK'></span>", "groot");
 }
 
 /* ---------- leidingen ---------- */
@@ -4357,7 +4388,7 @@ const P3 = {
   k1:[[-0.45,0.3,-1.6],[-0.45,0.12,-1.6],[-1.4,0.12,-1.6]],
   c2:[[-1.4,0.12,-1.6],[-1.4,0.12,-0.3]],
   l1:[[-1.4,0.12,-0.3],[-3.4,0.12,-0.3],[-3.4,0.4,-0.3]],
-  l2:[[-2.65,0.04,0.45],[-2.65,0.4,0.45],[-3.4,0.4,0.45],[-3.4,0.4,-0.3]],
+  l2:[[-2.62,0.04,-0.6],[-2.62,0.4,-0.6],[-3.1,0.4,-0.6],[-3.1,0.4,-0.3],[-3.4,0.4,-0.3]],
   l3:[[-3.4,0.4,-0.3],[-3.4,0.4,-0.9],[-3.4,0.42,-0.9]],
   p1:[[-3.32,0.3,-0.9],[-3.0,0.3,-0.9],[-3.0,0.9,-0.9],[-3.0,0.9,0],[-0.95,0.9,0],[-0.95,0.71,0]],
   b1:[[0.4,0.25,1.6],[0.4,0.12,1.6],[0.4,0.12,2.6],[0.4,0.3,2.6]],
@@ -4553,6 +4584,9 @@ VIEW.render = function(hints, dt) {
     D3.racor.forEach((kr,i) => { for (const kk of ["voor","achter"]) { const open = O.racor[i][kk];
       kr[kk].hd.rotation.y = open ? 0 : Math.PI/2; } });   // blauwe hendel: in lijn met de leiding = open, dwars = dicht
     D3.schak.rotation.z = (O.gas.schak - 2) * -0.6; }
+  if (window.GENSTAT && GS3.lamp) { const st = GENSTAT();
+    GS3.lamp.material.color.set(st.g3 ? 0x39d36a : 0x555555); GS3.lamp.material.emissive.set(st.g3 ? 0x1fbf4f : 0x000000);
+    GS3.storing.material.color.set(st.storing3 ? 0xff3030 : 0x555555); GS3.storing.material.emissive.set(st.storing3 ? 0xcc1010 : 0x000000); }
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];
     if (DEMPER[k]) DEMPER[k].rotation.x -= Math.min(h.rpm, 900)/60*2*Math.PI*dt*0.15;
@@ -4591,7 +4625,7 @@ VIEW.render = function(hints, dt) {
 
 /* ---------- camera ---------- */
 const VIEWS = {
-  over:  [V3(-6.2,4.6,6.4), V3(-0.7,0.6,0)],
+  over:  [V3(-6.0,6.8,6.6), V3(-0.7,0.6,0)],
   boven: [V3(-0.8,12.5,0.01), V3(-0.8,0,0)],
   achter:[V3(-8.0,2.6,0), V3(-0.2,0.8,0)],
   bb:    [V3(-0.6,2.8,-7.2), V3(-0.6,0.7,0)],
@@ -4635,6 +4669,7 @@ canvas.addEventListener("pointerup", e => {
   if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
   const d = raak(e); if (!d) return;
   if (d.valve) bedienAfsluiter(d.valve); else if (d.pump) bedienPomp(d.pump);
+  else if (d.gs3) openEMS("gen");
   else if (d.ems) openEMS();
   else if (d.racor) ONDERHOUD_ACT.racorKraan(...d.racor);
   else if (d.ond) openOnderhoud(d.ond); else if (d.kast) openKast(d.kast); else if (d.noodstop) { HM.api.noodstop(HM[d.noodstop]); openKast(d.noodstop); }
@@ -4642,7 +4677,7 @@ canvas.addEventListener("pointerup", e => {
 canvas.addEventListener("pointermove", e => {
   const d = raak(e);
   canvas.style.cursor = d ? "pointer" : "";
-  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
+  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.gs3 ? "GS3 · Caterpillar C4.4 in fluisterkist – klik om het EMS (generatoren) te openen" : d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
     tip.style.left = (e.clientX-r.left+14)+"px"; tip.style.top = (e.clientY-r.top+14)+"px"; tip.style.opacity = 1; }
   else tip.style.opacity = 0;
 });
@@ -4655,7 +4690,7 @@ labelsEl.addEventListener("click", e => {
   const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
-    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    if (!o.isMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
     for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN || p===SCHAKELBORD) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;

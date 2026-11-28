@@ -16,6 +16,9 @@ Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 ## Hoofdschakelbord (3D)
 Tussen de motoren staat het hoofdschakelbord (grijs, 4 deuren) met het EMS-paneel; klik op het scherm om het EMS te openen. Schakelaar "Hoofdschakelbord" om het te verbergen. De motoren staan 0,9 m verder uit elkaar (hart op ±2,5 m). Front van het bord naar BB. 
 
+## GS3 (3D)
+Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas van HM SB en de trap, met ±90 cm vrije ruimte naar de trap. Statuslampjes volgen het EMS (groen = in bedrijf, rood = storing); klik op GS3 opent het EMS op GENERATOREN. De lekbak staat nu onder de trap. Kleur van de kist (Cat-geel) en maten (2,2 × 1,0 × 1,35 m) zijn aannames.
+
 ## Bedieningskast hoofdmotoren
 In 2D en 3D (knoppen "Bedieningskast BB/SB" in het zijpaneel, of klik op de kast). Het scherm volgt de foto's van de echte kast:
 - **Home** (meters: uitlaat, olie­druk, toerental, olietemp, koelwater HT, schroef-RPM en de vakjes eronder), **Hendel** (hendel, PWM %, KK druk/temp), **Motordata 1 en 2**, **Draaiuren**. Bladeren met << / >> / Home.
