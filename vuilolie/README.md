@@ -23,7 +23,7 @@ Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas van HM SB e
 Zwarte kast met DEIF-regelaar boven de fluisterkist (naast RVS-tank "Koelwater hulpmotor 3"), naar de foto's. Knop "GS3 lokaal paneel (DEIF)" of klik op de kast in 3D.
 - Scherm 3 pagina's (pijltjes/OK): 1/3 U-Supply, Speed, Run absolute (11484 hrs), datum/tijd; 2/3 P. Oil, T. Coolant, T. Fuel, LoadSpeed; 3/3 T Intake Man, P. Boost, Fuel Rate, Trip fuel. Statusregel ENGINE READY/RUNNING · REMOTE/MANUAL.
 - AUTO (REMOTE, EMS bedient) / MAN (lokaal START/STOP). POWER ON/OFF, NOODSTOP (blokkeert ook start vanuit EMS), ALARM RESET. Rood/groen vierkant = generatorschakelaar open/gesloten.
-- Gekoppeld aan GS3 in het EMS; draaiuren lopen op en staan ook in het EMS. Aannames: AUTO/MAN-gedrag, POWER OFF stopt GS3, functie sleutelschakelaar onbekend.
+- Gekoppeld aan GS3 in het EMS; draaiuren lopen op en staan ook in het EMS. Bevestigd: de knop met het draaikolkje is AUTOMAAT (groen ledje = automaat, REMOTE). Nog aannames: de knop met de twee pijltjes (⇄) als MAN, POWER OFF stopt GS3, functie sleutelschakelaar onbekend.
 
 ## Fouten hebben gevolgen (schade.js)
 Wat je ziet als het misgaat (2D en 3D; lesweergave, geen voorspelling van echte schade):
