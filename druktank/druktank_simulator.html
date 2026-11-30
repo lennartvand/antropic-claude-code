@@ -1,0 +1,760 @@
+<title>Druktanksim ammoniak</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Azeret+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: twee tanks naast elkaar boven, bedieningspaneel rechts (op telefoon eronder), grafieken en natuurkunde daaronder */
+:root{
+  --bg:#E7ECEE; --panel:#F7F9FA; --panel-2:#EDF1F3; --line:#C5CFD4; --ink:#13242E; --ink-2:#475B66; --ink-3:#768893;
+  --accent:#1F6F8E; --accent-ink:#FFFFFF;
+  --liquid:#2A7FA0; --vapor:#9FD0E2; --tankfill:#FBFCFC; --steel:#5E6E77; --frost:#FFFFFF; --water:#7FC6B8;
+  --heat:#D9481C; --cold:#2F7FD0;
+  --ok:#2E7D4F; --warn:#B86A00; --bad:#C0392B;
+  --nh3:#C23C7E; --c3:#2169B0; --c4:#7E4DB8;
+  --f-ui:"Barlow Semi Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+  --f-num:"Azeret Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A1317; --panel:#101C22; --panel-2:#15242B; --line:#263841; --ink:#D5E0E4; --ink-2:#9CAEB5; --ink-3:#6E828A;
+    --accent:#5BB2D4; --accent-ink:#06151B;
+    --liquid:#2F86A8; --vapor:#2B5F72; --tankfill:#13222A; --steel:#8FA2AB; --frost:#DDEBF2; --water:#3E9C8B;
+    --heat:#F06A3C; --cold:#5AA8F0;
+    --ok:#5CC08A; --warn:#E5A23A; --bad:#F06B5D;
+    --nh3:#EB6FAA; --c3:#5A9FE6; --c4:#B48BE6;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A1317; --panel:#101C22; --panel-2:#15242B; --line:#263841; --ink:#D5E0E4; --ink-2:#9CAEB5; --ink-3:#6E828A;
+  --accent:#5BB2D4; --accent-ink:#06151B;
+  --liquid:#2F86A8; --vapor:#2B5F72; --tankfill:#13222A; --steel:#8FA2AB; --frost:#DDEBF2; --water:#3E9C8B;
+  --heat:#F06A3C; --cold:#5AA8F0;
+  --ok:#5CC08A; --warn:#E5A23A; --bad:#F06B5D;
+  --nh3:#EB6FAA; --c3:#5A9FE6; --c4:#B48BE6;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--f-ui)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.brand{font-weight:700;font-size:19px;letter-spacing:.02em;display:flex;align-items:baseline;gap:8px}
+.brand small{font-weight:500;color:var(--ink-3);font-size:12.5px;letter-spacing:.07em;text-transform:uppercase}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);font-size:13px;white-space:nowrap}
+.chip b{font-family:var(--f-num);font-weight:500;font-size:12.5px}
+.bar-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel-2);padding:7px 12px;border-radius:6px;cursor:pointer;font-weight:600;letter-spacing:.02em;min-height:38px}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);background:var(--panel-2);padding:7px 9px;cursor:pointer;font-weight:600;min-height:36px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"tanks side" "charts side" "more side";gap:14px;padding-block:14px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto;align-items:start}
+#tanks{grid-area:tanks}
+#side{grid-area:side;position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);max-height:calc(100vh - 80px);overflow:auto}
+#charts{grid-area:charts}
+#more{grid-area:more}
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"tanks" "side" "charts" "more"}
+  #side{position:static;max-height:none}
+}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
+.tanks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.tanks{grid-template-columns:minmax(0,1fr)}}
+.tank{display:flex;flex-direction:column;overflow:hidden}
+.th{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.th .sw{width:12px;height:12px;border-radius:50%}
+.th select{font-weight:700;font-size:17px;border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:4px 8px;min-height:36px}
+.th .side-l{font-size:12px;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase}
+.pill{margin-left:auto;font-size:12.5px;font-weight:700;letter-spacing:.04em;padding:3px 10px;border-radius:999px;border:1px solid var(--ok);color:var(--ok);white-space:nowrap}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.pill.bad{border-color:var(--bad);color:#fff;background:var(--bad)}
+canvas.tcv{display:block;width:100%;max-width:100%;aspect-ratio:560/330}
+.ro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+.ro .k{display:flex;flex-direction:column;min-width:0}
+.ro .l{font-size:11.5px;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase}
+.ro .v{font-family:var(--f-num);font-size:22px;font-weight:500;line-height:1.15}
+.ro .v small{font-size:12px;color:var(--ink-2);margin-left:3px;font-weight:400}
+.ro .k.s .v{font-size:15px}
+.ro .stat{grid-column:1/-1;font-size:14.5px;padding:6px 9px;border-radius:6px;background:var(--panel-2);border-left:4px solid var(--accent)}
+.ro .stat.warn{border-left-color:var(--warn)} .ro .stat.bad{border-left-color:var(--bad)} .ro .stat.ok{border-left-color:var(--ok)}
+
+.sec{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sec:last-child{border-bottom:0}
+.sec h3{margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+.sec select.sel{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);padding:6px 8px;font-weight:600;font-size:15.5px}
+.opdr{font-size:15px;line-height:1.45;padding:9px 11px;border-radius:8px;background:var(--panel-2);border-left:4px solid var(--accent)}
+.opdr b{display:block;margin-bottom:3px}
+.act{display:grid;grid-template-columns:1fr;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;border-radius:7px;border:2px solid var(--line);background:var(--panel-2);padding:6px 12px;cursor:pointer;font-weight:700;font-size:16px;text-align:left}
+.tog .st{font-size:12.5px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:999px;border:1px solid var(--ink-3);color:var(--ink-3)}
+.tog[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel-2))}
+.tog[aria-pressed="true"] .st{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ctrl{display:grid;grid-template-columns:92px minmax(0,1fr) 78px;align-items:center;gap:8px;font-size:14px}
+.ctrl label{font-weight:600;color:var(--ink-2)}
+.ctrl output{font-family:var(--f-num);font-size:13px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.hint{font-size:13px;color:var(--ink-3);margin:0}
+details.exp{border:1px dashed var(--line);border-radius:8px;padding:6px 10px}
+details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;align-items:center}
+.calc{width:100%;border-collapse:collapse;font-size:13px}
+.calc td,.calc th{padding:3px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.calc td.n,.calc th.n{text-align:right;font-family:var(--f-num);font-size:12px;white-space:nowrap}
+#log{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow:auto}
+.li{font-size:13.5px;padding:5px 8px;border-radius:4px;background:var(--panel-2);border-left:3px solid var(--accent)}
+.li.warn{border-left-color:var(--warn)} .li.bad{border-left-color:var(--bad)} .li.ok{border-left-color:var(--ok)}
+.li .m{font-size:11px;color:var(--ink-3);font-family:var(--f-num)}
+
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+@media (max-width:720px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart h2,.more h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.01em;text-wrap:balance}
+.chart header{padding:10px 12px 0;display:flex;flex-direction:column;gap:2px}
+.chart canvas{display:block;width:100%;max-width:100%;aspect-ratio:560/360}
+.chart .hint{padding:0 12px}
+
+.more{margin-top:14px;display:flex;flex-direction:column;gap:14px}
+.more .card{padding:14px 16px}
+.tblw{overflow-x:auto}
+.cmp{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
+.cmp th,.cmp td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.cmp td.n{font-family:var(--f-num);font-size:13.5px;white-space:nowrap}
+.cmp td.hi{font-weight:700}
+.cmp .gh{font-size:15px;text-transform:none;letter-spacing:0;font-weight:700}
+.concl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:12px}
+.concl div{padding:10px 12px;border-radius:8px;background:var(--panel-2);font-size:15px;line-height:1.45}
+.concl b{display:block;margin-bottom:2px}
+.phys details{border-top:1px solid var(--line);padding:6px 0}
+.phys details:first-of-type{border-top:0}
+.phys summary{cursor:pointer;font-weight:700;font-size:16.5px;min-height:40px;display:flex;align-items:center}
+.phys .tx{max-width:70ch;font-size:16px;line-height:1.55}
+.phys .tx p{margin:6px 0 10px}
+.formule{font-family:var(--f-num);font-size:14px;padding:8px 12px;margin:8px 0;border-left:4px solid var(--line);background:var(--panel-2);overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--ink-2);padding:6px 12px 10px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.legend i.d{background:none!important;border-top:3px dashed currentColor;height:0}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<header class="bar">
+  <div class="brand">Druktanksim <small>ammoniak · propaan · butaan</small></div>
+  <div class="chips">
+    <span class="chip">Tijd <b id="chTime">0:00:00</b></span>
+    <span class="chip">Omgeving <b id="chAmb">15 °C</b></span>
+    <span class="chip" id="chAct">Geen handeling</span>
+  </div>
+  <div class="bar-actions">
+    <div class="seg" id="segWarp" role="group" aria-label="Tijdversnelling">
+      <button data-w="1">×1</button><button data-w="10">×10</button><button data-w="60">×60</button><button data-w="300" aria-pressed="true">×300</button><button data-w="1200">×1200</button><button data-w="6000">×6000</button>
+    </div>
+    <button class="btn primary" id="btnPause" aria-pressed="false">Pauze</button>
+    <button class="btn" id="btnReset">Opnieuw</button>
+    <button class="btn" id="btnExpert" aria-pressed="false">Expert</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <section id="tanks" class="tanks" aria-label="Twee tanks naast elkaar">
+    <article class="card tank">
+      <div class="th"><span class="side-l">Links</span><i class="sw" id="swA"></i><select id="gasA" aria-label="Lading linker tank"></select><span class="pill" id="pillA">OK</span></div>
+      <canvas class="tcv" id="cvA" aria-label="Linker druktank"></canvas>
+      <div class="ro" id="roA"></div>
+    </article>
+    <article class="card tank">
+      <div class="th"><span class="side-l">Rechts</span><i class="sw" id="swB"></i><select id="gasB" aria-label="Lading rechter tank"></select><span class="pill" id="pillB">OK</span></div>
+      <canvas class="tcv" id="cvB" aria-label="Rechter druktank"></canvas>
+      <div class="ro" id="roB"></div>
+    </article>
+  </section>
+
+  <aside id="side" class="card" aria-label="Bediening">
+    <section class="sec">
+      <h3>Situatie</h3>
+      <select class="sel" id="selPreset" aria-label="Kies een situatie"></select>
+      <div class="opdr" id="opdr"></div>
+    </section>
+    <section class="sec">
+      <h3>Handelingen · voor beide tanks tegelijk</h3>
+      <div class="act">
+        <button class="tog" id="tgSuck" aria-pressed="false"><span>Damp afzuigen</span><span class="st">UIT</span></button>
+        <div class="ctrl"><label for="suckCap">Compressor</label><input type="range" id="suckCap" min="50" max="600" step="10" value="250"><output id="o-suckCap">250 m³/u</output></div>
+        <div class="ctrl"><label for="suckTo">Zuigen tot</label><input type="range" id="suckTo" min="-0.6" max="3" step="0.05" value="0.2"><output id="o-suckTo">0,20 bar</output></div>
+      </div>
+      <div class="act">
+        <button class="tog" id="tgRet" aria-pressed="false"><span>Damp terugpersen</span><span class="st">UIT</span></button>
+        <div class="ctrl"><label for="retRate">Hoeveelheid</label><input type="range" id="retRate" min="50" max="2000" step="50" value="400"><output id="o-retRate">400 kg/u</output></div>
+        <div class="ctrl"><label for="retTo">Persen tot</label><input type="range" id="retTo" min="0" max="10" step="0.1" value="4"><output id="o-retTo">4,0 bar</output></div>
+        <div class="ctrl" data-expert hidden><label for="retT">Temp. damp</label><input type="range" id="retT" min="-20" max="60" step="1" value="20"><output id="o-retT">20 °C</output></div>
+      </div>
+      <div class="act">
+        <button class="tog" id="tgPump" aria-pressed="false"><span>Vloeistof lossen</span><span class="st">UIT</span></button>
+        <div class="ctrl"><label for="pumpCap">Pomp</label><input type="range" id="pumpCap" min="10" max="250" step="5" value="100"><output id="o-pumpCap">100 m³/u</output></div>
+      </div>
+      <button class="btn" id="btnWater">Water sproeien (1 m³ per tank)</button>
+      <p class="hint">Drukken zijn manometerdruk: bar(o), dus boven de buitenlucht.</p>
+    </section>
+    <section class="sec">
+      <h3>Omgeving</h3>
+      <div class="seg" id="segEnv" role="group" aria-label="Omgeving" style="display:flex">
+        <button data-e="iso" style="flex:1">Geïsoleerd</button><button data-e="dek" aria-pressed="true" style="flex:1">Open dek</button><button data-e="zon" style="flex:1">Volle zon</button>
+      </div>
+      <div class="ctrl"><label for="tAmb">Buitenlucht</label><input type="range" id="tAmb" min="-15" max="35" step="1" value="15"><output id="o-tAmb">15 °C</output></div>
+    </section>
+    <section class="sec">
+      <details class="exp" id="detBegin">
+        <summary>Begintoestand aanpassen</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:6px 0">
+          <div class="ctrl"><label for="iFill">Vulling</label><input type="range" id="iFill" min="0" max="98" step="0.5" value="0.5"><output id="o-iFill">0,5 %</output></div>
+          <div class="ctrl"><label for="iTmode">Lading</label><select id="iTmode" class="sel" style="grid-column:2/4;min-height:36px;font-size:14px"><option value="vast">Op temperatuur</option><option value="koud">Koud na afzuigen (verzadigd bij 0,2 bar)</option></select></div>
+          <div class="ctrl" id="rowT"><label for="iT">Temperatuur</label><input type="range" id="iT" min="-30" max="40" step="1" value="15"><output id="o-iT">15 °C</output></div>
+          <div class="ctrl" id="rowP0"><label for="iP0">Dampdruk</label><input type="range" id="iP0" min="-0.5" max="8" step="0.1" value="4"><output id="o-iP0">4,0 bar</output></div>
+          <p class="hint" id="p0hint">Dampdruk geldt alleen voor een lege tank (vulling 0 %). Hij blijft altijd onder de dampspanning, anders zou er vloeistof ontstaan.</p>
+          <button class="btn primary" id="btnBegin">Opnieuw beginnen met deze toestand</button>
+        </div>
+      </details>
+    </section>
+    <section class="sec" data-expert hidden>
+      <h3>Expert · tank en model</h3>
+      <div class="ctrl"><label for="xV">Tankvolume</label><input type="range" id="xV" min="50" max="1000" step="10" value="380"><output id="o-xV">380 m³</output></div>
+      <div class="ctrl"><label for="xSteel">Staal tank</label><input type="range" id="xSteel" min="10" max="200" step="5" value="75"><output id="o-xSteel">75 t</output></div>
+      <div class="ctrl"><label for="xTmin">Ontwerptemp.</label><input type="range" id="xTmin" min="-50" max="0" step="1" value="-10"><output id="o-xTmin">−10 °C</output></div>
+      <div class="ctrl"><label for="xRest">Rest pomp</label><input type="range" id="xRest" min="0.1" max="3" step="0.1" value="0.5"><output id="o-xRest">0,5 %</output></div>
+      <div class="ctrl"><label for="xValve">Veiligheidsklep</label><input type="range" id="xValve" min="5" max="20" step="0.1" value="15.8"><output id="o-xValve">15,8 bar</output></div>
+      <p class="hint">Tankvolume en staalmassa gelden na Opnieuw. De andere waarden werken direct.</p>
+      <details class="exp"><summary>Toon berekening</summary><div class="tblw"><table class="calc" id="calcTbl"></table></div></details>
+    </section>
+    <section class="sec">
+      <h3>Meldingen</h3>
+      <div id="log" aria-live="polite"></div>
+    </section>
+  </aside>
+
+  <section id="charts">
+    <div class="charts">
+      <article class="card chart">
+        <header><h2>Druk en temperatuur: de dampspanningslijn</h2><p class="hint" style="padding:0">Met vloeistof in de tank ligt de stip altijd op de lijn van zijn lading. Is de tank droog, dan komt de stip eronder te liggen.</p></header>
+        <canvas id="cvPT" aria-label="Druk tegen temperatuur met de dampspanningslijnen"></canvas>
+        <div class="legend" id="legPT"></div>
+      </article>
+      <article class="card chart">
+        <header><h2>Verloop in de tijd</h2><p class="hint" style="padding:0">Druk als doorgetrokken lijn (links), temperatuur gestreept (rechts).</p></header>
+        <canvas id="cvTime" aria-label="Druk en temperatuur in de tijd"></canvas>
+        <div class="legend" id="legTime"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="more" class="more">
+    <article class="card">
+      <h2>Ammoniak naast propaan en butaan</h2>
+      <p class="hint" style="margin:4px 0 10px">Berekend met dezelfde stofgegevens als de simulator, afgerond. Rest: wat er na het lossen in de tank achterblijft.</p>
+      <div class="tblw"><table class="cmp" id="cmpTbl"></table></div>
+      <div class="concl" id="concl"></div>
+    </article>
+    <article class="card phys" id="phys">
+      <h2 style="margin-bottom:6px">Wat er natuurkundig gebeurt</h2>
+      <details open><summary>1. Een gesloten tank met vloeistof: de druk is de dampspanning</summary><div class="tx">
+        <p>In een druktank met vloeibaar gas zit geen lucht. Bovenin staat damp van dezelfde stof. Aan het vloeistofoppervlak ontsnappen voortdurend moleculen (verdampen) en slaan er moleculen terug (condenseren). Als die twee stromen even groot zijn, is de tank in evenwicht. De druk die dan staat heet de <b>dampspanning</b>.</p>
+        <p>De dampspanning hangt alleen af van de <b>temperatuur van de vloeistof</b> en van de stof. Niet van hoeveel er in de tank zit. Een tank met 1 % propaan staat bij 15 °C op dezelfde 6,3 bar(o) als een tank met 85 %.</p>
+        <div class="formule">druk in de tank = dampspanning(temperatuur vloeistof)    zolang er vloeistof is</div>
+        <p>De lijn in de grafiek "Druk en temperatuur" is die dampspanningslijn. Met vloeistof in de tank zit de stip er altijd op vast.</p>
+      </div></details>
+      <details><summary>2. Damp afzuigen: de vloeistof gaat koken en koelt af</summary><div class="tx">
+        <p>Zuig je damp weg, dan zakt de druk even onder de dampspanning. De vloeistof gaat direct koken: overal in de vloeistof ontstaan bellen en er komt nieuwe damp bij. Die vult wat je weghaalt.</p>
+        <p>Verdampen kost warmte: de <b>verdampingswarmte</b>. Die warmte komt uit de vloeistof zelf en uit het staal van de tank. Daardoor koelt de lading af. Koudere vloeistof heeft een lagere dampspanning, dus de druk zakt. Je beweegt de stip zo omlaag langs de lijn.</p>
+        <div class="formule">warmte die verdwijnt = massa verdampt × verdampingswarmte<br>afkoeling = die warmte / (massa × soortelijke warmte van vloeistof + staal)</div>
+        <p>De compressor werkt dus als een koelmachine. Hij verlaagt de druk alleen door de lading koud te maken.</p>
+      </div></details>
+      <details><summary>3. Stoppen met afzuigen: de druk komt terug</summary><div class="tx">
+        <p>Stop je met afzuigen terwijl er nog vloeistof in de tank staat, dan stroomt er warmte van buiten door de tankwand naar de koude vloeistof. De vloeistof warmt op, verdampt weer en de druk loopt terug op naar de dampspanning bij de nieuwe temperatuur. Na een tijd staat de tank weer op dezelfde druk als voor het afzuigen.</p>
+        <p>Daarom geldt: <b>de druk blijft pas laag als de vloeistof weg is</b>. Eerst lossen tot de pomp droog zuigt, dan de rest verdampen met de compressor (of met warme damp), en pas als de tank droog is, blijft een lage druk staan.</p>
+      </div></details>
+      <details><summary>4. Damp terugpersen: eerst condenseren, dan pas druk</summary><div class="tx">
+        <p>Pers je warme damp in een tank met <b>koude vloeistof</b>, dan raakt die damp de vloeistof en het koude staal. Hij koelt af tot onder zijn condensatietemperatuur en wordt weer vloeistof. Daarbij komt de verdampingswarmte vrij: de vloeistof warmt op. De druk stijgt pas zo snel als de vloeistof opwarmt. Een groot deel van de damp die je erin stopt, "verdwijnt" eerst.</p>
+        <p>In een <b>droge tank</b> gebeurt dat niet. Daar stijgt de druk direct. Het gas in de tank wordt ook warmer: de damp die binnenkomt duwt het gas dat er al zit samen.</p>
+        <p>In het echt ligt warme damp eerst als een laag boven op koude vloeistof. Dan staat de druk even hoger dan de dampspanning. Gaat de vloeistof bewegen (varen, golven, pompen), dan mengt de laag en zakt de druk ineens. Deze simulator rekent met evenwicht en laat die tussenstap weg.</p>
+      </div></details>
+      <details><summary>5. Zonder vloeistof gelden de gaswetten</summary><div class="tx">
+        <p>Is alle vloeistof verdampt, dan is de tank gevuld met alleen damp. Dan gedraagt die zich als een gas: <b>p · V = n · R · T</b>, met absolute druk en temperatuur in kelvin.</p>
+        <p>Afzuigen haalt dan echt gas weg. Bij een vaste compressor zakt de druk elke tijdseenheid met hetzelfde percentage. Warmt de lege tank op, dan stijgt de druk maar weinig: 10 % warmer in kelvin geeft 10 % meer druk. Met vloeistof in de tank was dat veel meer.</p>
+        <div class="formule">droge tank afzuigen:  p(t) = p₀ · e^(−compressor × t / tankvolume)</div>
+      </div></details>
+      <details><summary>6. Waarom bij ammoniak de vloeistof eruit moet</summary><div class="tx">
+        <p><b>Veel meer damp per liter.</b> Een ammoniakmolecuul weegt 17, propaan 44. Per kilo levert ammoniak dus 2,6 keer zoveel moleculen, en dus 2,6 keer zoveel damp. Eén m³ vloeibare ammoniak wordt bijna 860 m³ damp bij buitendruk. Bij propaan is dat ongeveer 270 m³. Een kleine rest in een ammoniaktank betekent een enorme hoeveelheid damp die de compressor moet verwerken.</p>
+        <p><b>Veel meer warmte nodig.</b> Om een m³ ammoniak te verdampen is ongeveer vier keer zoveel warmte nodig als voor een m³ propaan. Die warmte moet door de tankwand naar binnen komen. Dat gaat traag: uren.</p>
+        <p><b>Het staal wordt te koud.</b> Bij 0,2 bar(o) kookt ammoniak bij ongeveer −30 °C. Veel tanks zijn ontworpen voor −10 °C of −20 °C. Kouder staal kan bros worden en scheuren. Er komt ijs op de tank.</p>
+        <p><b>Je kunt het niet laten wegwaaien.</b> Ammoniak is giftig en bijtend. Damp gaat naar de wal of een wasser, niet naar buiten.</p>
+        <p><b>Ammoniak en water.</b> Ammoniak lost heel goed op in water: één liter water kan honderden liters ammoniakdamp opnemen. Spuit je water in een tank met ammoniakdamp, dan verdwijnt de damp en zakt de druk naar onderdruk. Een tank die daar niet op berekend is, kan indeuken. Probeer het met de knop Water sproeien.</p>
+        <p><b>Geen lucht of CO₂ bij ammoniak.</b> Zuurstof samen met ammoniak geeft spanningscorrosie in koolstofstaal. CO₂ uit een inertgasgenerator vormt met ammoniak vaste stof (carbamaat). Ontgassen gaat met stikstof, en pas als de vloeistof weg is.</p>
+      </div></details>
+      <details><summary>7. Propaan en butaan</summary><div class="tx">
+        <p><b>Propaan</b> kookt bij −42 °C. Bij afzuigen koelt een propaantank dus ook sterk af, soms verder dan ammoniak. Maar een rest propaan is veel sneller weg: per m³ minder damp en minder warmte. De damp is zwaarder dan lucht en brandbaar.</p>
+        <p><b>Butaan</b> kookt net onder 0 °C. Bij afzuigen tot 0,2 bar(o) wordt het maar ongeveer +4 °C. Brosheid van het staal speelt dan niet. Wel staat een butaantank bij vorst al zonder afzuigen in onderdruk: een compressor kan dan bijna niets meer weghalen, en lucht mag niet binnenkomen.</p>
+      </div></details>
+      <details data-expert hidden><summary>8. Het rekenmodel (expert)</summary><div class="tx">
+        <p>Per tank worden twee getallen bijgehouden: de massa lading <i>m</i> en de energie-inhoud <i>U</i> van lading plus staal (plus eventueel water). Elke seconde gesimuleerde tijd:</p>
+        <div class="formule">dm/dt = − ṁ<sub>compressor</sub> + ṁ<sub>terug</sub> − ṁ<sub>pomp</sub> − ṁ<sub>klep</sub> − ṁ<sub>water</sub><br>dU/dt = − ṁ<sub>comp</sub>·h<sub>damp</sub>(T) + ṁ<sub>terug</sub>·h<sub>damp</sub>(T<sub>in</sub>) − ṁ<sub>pomp</sub>·h<sub>vl</sub>(T) + UA·(T<sub>buiten</sub> − T) + zon</div>
+        <p>Daarna wordt de temperatuur T gezocht waarbij massa, energie en tankvolume kloppen. Met vloeistof: druk = dampspanning(T), damp met de ideale gaswet, verdeling over vloeistof en damp uit het volume. Zonder vloeistof: ideale gaswet. Tank vol vloeistof: de druk stijgt met de samendrukbaarheid van de vloeistof.</p>
+        <p>Aannames: lading, damp en staal hebben steeds dezelfde temperatuur (evenwicht, geen gelaagdheid). Damp als ideaal gas (bij ammoniak onderschat dat de dampdichtheid met ongeveer 8 %). Dampspanning uit tabellen per 10 °C, logaritmisch geïnterpoleerd. Verdampingswarmte lineair in de temperatuur (wet van Kirchhoff). Compressor: vast aangezogen volume per uur. Opname van ammoniak in water is vereenvoudigd. Gebruik de uitkomsten om te begrijpen, niet om een operatie te plannen.</p>
+      </div></details>
+    </article>
+  </section>
+</div>
+
+<script>
+(()=>{
+'use strict';
+/* ================= stofgegevens ================= */
+const ATM=1.01325, RU=8.314;
+const TT=[-60,-50,-40,-30,-20,-10,0,10,20,30,40,50,60];
+const GAS={
+ ammoniak:{id:'ammoniak',name:'Ammoniak',f:'NH₃',M:17.03,P:[0.22,0.41,0.72,1.19,1.90,2.91,4.29,6.15,8.57,11.67,15.55,20.33,26.15],cpl:4.70,cpv:2.20,Lb:1370,bp:-33.3,rl0:638,drl:1.40,col:'nh3',hazard:'giftig, bijtend'},
+ propaan:{id:'propaan',name:'Propaan',f:'C₃H₈',M:44.10,P:[0.43,0.70,1.11,1.68,2.44,3.45,4.74,6.36,8.36,10.79,13.69,17.13,21.20],cpl:2.50,cpv:1.67,Lb:426,bp:-42.1,rl0:528,drl:1.30,col:'c3',hazard:'brandbaar'},
+ butaan:{id:'butaan',name:'Butaan',f:'C₄H₁₀',M:58.12,P:[0.05,0.10,0.18,0.29,0.45,0.69,1.03,1.48,2.08,2.83,3.79,4.96,6.40],cpl:2.40,cpv:1.68,Lb:386,bp:-0.5,rl0:601,drl:1.10,col:'c4',hazard:'brandbaar'}
+};
+for(const g of Object.values(GAS)){g.lnP=g.P.map(Math.log);g.Rs=RU/g.M;g.hg0=g.cpl*g.bp+g.Lb-g.cpv*g.bp}
+const KB=3000; // bar, samendrukbaarheid vloeistof (vereenvoudigd)
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const TK=T=>T+273.15;
+function psat(g,T){let i=Math.floor((T+60)/10);i=Math.max(0,Math.min(11,i));const f=(T-TT[i])/10;return Math.exp(g.lnP[i]+(g.lnP[i+1]-g.lnP[i])*f)}
+function tsat(g,P){const l=Math.log(P);let i=0;while(i<11&&g.lnP[i+1]<l)i++;return TT[i]+10*(l-g.lnP[i])/(g.lnP[i+1]-g.lnP[i])}
+const rhoL=(g,T)=>Math.max(150,g.rl0-g.drl*T);
+const rhoVsat=(g,T)=>psat(g,T)*1e5*g.M/(8314*TK(T));
+const rhoGas=(g,P,T)=>P*1e5*g.M/(8314*TK(T));
+const hl=(g,T)=>g.cpl*T;
+const hg=(g,T)=>g.hg0+g.cpv*T;
+const ug=(g,T)=>hg(g,T)-g.Rs*TK(T);
+const Lh=(g,T)=>hg(g,T)-hl(g,T);
+
+/* ================= instellingen ================= */
+const cfg={V:380,steel:75,Tmin:-10,rest:0.5,valve:15.8};
+const ctl={suck:false,suckCap:250,suckTo:0.2,ret:false,retRate:400,retTo:4,retT:20,pump:false,pumpCap:100,env:'dek',Tamb:15};
+const init={fill:0.5,T:15,Tmode:'vast',P0:4};
+const UA=()=>ctl.env==='iso'?0.3:2.5; // kW/K
+const SUN=()=>ctl.env==='zon'?35:0;   // kW
+let simT=0,warp=300,paused=false,expert=false;
+let gasIds=['ammoniak','propaan'];
+
+/* ================= tankmodel ================= */
+function stateAt(tk,m,T){
+  const g=tk.g,V=tk.V,rl=rhoL(g,T),Vl=m/rl,ps=psat(g,T);
+  if(Vl>=V) return {ph:'vol',mL:m,mV:0,P:ps+KB*(Vl-V)/V,Uf:m*hl(g,T),Vv:0,rl};
+  const rv=ps*1e5*g.M/(8314*TK(T));
+  const mV=(V-Vl)/(1/rv-1/rl);
+  if(mV>=m){const P=m*g.Rs*1000*TK(T)/V/1e5;return {ph:'damp',mL:0,mV:m,P,Uf:m*ug(g,T),Vv:V,rl}}
+  const mL=m-mV;return {ph:'2f',mL,mV,P:ps,Uf:mL*hl(g,T)+mV*ug(g,T),Vv:V-mL/rl,rl};
+}
+function solve(tk){
+  let lo=-130,hi=170;
+  for(let i=0;i<48;i++){const mid=(lo+hi)/2;const s=stateAt(tk,tk.m,mid);if(s.Uf+tk.Cw*mid>tk.U)hi=mid;else lo=mid}
+  tk.T=(lo+hi)/2;tk.st=stateAt(tk,tk.m,tk.T);
+}
+function initTemp(g){return init.Tmode==='koud'?tsat(g,0.2+ATM):init.T}
+function makeTank(gid,side){
+  const g=GAS[gid],tk={g,side,V:cfg.V,Cw:cfg.steel*1000*0.47,mw:0,ma:0,hadLiq:false,
+    tot:{evap:0,cond:0,suck:0,ret:0,pump:0,vent:0,abs:0},r:{suck:0,ret:0,pump:0,vent:0,abs:0,q:0},evapRate:0,flags:{},vis:{parts:[],bub:[],rings:[]},hist:[]};
+  const T=initTemp(g),f=init.fill/100;let m;
+  if(f>0) m=f*tk.V*rhoL(g,T)+(1-f)*tk.V*rhoVsat(g,T);
+  else {const Pa=Math.max(0.15,Math.min(init.P0+ATM,0.97*psat(g,T)));m=rhoGas(g,Pa,T)*tk.V}
+  tk.m=m;tk.T=T;tk.st=stateAt(tk,m,T);tk.U=tk.st.Uf+tk.Cw*T;tk.hadLiq=tk.st.mL>0;
+  return tk;
+}
+function step(tk,h){
+  const g=tk.g,s=tk.st,T=tk.T,P=s.P,r={suck:0,ret:0,pump:0,vent:0,abs:0,q:0};
+  let dm=0,dU=0,pumped=0,ventL=0;
+  if(ctl.suck&&s.mV>0&&s.Vv>0){const Ps=ctl.suckTo+ATM;if(P>Ps&&P>0.15){const md=ctl.suckCap/3600*(s.mV/s.Vv)*clamp((P-Ps)/0.02);r.suck=md;dm-=md*h;dU-=md*h*hg(g,T)}}
+  if(ctl.ret){const Ps=ctl.retTo+ATM;if(P<Ps){const md=ctl.retRate/3600*clamp((Ps-P)/0.02);r.ret=md;dm+=md*h;dU+=md*h*hg(g,ctl.retT)}}
+  if(ctl.pump){const mres=cfg.rest/100*tk.V*s.rl;if(s.mL>mres){const md=Math.min(ctl.pumpCap/3600*s.rl,(s.mL-mres)/h);r.pump=md;pumped=md*h;dm-=pumped;dU-=pumped*hl(g,T)}}
+  const Pg=P-ATM;
+  if(Pg>cfg.valve){const md=1.5*(Pg-cfg.valve);r.vent=md;dm-=md*h;if(s.mV>0)dU-=md*h*hg(g,T);else{dU-=md*h*hl(g,T);ventL=md*h}}
+  const q=UA()*(ctl.Tamb-T)+SUN();r.q=q;dU+=q*h;
+  if(g.id==='ammoniak'&&tk.mw>0&&s.mV>0){
+    const x=tk.ma/(tk.mw+tk.ma),Peq=0.8*Math.pow(x/0.3,2)*Math.exp(0.035*(T-20));
+    let md=0.25*(tk.mw/1000)*Math.max(0,P-Peq);md=Math.min(md,0.05*s.mV/h);
+    r.abs=md;tk.ma+=md*h;tk.Cw+=4.0*md*h;dm-=md*h; // energie blijft in de tank (oploswarmte)
+  }
+  tk.m=Math.max(1e-3,tk.m+dm);tk.U+=dU;solve(tk);
+  const ns=tk.st,dL=ns.mL-s.mL+pumped+ventL;
+  if(dL<0)tk.tot.evap+=-dL;else tk.tot.cond+=dL;
+  tk.tot.suck+=r.suck*h;tk.tot.ret+=r.ret*h;tk.tot.pump+=pumped;tk.tot.vent+=r.vent*h;tk.tot.abs+=r.abs*h;
+  const a=1-Math.exp(-h/90);tk.evapRate+=(-dL/h*3600-tk.evapRate)*a;
+  tk.r=r;if(ns.mL>0)tk.hadLiq=true;
+}
+const fillOf=tk=>clamp(tk.st.mL/tk.st.rl/tk.V);
+
+/* ================= meldingen ================= */
+const logEl=document.getElementById('log');
+function fmtDur(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} u ${String(m).padStart(2,'0')} min`:`${m} min`}
+function fmtClock(s){s=Math.floor(s);return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+function log(msg,lvl='info'){const d=document.createElement('div');d.className='li '+lvl;d.innerHTML=`<div class="m">${fmtClock(simT)}</div>${msg}`;logEl.prepend(d);while(logEl.children.length>40)logEl.lastChild.remove()}
+function flag(tk,key,on,msgOn,lvl,msgOff,lvlOff='ok'){const was=!!tk.flags[key];if(on&&!was){tk.flags[key]=true;if(msgOn)log(`<b>${tk.g.name} (${tk.side})</b>: ${msgOn}`,lvl)}else if(!on&&was){tk.flags[key]=false;if(msgOff)log(`<b>${tk.g.name} (${tk.side})</b>: ${msgOff}`,lvlOff)}}
+function checks(tk){
+  const s=tk.st,Pg=s.P-ATM;
+  flag(tk,'dry',s.ph==='damp'&&tk.hadLiq,`alle vloeistof is verdampt (na ${fmtDur(simT)}). Vanaf nu gelden de gaswetten en blijft een lage druk staan.`,'ok','er condenseert weer vloeistof. De druk volgt weer de dampspanning.','info');
+  flag(tk,'cold',tk.T<cfg.Tmin,`kouder dan de ontwerptemperatuur van ${nf(cfg.Tmin,0)} °C. Het staal kan bros worden.`,'bad','weer boven de ontwerptemperatuur.');
+  flag(tk,'vac',Pg<-0.05,'onderdruk in de tank. Lucht mag niet binnenkomen.','warn','weer boven de buitendruk.');
+  flag(tk,'vac2',Pg<-0.4,'sterke onderdruk. Een tank die daar niet op berekend is, kan indeuken.','bad');
+  flag(tk,'valve',tk.r.vent>0,'veiligheidsklep blaast af.','bad','veiligheidsklep weer dicht.');
+  flag(tk,'full',s.ph==='vol','tank staat vol vloeistof. De druk loopt per graad vele bars op.','bad','er is weer dampruimte.');
+  flag(tk,'hi',fillOf(tk)>0.91&&s.ph!=='vol','vulling boven 91 %.','warn');
+  flag(tk,'pdry',ctl.pump&&tk.r.pump===0&&s.mL>0,`pomp zuigt droog. Er blijft ${nf(s.mL/s.rl,1)} m³ rest in de tank.`,'warn');
+  flag(tk,'setp',ctl.suck&&tk.r.suck===0&&s.mV>0&&Pg<=ctl.suckTo+0.01,`afzuigdruk ${nf(ctl.suckTo,2)} bar(o) bereikt. De compressor regelt nu bij.`,'info');
+}
+function pill(tk){
+  const f=tk.flags;if(f.cold||f.vac2||f.valve||f.full)return['bad',f.full?'Vloeistofvol':f.valve?'Klep blaast af':f.vac2?'Onderdruk':'Te koud'];
+  if(f.vac||f.hi)return['warn',f.vac?'Onderdruk':'Te vol'];
+  return['',tk.st.ph==='damp'?'Droog':'OK'];
+}
+
+/* ================= kleuren en canvas ================= */
+const C={};
+function readColors(){const s=getComputedStyle(document.documentElement);['bg','panel','panel-2','line','ink','ink-2','ink-3','accent','liquid','vapor','tankfill','steel','frost','water','heat','cold','ok','warn','bad','nh3','c3','c4'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim())}
+readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();drawAll(0)});
+new MutationObserver(()=>{readColors();drawAll(0)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const nf=(x,d=1)=>(Object.is(x,-0)?0:x).toFixed(d).replace('.',',').replace('-','−');
+const F=(w,s,mono)=>`${w} ${s}px ${mono?'"Azeret Mono",ui-monospace,monospace':'"Barlow Semi Condensed","Arial Narrow",sans-serif'}`;
+function hex(c){c=c.trim();if(c[0]!=='#')return[128,128,128];if(c.length===4)c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
+function mix(a,b,f){const A=hex(a),B=hex(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*f)).join(',')+')'}
+function setup(cv,W,H){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;const w=Math.max(1,Math.round(r.width*d)),hh=Math.round(r.width*H/W*d);if(cv.width!==w||cv.height!==hh){cv.width=w;cv.height=hh}const c=cv.getContext('2d');c.setTransform(cv.width/W,0,0,cv.width/W,0,0);return c}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function txt(c,s,x,y,o={}){c.font=F(o.w||600,o.size||14,o.mono);c.fillStyle=o.color||C.ink;c.textAlign=o.align||'left';c.textBaseline=o.base||'alphabetic';c.fillText(s,x,y)}
+function ln(c,x1,y1,x2,y2){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
+const gcol=(tk)=>C[tk.g.col];
+
+/* tankgeometrie (logisch 560×330) */
+const TW=560,TH=330,TX=18,TY=78,TL=372,TD=150,TR=75;
+function levelFrac(f){if(f<=0)return 0;if(f>=1)return 1;let lo=0,hi=1;for(let i=0;i<30;i++){const h=(lo+hi)/2,th=2*Math.acos(1-2*h),a=(th-Math.sin(th))/(2*Math.PI);if(a<f)lo=h;else hi=h}return(lo+hi)/2}
+function capsule(c){rr(c,TX,TY,TL,TD,TR)}
+function pipe(c,pts,flow,col,t){c.lineJoin='round';c.lineCap='round';c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))c.lineTo(p[0],p[1]);
+  c.lineWidth=9;c.strokeStyle=C.steel;c.stroke();c.lineWidth=5;c.strokeStyle=C.tankfill;c.stroke();
+  if(flow){c.setLineDash([7,8]);c.lineDashOffset=RM.matches?0:-t*30;c.lineWidth=4;c.strokeStyle=col;c.stroke();c.setLineDash([])}}
+function valve(c,x,y,open){c.save();c.translate(x,y);c.beginPath();c.moveTo(-8,-7);c.lineTo(8,7);c.lineTo(8,-7);c.lineTo(-8,7);c.closePath();c.fillStyle=open?C.ok:C.panel;c.fill();c.lineWidth=1.8;c.strokeStyle=C.ink;c.stroke();c.restore()}
+function gauge(c,cx,cy,r,v){
+  const MIN=-1,MAX=20,a0=Math.PI*.75,a1=Math.PI*2.25,A=x=>a0+(a1-a0)*clamp((x-MIN)/(MAX-MIN));
+  c.beginPath();c.arc(cx,cy,r,0,7);c.fillStyle=C.tankfill;c.fill();c.lineWidth=2.5;c.strokeStyle=C.ink;c.stroke();
+  c.beginPath();c.arc(cx,cy,r-8,A(cfg.valve),a1);c.lineWidth=6;c.strokeStyle=C.bad;c.stroke();
+  c.beginPath();c.arc(cx,cy,r-8,a0,A(0));c.lineWidth=6;c.strokeStyle=C.warn;c.stroke();
+  c.strokeStyle=C.ink;c.lineWidth=1.6;
+  for(let i=0;i<=20;i+=5){const a=A(i);ln(c,cx+Math.cos(a)*(r-3),cy+Math.sin(a)*(r-3),cx+Math.cos(a)*(r-14),cy+Math.sin(a)*(r-14));txt(c,String(i),cx+Math.cos(a)*(r-23),cy+Math.sin(a)*(r-23)+1,{size:10,w:500,color:C['ink-2'],align:'center',base:'middle'})}
+  const a=A(v);c.strokeStyle=C.heat;c.lineWidth=3;ln(c,cx,cy,cx+Math.cos(a)*(r-10),cy+Math.sin(a)*(r-10));
+  c.beginPath();c.arc(cx,cy,4,0,7);c.fillStyle=C.ink;c.fill();
+  txt(c,'bar(o)',cx,cy+r*0.55,{size:10.5,w:500,color:C['ink-3'],align:'center'});
+}
+function thermo(c,x,y,h,T,col){
+  const MIN=-50,MAX=50,Y=t=>y+h-(h-8)*clamp((t-MIN)/(MAX-MIN));
+  rr(c,x-6,y,12,h,6);c.fillStyle=C.tankfill;c.fill();c.lineWidth=2;c.strokeStyle=C.ink;c.stroke();
+  const yy=Y(T);c.fillStyle=col;c.fillRect(x-3,yy,6,y+h-yy);
+  c.beginPath();c.arc(x,y+h+7,10,0,7);c.fillStyle=col;c.fill();c.strokeStyle=C.ink;c.stroke();
+  c.strokeStyle=C.cold;c.lineWidth=2;c.setLineDash([3,3]);ln(c,x-11,Y(cfg.Tmin),x+11,Y(cfg.Tmin));c.setLineDash([]);
+  c.strokeStyle=C['ink-3'];c.lineWidth=1;for(const t of [-40,-20,0,20,40]){ln(c,x+6,Y(t),x+10,Y(t))}
+}
+function drawTank(tk,cv,dtr,t){
+  const c=setup(cv,TW,TH),s=tk.st,g=tk.g,vis=tk.vis,anim=!RM.matches&&!paused;
+  c.clearRect(0,0,TW,TH);
+  const f=fillOf(tk),hD=levelFrac(f),Ls=TY+TD-hD*TD,Pabs=s.P,Pg=Pabs-ATM;
+  const liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55);
+  // leidingen
+  const sk=tk.r.suck>0,rt=tk.r.ret>0,pm=tk.r.pump>0;
+  pipe(c,[[200,TY-8],[200,24],[302,24]],sk,C.vapor,t);
+  pipe(c,[[346,24],[408,24]],sk,C.vapor,t);
+  pipe(c,[[96,TY],[96,24],[0,24]],rt,C.vapor,t);
+  pipe(c,[[270,TY-8],[270,52],[408,52]],pm,liqCol,t);
+  valve(c,226,24,ctl.suck);valve(c,48,24,ctl.ret);valve(c,370,52,ctl.pump);
+  // compressor
+  rr(c,302,7,44,34,6);c.fillStyle=C.panel;c.fill();c.lineWidth=2;c.strokeStyle=C.ink;c.stroke();
+  c.beginPath();c.arc(324,24,10,0,7);c.stroke();const ang=anim&&sk?t*8:0;ln(c,324,24,324+Math.cos(ang)*8,24+Math.sin(ang)*8);
+  txt(c,'compressor',298,13,{size:11,w:600,color:C['ink-2'],align:'right'});
+  txt(c,'damp van wal',4,14,{size:11.5,w:600,color:C['ink-2']});
+  txt(c,'damp naar wal',408,14,{size:11.5,w:600,color:C['ink-2'],align:'right'});
+  txt(c,'vloeistof naar wal',408,68,{size:11.5,w:600,color:C['ink-2'],align:'right'});
+  // tanklichaam
+  c.save();capsule(c);c.fillStyle=C.tankfill;c.fill();c.clip();
+  if(s.ph!=='vol'){c.globalAlpha=clamp(0.12+Pabs/22,0.12,0.75);c.fillStyle=C.vapor;c.fillRect(TX,TY,TL,Ls-TY);c.globalAlpha=1}
+  if(hD>0){c.fillStyle=liqCol;c.beginPath();c.moveTo(TX,Ls);for(let x=TX;x<=TX+TL;x+=8)c.lineTo(x,Ls+(hD<0.98?Math.sin(x*.05+t*2)*1.2:0));c.lineTo(TX+TL,TY+TD);c.lineTo(TX,TY+TD);c.closePath();c.fill()}
+  if(tk.mw>0){const wh=Math.max(3,TD*levelFrac((tk.mw+tk.ma)/1000/tk.V*0.9+0.0005)*1.0);c.fillStyle=C.water;c.globalAlpha=.85;c.fillRect(TX,TY+TD-wh,TL,wh);c.globalAlpha=1}
+  // deepwell
+  c.strokeStyle=C.steel;c.lineWidth=5;ln(c,270,TY,270,TY+TD-14);rr(c,259,TY+TD-18,22,14,3);c.fillStyle=C.steel;c.fill();
+  // moleculen in de damp
+  const box={x0:TX+8,x1:TX+TL-8,y0:TY+5,y1:Math.max(TY+6,Ls-3)};
+  let target=s.ph==='vol'?0:Math.round(clamp(Pabs*288/TK(tk.T)*6,1,130));
+  const v0=70*Math.sqrt(TK(tk.T)/288);
+  const P=vis.parts;
+  const mk=(x,y,up)=>{const a=up?(-Math.PI/2+(Math.random()-.5)*1.6):Math.random()*6.283;return{x,y,vx:Math.cos(a),vy:Math.sin(a),age:0}};
+  let n=0;
+  while(P.length<target&&n++<4){if(s.ph==='2f'&&tk.evapRate>2)P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y1-1,true));else P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y0+Math.random()*(box.y1-box.y0),false))}
+  n=0;
+  while(P.length>target&&n++<4){
+    let idx=Math.floor(Math.random()*P.length);
+    if(sk){let best=1e9;P.forEach((p,i)=>{const d=Math.hypot(p.x-200,p.y-TY);if(d<best){best=d;idx=i}})}
+    else if(tk.evapRate<-2&&s.ph==='2f'){let best=1e9;P.forEach((p,i)=>{const d=box.y1-p.y;if(d<best){best=d;idx=i}});vis.rings.push({x:P[idx].x,y:Ls,a:0})}
+    P.splice(idx,1);
+  }
+  for(const p of P){
+    if(anim){p.x+=p.vx*v0*dtr;p.y+=p.vy*v0*dtr;p.age+=dtr}
+    if(p.x<box.x0){p.x=box.x0;p.vx=Math.abs(p.vx)}if(p.x>box.x1){p.x=box.x1;p.vx=-Math.abs(p.vx)}
+    if(p.y<box.y0){p.y=box.y0;p.vy=Math.abs(p.vy)}if(p.y>box.y1){p.y=box.y1;p.vy=-Math.abs(p.vy)}
+    c.beginPath();c.arc(p.x,p.y,2.8,0,7);c.fillStyle=p.age<0.8?C.heat:C.ink;c.globalAlpha=p.age<0.8?1:.7;c.fill();
+  }
+  c.globalAlpha=1;
+  // bellen (koken) en ringen (condenseren)
+  const depth=TY+TD-Ls;
+  if(anim&&s.ph==='2f'&&depth>7&&tk.evapRate>3){const rate=clamp(tk.evapRate/25,0.5,35);if(Math.random()<rate*dtr*4)for(let i=0;i<Math.ceil(rate*dtr);i++)vis.bub.push({x:TX+20+Math.random()*(TL-40),y:Ls+4+Math.random()*(depth-6),r:1.2+Math.random()*1.5,v:20+Math.random()*30})}
+  if(anim&&s.ph==='2f'&&tk.evapRate<-3&&Math.random()<clamp(-tk.evapRate/40,0,10)*dtr)vis.rings.push({x:TX+20+Math.random()*(TL-40),y:Ls,a:0});
+  c.lineWidth=1.3;c.strokeStyle='rgba(255,255,255,.9)';
+  vis.bub=vis.bub.filter(b=>{if(anim){b.y-=b.v*dtr;b.r+=dtr*1.4}if(b.y<=Ls||s.ph!=='2f')return false;c.beginPath();c.arc(b.x,b.y,b.r,0,7);c.stroke();return true});
+  vis.rings=vis.rings.filter(r=>{if(anim)r.a+=dtr;const k=r.a/0.7;if(k>=1)return false;c.beginPath();c.arc(r.x,Ls,3+k*10,0,7);c.globalAlpha=1-k;c.strokeStyle=C.cold;c.lineWidth=2;c.stroke();c.globalAlpha=1;return true});
+  if(vis.bub.length>220)vis.bub.splice(0,vis.bub.length-220);
+  c.restore();
+  // wand en rijp
+  capsule(c);c.lineWidth=4;c.strokeStyle=C.steel;c.stroke();
+  if(tk.T<0){const k=clamp(-tk.T/35);capsule(c);c.setLineDash([2,3+4*(1-k)]);c.lineWidth=3+7*k;c.strokeStyle=C.frost;c.globalAlpha=0.35+0.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1;
+    if(tk.T<cfg.Tmin)txt(c,'ijs op de tank',TX+TL-14,TY+TD+18,{size:12,w:700,color:C.cold,align:'right'})}
+  rr(c,180,TY-10,110,12,3);c.fillStyle=C.panel;c.fill();c.lineWidth=2;c.strokeStyle=C.steel;c.stroke();
+  // teksten onder de tank
+  const Vliq=s.mL/s.rl;
+  txt(c,`vulling ${nf(f*100,f<0.1?2:1)} %  ·  ${nf(Vliq,Vliq<10?2:0)} m³ vloeistof`,TX,TY+TD+40,{size:15,w:600});
+  let st='Evenwicht: verdampen = condenseren',sc=C['ink-2'];
+  if(s.ph==='vol'){st='Vol vloeistof: geen dampruimte';sc=C.bad}
+  else if(s.ph==='damp'){st='Droog: alleen damp, gaswetten';sc=C.ok}
+  else if(tk.evapRate>15){st='Vloeistof kookt: de lading koelt af';sc=C.heat}
+  else if(tk.evapRate<-15){st='Damp condenseert: de lading warmt op';sc=C.cold}
+  txt(c,st,TX,TY+TD+62,{size:14,w:700,color:sc});
+  if(tk.mw>0)txt(c,`water ${nf(tk.mw/1000,1)} m³ · ammoniak opgelost ${nf(tk.ma,0)} kg`,TX,TY+TD+82,{size:12.5,w:500,color:C['ink-2']});
+  // meters
+  gauge(c,490,120,56,Pg);
+  txt(c,nf(Pg,2),490,198,{size:20,w:500,mono:true,align:'center'});
+  txt(c,'druk',490,56,{size:12,w:600,color:C['ink-3'],align:'center'});
+  const tc=mix(C.cold,C.heat,clamp((tk.T+30)/60));
+  thermo(c,452,218,72,tk.T,tc);
+  txt(c,nf(tk.T,1)+' °C',470,268,{size:17,w:500,mono:true});
+  txt(c,'lading',470,248,{size:12,w:600,color:C['ink-3']});
+  txt(c,'ontwerp '+nf(cfg.Tmin,0),470,288,{size:10.5,w:600,color:C.cold});
+}
+
+/* ================= grafieken ================= */
+const CW=560,CH=360;
+function drawPT(){
+  const cv=document.getElementById('cvPT'),c=setup(cv,CW,CH);c.clearRect(0,0,CW,CH);
+  const x0=50,x1=CW-14,y0=16,y1=CH-40,T0=-60,T1=60,P0=-1,P1=18;
+  const X=T=>x0+(T-T0)/(T1-T0)*(x1-x0),Y=p=>y1-(p-P0)/(P1-P0)*(y1-y0);
+  c.strokeStyle=C.line;c.lineWidth=1;
+  for(let T=-60;T<=60;T+=10)ln(c,X(T),y0,X(T),y1);
+  for(let p=0;p<=18;p+=3)ln(c,x0,Y(p),x1,Y(p));
+  c.strokeStyle=C['ink-3'];c.lineWidth=1.5;ln(c,x0,Y(0),x1,Y(0));
+  for(let T=-60;T<=60;T+=20)txt(c,nf(T,0),X(T),y1+16,{size:12,w:500,color:C['ink-2'],align:'center'});
+  txt(c,'temperatuur °C',x1,y1+32,{size:12,w:600,color:C['ink-2'],align:'right'});
+  for(let p=0;p<=18;p+=3)txt(c,String(p),x0-6,Y(p),{size:12,w:500,color:C['ink-2'],align:'right',base:'middle'});
+  txt(c,'bar(o)',4,y0+2,{size:11.5,w:600,color:C['ink-2'],base:'middle'});
+  c.strokeStyle=C.bad;c.lineWidth=1.8;c.setLineDash([7,5]);ln(c,x0,Y(cfg.valve),x1,Y(cfg.valve));
+  c.strokeStyle=C.cold;ln(c,X(cfg.Tmin),y0,X(cfg.Tmin),y1);c.setLineDash([]);
+  txt(c,'veiligheidsklep',x0+6,Y(cfg.valve)-6,{size:12,w:600,color:C.bad});
+  txt(c,'ontwerptemp.',X(cfg.Tmin)-4,y0+10,{size:12,w:600,color:C.cold,align:'right'});
+  txt(c,'buitendruk',x1-4,Y(0)-5,{size:11.5,w:500,color:C['ink-3'],align:'right'});
+  c.save();c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();
+  const seen=new Set();
+  for(const tk of tanks){if(seen.has(tk.g.id))continue;seen.add(tk.g.id);
+    c.beginPath();for(let T=T0;T<=T1;T+=1){const p=psat(tk.g,T)-ATM;T===T0?c.moveTo(X(T),Y(p)):c.lineTo(X(T),Y(p))}
+    c.lineWidth=3;c.strokeStyle=gcol(tk);c.globalAlpha=.55;c.stroke();c.globalAlpha=1;
+    const pl=seen.size===1?13:9,Tl=Math.min(55,tsat(tk.g,pl+ATM));txt(c,tk.g.name,X(Tl)-8,Y(pl),{size:13,w:700,color:gcol(tk),align:'right',base:'middle'})}
+  tanks.forEach((tk,i)=>{const H=tk.hist;if(H.length>1){c.beginPath();H.forEach((p,j)=>{j?c.lineTo(X(p.T),Y(p.P)):c.moveTo(X(p.T),Y(p.P))});c.lineWidth=2;c.strokeStyle=tcol(i);c.setLineDash(i?[5,4]:[]);c.stroke();c.setLineDash([])}
+    const x=X(tk.T),y=Y(tk.st.P-ATM);c.beginPath();c.arc(x,y,7,0,7);c.fillStyle=tcol(i);c.fill();c.lineWidth=2.5;c.strokeStyle=C.panel;c.stroke()});
+  c.restore();
+}
+function tcol(i){const a=tanks[0],b=tanks[1];if(i===1&&a.g.id===b.g.id)return C['ink-2'];return gcol(tanks[i])}
+function niceStep(range,n){const raw=range/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return(f<1.5?1:f<3?2:f<7?5:10)*p}
+function drawTime(){
+  const cv=document.getElementById('cvTime'),c=setup(cv,CW,CH);c.clearRect(0,0,CW,CH);
+  const x0=46,x1=CW-46,y0=16,y1=CH-40;
+  const tmax=Math.max(1800,simT);
+  let pmin=0,pmax=1,tmin=0,tmx=20;
+  for(const tk of tanks)for(const h of tk.hist){pmin=Math.min(pmin,h.P);pmax=Math.max(pmax,h.P);tmin=Math.min(tmin,h.T);tmx=Math.max(tmx,h.T)}
+  for(const tk of tanks){pmax=Math.max(pmax,tk.st.P-ATM);tmin=Math.min(tmin,tk.T)}
+  pmin=Math.floor(pmin);pmax=Math.ceil(pmax*1.08);tmin=Math.floor(tmin/10)*10;tmx=Math.ceil(tmx/10)*10;if(tmx-tmin<20)tmx=tmin+20;
+  const X=t=>x0+t/tmax*(x1-x0),YP=p=>y1-(p-pmin)/(pmax-pmin)*(y1-y0),YT=T=>y1-(T-tmin)/(tmx-tmin)*(y1-y0);
+  c.strokeStyle=C.line;c.lineWidth=1;
+  const ps=niceStep(pmax-pmin,6);for(let p=Math.ceil(pmin/ps)*ps;p<=pmax+1e-9;p+=ps){ln(c,x0,YP(p),x1,YP(p));txt(c,nf(p,ps<1?1:0),x0-6,YP(p),{size:12,w:500,color:C['ink-2'],align:'right',base:'middle'})}
+  for(let T=tmin;T<=tmx;T+=10)txt(c,nf(T,0)+'°',x1+6,YT(T),{size:12,w:500,color:C['ink-2'],base:'middle'});
+  const tsN=[60,300,600,900,1800,3600,7200,10800,21600,43200,86400];let ts=tsN.find(s=>tmax/s<=7)||86400;
+  for(let t=0;t<=tmax;t+=ts){ln(c,X(t),y0,X(t),y1);const h=Math.floor(t/3600),m=Math.floor(t%3600/60);txt(c,`${h}:${String(m).padStart(2,'0')}`,X(t),y1+16,{size:12,w:500,color:C['ink-2'],align:'center'})}
+  txt(c,'tijd (u:min)',x1,y1+32,{size:12,w:600,color:C['ink-2'],align:'right'});
+  txt(c,'bar(o)',4,y0+2,{size:11.5,w:600,color:C['ink-2'],base:'middle'});
+  txt(c,'°C',CW-4,y0+2,{size:11.5,w:600,color:C['ink-2'],align:'right',base:'middle'});
+  if(pmin<0){c.strokeStyle=C['ink-3'];c.lineWidth=1.5;ln(c,x0,YP(0),x1,YP(0))}
+  c.save();c.beginPath();c.rect(x0,y0-2,x1-x0,y1-y0+4);c.clip();
+  tanks.forEach((tk,i)=>{const H=tk.hist;if(H.length<2)return;
+    c.beginPath();H.forEach((p,j)=>{j?c.lineTo(X(p.t),YP(p.P)):c.moveTo(X(p.t),YP(p.P))});c.lineWidth=2.6;c.strokeStyle=tcol(i);c.stroke();
+    c.beginPath();H.forEach((p,j)=>{j?c.lineTo(X(p.t),YT(p.T)):c.moveTo(X(p.t),YT(p.T))});c.lineWidth=1.8;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
+    const L=H[H.length-1];c.beginPath();c.arc(X(L.t),YP(L.P),4,0,7);c.fillStyle=tcol(i);c.fill()});
+  c.restore();
+}
+function legends(){
+  const a=tanks[0],b=tanks[1];
+  document.getElementById('legPT').innerHTML=`<span><i style="background:${tcol(0)}"></i>${a.g.name} (links)</span><span style="color:${tcol(1)}"><i class="d"></i><span style="color:var(--ink-2)">${b.g.name} (rechts)</span></span><span style="color:var(--bad)"><i class="d"></i><span style="color:var(--ink-2)">veiligheidsklep</span></span>`;
+  document.getElementById('legTime').innerHTML=`<span><i style="background:${tcol(0)}"></i>${a.g.name} druk</span><span style="color:${tcol(0)}"><i class="d"></i><span style="color:var(--ink-2)">${a.g.name} temp.</span></span><span><i style="background:${tcol(1)}"></i>${b.g.name} druk</span><span style="color:${tcol(1)}"><i class="d"></i><span style="color:var(--ink-2)">${b.g.name} temp.</span></span>`;
+  document.getElementById('swA').style.background=tcol(0);document.getElementById('swB').style.background=tcol(1);
+}
+
+/* ================= uitlezing ================= */
+function ro(tk,el){
+  const s=tk.st,Pg=s.P-ATM,Vl=s.mL/s.rl,rate=tk.evapRate;
+  let stat,cls='';
+  if(s.ph==='vol'){stat='Tank staat vol vloeistof. Elke graad warmer geeft vele bars meer druk.';cls='bad'}
+  else if(s.ph==='damp'){stat=`Droog. Er is alleen damp, dus de druk volgt de gaswetten. Dampspanning bij ${nf(tk.T,0)} °C zou ${nf(psat(tk.g,tk.T)-ATM,1)} bar(o) zijn.`;cls='ok'}
+  else{stat=`Vloeistof in de tank: druk = dampspanning bij ${nf(tk.T,1)} °C.`;
+    if(ctl.suck&&rate>5&&fillOf(tk)<0.05){const eta=s.mL/rate*3600;stat+=` Rest verdampt nu ${nf(rate,0)} kg/u: nog ongeveer ${fmtDur(eta)} bij dit tempo.`}
+    else if(rate<-5)stat+=` Er condenseert ${nf(-rate,0)} kg/u.`;
+    if(tk.T<cfg.Tmin)cls='bad'}
+  el.innerHTML=`
+   <div class="k"><span class="l">Druk</span><span class="v">${nf(Pg,2)}<small>bar(o)</small></span></div>
+   <div class="k"><span class="l">Temperatuur</span><span class="v">${nf(tk.T,1)}<small>°C</small></span></div>
+   <div class="k"><span class="l">Vloeistof</span><span class="v">${nf(Vl,Vl<10?2:0)}<small>m³</small></span></div>
+   <div class="k s"><span class="l">Vloeistof</span><span class="v">${nf(s.mL/1000,2)}<small>t</small></span></div>
+   <div class="k s"><span class="l">Damp in tank</span><span class="v">${nf(s.mV,0)}<small>kg</small></span></div>
+   <div class="k s"><span class="l">Verdampt</span><span class="v">${nf(tk.tot.evap/1000,2)}<small>t</small></span></div>
+   <div class="k s"><span class="l">Afgezogen</span><span class="v">${nf(tk.tot.suck/1000,2)}<small>t</small></span></div>
+   <div class="k s"><span class="l">Teruggeperst</span><span class="v">${nf(tk.tot.ret/1000,2)}<small>t</small></span></div>
+   <div class="k s"><span class="l">Gelost</span><span class="v">${nf(tk.tot.pump/1000,1)}<small>t</small></span></div>
+   <div class="stat ${cls}">${stat}</div>`;
+}
+function calcTable(){
+  const rows=[['Fase',tk=>({'2f':'vloeistof + damp',damp:'alleen damp',vol:'vol vloeistof'})[tk.st.ph]],
+   ['Dampspanning bij T',tk=>nf(psat(tk.g,tk.T),2)+' bar(a)'],['Druk',tk=>nf(tk.st.P,2)+' bar(a)'],
+   ['Dichtheid vloeistof',tk=>nf(tk.st.rl,0)+' kg/m³'],['Dichtheid damp',tk=>nf(tk.st.Vv>0?tk.st.mV/tk.st.Vv:0,2)+' kg/m³'],
+   ['Verdampingswarmte L(T)',tk=>nf(Lh(tk.g,tk.T),0)+' kJ/kg'],['Massa vloeistof',tk=>nf(tk.st.mL,0)+' kg'],['Massa damp',tk=>nf(tk.st.mV,0)+' kg'],
+   ['Compressor',tk=>nf(tk.r.suck*3600,0)+' kg/u'],['Terugpersen',tk=>nf(tk.r.ret*3600,0)+' kg/u'],
+   ['Verdamping (+) / condensatie (−)',tk=>nf(tk.evapRate,0)+' kg/u'],['Koelvermogen verdampen',tk=>nf(tk.evapRate/3600*Lh(tk.g,tk.T),1)+' kW'],
+   ['Warmte van buiten',tk=>nf(tk.r.q,1)+' kW'],['Warmtecap. staal + water',tk=>nf(tk.Cw/1000,1)+' MJ/K'],['Warmtecap. vloeistof',tk=>nf(tk.st.mL*tk.g.cpl/1000,1)+' MJ/K']];
+  document.getElementById('calcTbl').innerHTML=`<tr><th></th><th class="n">${tanks[0].g.name}</th><th class="n">${tanks[1].g.name}</th></tr>`+rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1](tanks[0])}</td><td class="n">${r[1](tanks[1])}</td></tr>`).join('');
+}
+function cmpTable(){
+  const G=Object.values(GAS),T=15,Pc=0.2+ATM;
+  const d=G.map(g=>{const rl=rhoL(g,T),rv1=rhoGas(g,ATM,T),Ts=tsat(g,Pc),rvs=rhoGas(g,Pc,Ts),rls=rhoL(g,Ts);
+    return{g,bp:g.bp,p15:psat(g,T)-ATM,L:Lh(g,T),rl,exp:rl/rv1,heat:rl*Lh(g,T)/1000,Ts,suck:rls/rvs,rel:g.M/28.96,cpl:g.cpl}});
+  const row=(lab,fn,hiFn)=>`<tr><td>${lab}</td>${d.map(x=>`<td class="n${hiFn&&hiFn(x)?' hi':''}">${fn(x)}</td>`).join('')}</tr>`;
+  const mx=k=>Math.max(...d.map(x=>x[k]));
+  document.getElementById('cmpTbl').innerHTML=`<tr><th></th>${d.map(x=>`<th class="gh" style="color:${C[x.g.col]}">${x.g.name} <span style="color:var(--ink-3);font-weight:500">${x.g.f}</span></th>`).join('')}</tr>`+
+   row('Kookpunt bij buitendruk',x=>nf(x.bp,1)+' °C')+
+   row('Druk bij 15 °C',x=>nf(x.p15,1)+' bar(o)')+
+   row('Molmassa',x=>nf(x.g.M,1)+' g/mol')+
+   row('Verdampingswarmte bij 15 °C',x=>nf(x.L,0)+' kJ/kg',x=>x.L===mx('L'))+
+   row('Soortelijke warmte vloeistof',x=>nf(x.cpl,1)+' kJ/kg·K',x=>x.cpl===mx('cpl'))+
+   row('1 m³ vloeistof wordt … damp (buitendruk, 15 °C)',x=>nf(x.exp,0)+' m³',x=>x.exp===mx('exp'))+
+   row('Warmte om 1 m³ rest te verdampen',x=>nf(x.heat,0)+' MJ',x=>x.heat===mx('heat'))+
+   row('Temperatuur bij afzuigen tot 0,2 bar(o)',x=>nf(x.Ts,0)+' °C',x=>x.Ts<cfg.Tmin)+
+   row('Te verwerken damp per m³ rest bij 0,2 bar(o)',x=>nf(x.suck,0)+' m³',x=>x.suck===mx('suck'))+
+   row('Damp t.o.v. lucht',x=>nf(x.rel,2)+' × '+(x.rel<1?'(stijgt)':'(zakt)'))+
+   row('Gevaar',x=>x.g.hazard);
+  const a=d[0],p=d[1];
+  document.getElementById('concl').innerHTML=`
+   <div><b>${nf(a.suck/p.suck,1)} × zoveel damp</b>Per m³ rest moet de compressor bij ammoniak ${nf(a.suck,0)} m³ damp wegzuigen, bij propaan ${nf(p.suck,0)} m³.</div>
+   <div><b>${nf(a.heat/p.heat,1)} × zoveel warmte</b>Die warmte moet door de tankwand naar binnen. Dat duurt uren.</div>
+   <div><b>Rond ${nf(a.Ts,0)} °C</b>Zo koud wordt ammoniak bij afzuigen tot 0,2 bar(o): kouder dan veel tanks mogen worden.</div>`;
+}
+
+/* ================= situaties ================= */
+const PRESETS=[
+ {id:'vol',name:'Volle tank afzuigen',fill:85,T:15,ctl:{suck:true},warp:300,
+  txt:'Beide tanks zijn voor 85 % gevuld. De compressor zuigt damp af. Let op hoe weinig de druk zakt en hoe de vloeistof kookt en afkoelt. Zolang er vloeistof is, maakt de tank zelf nieuwe damp.'},
+ {id:'rest',name:'Restvloeistof afzuigen na het lossen',fill:0.5,T:15,ctl:{suck:true},warp:300,
+  txt:'Het lossen is klaar, er staat nog 0,5 % rest in de tank. De compressor zuigt af tot 0,2 bar(o). Kijk hoe lang het duurt voordat de tank droog is, en hoe koud hij wordt. Ammoniak duurt veel langer en komt onder de ontwerptemperatuur.'},
+ {id:'terug',name:'Stoppen met afzuigen: de druk komt terug',fill:0.5,Tmode:'koud',ctl:{},warp:1200,
+  txt:'Je bent gestopt met afzuigen terwijl er nog een rest vloeistof in staat. De lading is koud en de druk is 0,2 bar(o). De buitenlucht warmt de tank op. Kijk hoe de druk vanzelf weer oploopt langs de dampspanningslijn.'},
+ {id:'droog',name:'Droge tank afzuigen',fill:0,T:15,P0:4,ctl:{suck:true},warp:300,
+  txt:'Geen vloeistof meer, alleen damp. Nu werken de gaswetten: elke m³ die de compressor wegzuigt, haalt echt gas weg. De druk zakt snel en de temperatuur blijft bijna gelijk. Butaan begint lager, omdat zijn dampspanning bij 15 °C maar 0,7 bar(o) is.'},
+ {id:'kouderop',name:'Damp terugpersen op een koude rest',fill:0.5,Tmode:'koud',ctl:{ret:true},warp:300,
+  txt:'Koude rest in de tank op 0,2 bar(o). Je perst warme damp terug tot 4 bar(o). De damp condenseert eerst op de koude vloeistof en het koude staal. De druk loopt pas op als de lading warmer wordt.'},
+ {id:'droogerop',name:'Damp terugpersen in een droge tank',fill:0,T:15,P0:0.2,ctl:{ret:true},warp:60,
+  txt:'Droge tank op 0,2 bar(o). Je perst damp terug tot 4 bar(o). Zonder vloeistof stijgt de druk direct. Vergelijk dit met de koude rest.'},
+ {id:'lossen',name:'Lossen zonder dampretour',fill:85,T:15,ctl:{pump:true},warp:300,
+  txt:'De pomp lost 100 m³/u. De dampruimte wordt groter, de druk zakt even en de vloeistof gaat koken om die ruimte te vullen. Zet daarna Damp terugpersen aan om de druk op peil te houden. Aan het eind zuigt de pomp droog en blijft er een rest staan.'},
+ {id:'water',name:'Water in een tank met damp',fill:0,T:15,P0:0.2,ctl:{},warp:10,
+  txt:'Beide tanks zijn droog en staan op 0,2 bar(o). Druk op Water sproeien. Ammoniakdamp lost op in het water, de druk valt weg tot onderdruk. Bij propaan of butaan gebeurt niets.'},
+ {id:'zon',name:'Te volle tank in de zon',fill:97,T:20,ctl:{},env:'zon',Tamb:35,warp:6000,
+  txt:'De tanks zijn te vol geladen: 97 % bij 20 °C. Volle zon en 35 °C. De vloeistof warmt langzaam op en zet uit. Eerst volgt de druk de dampspanning. Is de dampruimte weg, dan schiet de druk binnen een paar graden omhoog tot de veiligheidsklep. Daarom mag je maar tot 91 % vullen.'}
+];
+const selP=document.getElementById('selPreset');
+PRESETS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;selP.appendChild(o)});
+function applyPreset(id){
+  const p=PRESETS.find(x=>x.id===id);
+  init.fill=p.fill;init.Tmode=p.Tmode||'vast';if(p.T!=null)init.T=p.T;if(p.P0!=null)init.P0=p.P0;
+  Object.assign(ctl,{suck:false,ret:false,pump:false,suckTo:0.2,retTo:4,env:p.env||'dek',Tamb:p.Tamb??15},p.ctl);
+  setWarp(p.warp||300);
+  document.getElementById('opdr').innerHTML=`<b>${p.name}</b>${p.txt}`;
+  syncUI();reset();
+}
+
+/* ================= besturing ================= */
+let tanks=[];
+const $=id=>document.getElementById(id);
+function reset(){
+  simT=0;tanks=[makeTank(gasIds[0],'links'),makeTank(gasIds[1],'rechts')];
+  logEl.innerHTML='';sampleT=-1e9;sample();
+  log(`Start: ${tanks.map(t=>`${t.g.name} ${nf(t.st.P-ATM,2)} bar(o), ${nf(t.T,1)} °C, vulling ${nf(fillOf(t)*100,1)} %`).join(' · ')}`);
+  legends();cmpTable();drawAll(0);updateUI();
+}
+let sampleT=-1e9;
+function sample(){if(simT-sampleT<10)return;sampleT=simT;
+  for(const tk of tanks){tk.hist.push({t:simT,P:tk.st.P-ATM,T:tk.T});if(tk.hist.length>6000)tk.hist=tk.hist.filter((_,i)=>i%2===0)}}
+function setWarp(w){warp=w;document.querySelectorAll('#segWarp button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.w===w)))}
+document.querySelectorAll('#segWarp button').forEach(b=>b.onclick=()=>setWarp(+b.dataset.w));
+$('btnPause').onclick=()=>{paused=!paused;$('btnPause').setAttribute('aria-pressed',String(paused));$('btnPause').textContent=paused?'Verder':'Pauze'};
+$('btnReset').onclick=()=>reset();
+$('btnExpert').onclick=()=>{expert=!expert;$('btnExpert').setAttribute('aria-pressed',String(expert));document.querySelectorAll('[data-expert]').forEach(e=>e.hidden=!expert)};
+function bindTog(id,key){$(id).onclick=()=>{ctl[key]=!ctl[key];if(key==='suck'&&ctl.suck&&ctl.ret){ctl.ret=false}if(key==='ret'&&ctl.ret&&ctl.suck){ctl.suck=false}syncUI();log(`${({suck:'Damp afzuigen',ret:'Damp terugpersen',pump:'Vloeistof lossen'})[key]} ${ctl[key]?'aan':'uit'}.`)}}
+bindTog('tgSuck','suck');bindTog('tgRet','ret');bindTog('tgPump','pump');
+const fmtBar=v=>nf(v,2)+' bar';
+const sliders=[['suckCap',v=>ctl.suckCap=v,v=>v+' m³/u'],['suckTo',v=>ctl.suckTo=v,fmtBar],['retRate',v=>ctl.retRate=v,v=>v+' kg/u'],['retTo',v=>ctl.retTo=v,v=>nf(v,1)+' bar'],['retT',v=>ctl.retT=v,v=>v+' °C'],
+ ['pumpCap',v=>ctl.pumpCap=v,v=>v+' m³/u'],['tAmb',v=>ctl.Tamb=v,v=>nf(v,0)+' °C'],
+ ['iFill',v=>init.fill=v,v=>nf(v,1)+' %'],['iT',v=>init.T=v,v=>nf(v,0)+' °C'],['iP0',v=>init.P0=v,v=>nf(v,1)+' bar'],
+ ['xV',v=>cfg.V=v,v=>v+' m³'],['xSteel',v=>cfg.steel=v,v=>v+' t'],['xTmin',v=>{cfg.Tmin=v;cmpTable()},v=>nf(v,0)+' °C'],['xRest',v=>cfg.rest=v,v=>nf(v,1)+' %'],['xValve',v=>cfg.valve=v,v=>nf(v,1)+' bar']];
+const getV={suckCap:()=>ctl.suckCap,suckTo:()=>ctl.suckTo,retRate:()=>ctl.retRate,retTo:()=>ctl.retTo,retT:()=>ctl.retT,pumpCap:()=>ctl.pumpCap,tAmb:()=>ctl.Tamb,iFill:()=>init.fill,iT:()=>init.T,iP0:()=>init.P0,xV:()=>cfg.V,xSteel:()=>cfg.steel,xTmin:()=>cfg.Tmin,xRest:()=>cfg.rest,xValve:()=>cfg.valve};
+sliders.forEach(([id,set,fmt])=>{const el=$(id),o=$('o-'+id);el.addEventListener('input',()=>{const v=+el.value;set(v);o.textContent=fmt(v);if(id==='iFill')beginRows()})});
+$('iTmode').onchange=e=>{init.Tmode=e.target.value;beginRows()};
+function beginRows(){$('rowT').hidden=init.Tmode==='koud';$('rowP0').hidden=init.fill>0;$('p0hint').hidden=init.fill>0}
+$('btnBegin').onclick=()=>reset();
+document.querySelectorAll('#segEnv button').forEach(b=>b.onclick=()=>{ctl.env=b.dataset.e;syncUI()});
+$('btnWater').onclick=()=>{for(const tk of tanks){tk.mw+=1000;tk.Cw+=1000*4.18;tk.U+=1000*4.18*ctl.Tamb;solve(tk)}log('1 m³ water in beide tanks gesproeid.','warn')};
+for(const [i,id] of [[0,'gasA'],[1,'gasB']]){const s=$(id);Object.values(GAS).forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name;s.appendChild(o)});s.value=gasIds[i];s.onchange=()=>{gasIds[i]=s.value;reset()}}
+selP.onchange=()=>applyPreset(selP.value);
+function syncUI(){
+  for(const [id,key] of [['tgSuck','suck'],['tgRet','ret'],['tgPump','pump']]){$(id).setAttribute('aria-pressed',String(ctl[key]));$(id).querySelector('.st').textContent=ctl[key]?'AAN':'UIT'}
+  sliders.forEach(([id,,fmt])=>{const v=getV[id]();$(id).value=v;$('o-'+id).textContent=fmt(v)});
+  $('iTmode').value=init.Tmode;beginRows();
+  document.querySelectorAll('#segEnv button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.e===ctl.env)));
+}
+function updateUI(){
+  ro(tanks[0],$('roA'));ro(tanks[1],$('roB'));
+  [['pillA',0],['pillB',1]].forEach(([id,i])=>{const [c,t]=pill(tanks[i]);const e=$(id);e.className='pill '+c;e.textContent=t});
+  $('chTime').textContent=fmtClock(simT);$('chAmb').textContent=nf(ctl.Tamb,0)+' °C'+(ctl.env==='zon'?' + zon':ctl.env==='iso'?' · geïsoleerd':'');
+  const acts=[ctl.suck&&'afzuigen',ctl.ret&&'terugpersen',ctl.pump&&'lossen'].filter(Boolean);$('chAct').textContent=acts.length?'Bezig: '+acts.join(', '):'Geen handeling';
+  if(expert)calcTable();
+}
+
+/* ================= lus ================= */
+let last=performance.now(),uiT=0,tAnim=0;
+function drawAll(dtr){drawTank(tanks[0],$('cvA'),dtr,tAnim);drawTank(tanks[1],$('cvB'),dtr,tAnim);drawPT();drawTime()}
+function frame(now){
+  const dtr=Math.min(0.1,(now-last)/1000);last=now;
+  if(!paused){tAnim+=dtr;let rem=dtr*warp;while(rem>1e-6){const h=Math.min(warp>2000?2:1,rem);for(const tk of tanks)step(tk,h);simT+=h;rem-=h;sample()}for(const tk of tanks)checks(tk)}
+  drawAll(dtr);
+  uiT+=dtr;if(uiT>0.2){uiT=0;updateUI()}
+  requestAnimationFrame(frame);
+}
+new ResizeObserver(()=>drawAll(0)).observe(document.body);
+selP.value='rest';applyPreset('rest');
+requestAnimationFrame(frame);
+})();
+</script>
