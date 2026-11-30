@@ -16,7 +16,7 @@
   --liquid:#2A7FA0; --vapor:#9FD0E2; --tankfill:#FBFCFC; --steel:#5E6E77; --frost:#FFFFFF; --water:#7FC6B8;
   --heat:#D9481C; --cold:#2F7FD0;
   --ok:#2E7D4F; --warn:#B86A00; --bad:#C0392B;
-  --nh3:#C23C7E; --c3:#2169B0; --c4:#7E4DB8;
+  --nh3:#C23C7E; --c3:#2169B0; --c4:#7E4DB8; --ic4:#4F55B8; --vcm:#A35A00; --bd:#1E8A7A;
   --f-ui:"Barlow Semi Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
   --f-num:"Azeret Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
 }
@@ -27,7 +27,7 @@
     --liquid:#2F86A8; --vapor:#2B5F72; --tankfill:#13222A; --steel:#8FA2AB; --frost:#DDEBF2; --water:#3E9C8B;
     --heat:#F06A3C; --cold:#5AA8F0;
     --ok:#5CC08A; --warn:#E5A23A; --bad:#F06B5D;
-    --nh3:#EB6FAA; --c3:#5A9FE6; --c4:#B48BE6;
+    --nh3:#EB6FAA; --c3:#5A9FE6; --c4:#B48BE6; --ic4:#9599F0; --vcm:#E0A050; --bd:#4CC3B0;
     color-scheme:dark;
   }
 }
@@ -37,7 +37,7 @@
   --liquid:#2F86A8; --vapor:#2B5F72; --tankfill:#13222A; --steel:#8FA2AB; --frost:#DDEBF2; --water:#3E9C8B;
   --heat:#F06A3C; --cold:#5AA8F0;
   --ok:#5CC08A; --warn:#E5A23A; --bad:#F06B5D;
-  --nh3:#EB6FAA; --c3:#5A9FE6; --c4:#B48BE6;
+  --nh3:#EB6FAA; --c3:#5A9FE6; --c4:#B48BE6; --ic4:#9599F0; --vcm:#E0A050; --bd:#4CC3B0;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -143,7 +143,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 .bars .bx{background:var(--panel-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .bars .bx h3{margin:0;font-size:14.5px;font-weight:700}
 .bars .bx p{margin:2px 0 0;font-size:13.5px;color:var(--ink-2);line-height:1.4}
-.brow{display:grid;grid-template-columns:72px minmax(0,1fr) 78px;align-items:center;gap:8px;font-size:13.5px}
+.brow{display:grid;grid-template-columns:76px minmax(0,1fr) 74px;align-items:center;gap:8px;font-size:13.5px}
 .brow .tr{height:14px;background:var(--panel);border-radius:3px;overflow:hidden;border:1px solid var(--line)}
 .brow .tr i{display:block;height:100%}
 .brow b{font-family:var(--f-num);font-weight:500;font-size:12.5px;text-align:right}
@@ -160,7 +160,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 .legend i.d{background:none!important;border-top:3px dashed currentColor;height:0}
 .tblw{overflow-x:auto}
-.cmp{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px}
+.cmp{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px}
 .cmp th,.cmp td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .cmp th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .cmp td.n{font-family:var(--f-num);font-size:13.5px;white-space:nowrap}
@@ -321,13 +321,13 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
         <div class="tblw"><table class="cmp">
           <tr><th></th><th>Gewicht liter</th><th>Molmassa</th><th>Mol per liter</th><th>Liter damp per liter</th><th>Warmte per liter</th><th>Kookpunt</th><th>Temp. bij 0,2 bar(o)</th></tr>
           <tr class="nh3"><td style="color:var(--nh3)">Ammoniak</td><td class="n">680 g</td><td class="n">17</td><td class="n">40</td><td class="n">~950 l</td><td class="n">~930 kJ</td><td class="n">−33 °C</td><td class="n">~−30 °C</td></tr>
-          <tr><td>VCM</td><td class="n">970 g</td><td class="n">62,5</td><td class="n">15,5</td><td class="n">~370 l</td><td class="n">~320 kJ</td><td class="n">−13 °C</td><td class="n">~−9 °C</td></tr>
-          <tr><td>Butadieen</td><td class="n">650 g</td><td class="n">54</td><td class="n">12</td><td class="n">~290 l</td><td class="n">~270 kJ</td><td class="n">−4 °C</td><td class="n">~0 °C</td></tr>
+          <tr><td style="color:var(--vcm)">VCM</td><td class="n">970 g</td><td class="n">62,5</td><td class="n">15,5</td><td class="n">~370 l</td><td class="n">~320 kJ</td><td class="n">−13 °C</td><td class="n">~−9 °C</td></tr>
+          <tr><td style="color:var(--bd)">Butadieen</td><td class="n">650 g</td><td class="n">54</td><td class="n">12</td><td class="n">~290 l</td><td class="n">~270 kJ</td><td class="n">−4 °C</td><td class="n">~0 °C</td></tr>
           <tr><td style="color:var(--c3)">Propaan</td><td class="n">580 g</td><td class="n">44</td><td class="n">13</td><td class="n">~310 l</td><td class="n">~250 kJ</td><td class="n">−42 °C</td><td class="n">~−38 °C</td></tr>
           <tr><td style="color:var(--c4)">Butaan</td><td class="n">600 g</td><td class="n">58</td><td class="n">10</td><td class="n">~250 l</td><td class="n">~230 kJ</td><td class="n">−0,5 °C</td><td class="n">~+4 °C</td></tr>
-          <tr><td>Isobutaan</td><td class="n">590 g</td><td class="n">58</td><td class="n">10</td><td class="n">~240 l</td><td class="n">~220 kJ</td><td class="n">−12 °C</td><td class="n">~−7 °C</td></tr>
+          <tr><td style="color:var(--ic4)">Isobutaan</td><td class="n">590 g</td><td class="n">58</td><td class="n">10</td><td class="n">~240 l</td><td class="n">~220 kJ</td><td class="n">−12 °C</td><td class="n">~−7 °C</td></tr>
         </table></div>
-        <p class="hint">Gewicht per liter rond het kookpunt, damp bij buitendruk en 15 °C. Afgeronde waarden. VCM, butadieen en isobutaan zitten niet in de simulator zelf.</p>
+        <p class="hint">Gewicht per liter rond het kookpunt, damp bij buitendruk en 15 °C. Afgeronde waarden. Alle zes kun je hierboven als lading kiezen.</p>
         <h3>Kijk niet alleen naar de molmassa</h3>
         <p>VCM heeft een hoge molmassa (62,5), maar de vloeistof is ook heel zwaar: bijna een kilo per liter. Daardoor zitten er per liter <b>meer</b> moleculen in dan in propaan of butaan, en kost een liter rest VCM iets meer tijd om weg te koken dan een liter propaan. Ammoniak duurt nog altijd ongeveer drie keer zo lang als VCM. Reken je per kilo, dan is VCM juist het snelst weg.</p>
         <h3>Hoe koud en hoe lang zijn twee verschillende dingen</h3>
@@ -395,9 +395,12 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
         <p><b>Ammoniak en water.</b> Ammoniak lost heel goed op in water. Spuit je water in een tank met ammoniakdamp, dan verdwijnt de damp en zakt de druk naar onderdruk. Een tank die daar niet op berekend is, kan indeuken. Probeer het met Water sproeien.</p>
         <p><b>Geen lucht of CO₂.</b> Zuurstof met ammoniak geeft spanningscorrosie in koolstofstaal. CO₂ vormt met ammoniak vaste stof (carbamaat). Ontgassen gaat met stikstof, en pas als de vloeistof weg is.</p>
       </div></details>
-      <details><summary>7. Propaan en butaan</summary><div class="tx">
+      <details><summary>7. Propaan, butaan, isobutaan, VCM en butadieen</summary><div class="tx">
         <p><b>Propaan</b> kookt bij −42 °C en wordt bij afzuigen dus het koudst. Maar een rest propaan is veel sneller weg: per liter minder damp en minder warmte. De damp is zwaarder dan lucht en brandbaar.</p>
         <p><b>Butaan</b> kookt net onder 0 °C. Bij afzuigen tot 0,2 bar(o) wordt het maar ongeveer +4 °C. Wel staat een butaantank bij vorst vanzelf al in onderdruk.</p>
+        <p><b>Isobutaan</b> kookt bij −12 °C. Bij afzuigen tot 0,2 bar(o) wordt het ongeveer −7 °C: onder nul, maar boven een ontwerptemperatuur van −10 °C. Per liter gedraagt het zich bijna als butaan.</p>
+        <p><b>VCM</b> (vinylchloride) kookt bij −13 °C en bij 0,2 bar(o) wordt het ongeveer −9 °C. De vloeistof is zwaar, bijna een kilo per liter, dus per liter zitten er toch veel moleculen in: meer dan bij propaan. De vloeistof houdt per graad weinig warmte vast (soortelijke warmte 1,2), dus hij koelt bij afzuigen snel af. De damp is ruim twee keer zo zwaar als lucht. VCM is brandbaar, giftig en kankerverwekkend.</p>
+        <p><b>Butadieen</b> kookt bij −4 °C en wordt bij 0,2 bar(o) ongeveer 0 °C. Het is brandbaar en kan met zuurstof en warmte gaan polymeriseren. Daarom wordt het vervoerd met een remmer (inhibitor) en zonder lucht in de tank.</p>
       </div></details>
       <details data-expert hidden><summary>8. Het rekenmodel (expert)</summary><div class="tx">
         <p>Per tank: massa vloeistof <i>m<sub>v</sub></i>, massa damp <i>m<sub>d</sub></i> en energie-inhoud <i>U</i> van lading plus staal (plus eventueel water). Elke seconde gesimuleerde tijd tellen de stromen op: laadpomp, lospomp, compressor, dampretour (op drukverschil), veiligheidsklep, warmte van buiten.</p>
@@ -417,7 +420,10 @@ const TT=[-60,-50,-40,-30,-20,-10,0,10,20,30,40,50,60];
 const GAS={
  ammoniak:{id:'ammoniak',name:'Ammoniak',f:'NH₃',M:17.03,P:[0.22,0.41,0.72,1.19,1.90,2.91,4.29,6.15,8.57,11.67,15.55,20.33,26.15],cpl:4.70,cpv:2.20,Lb:1370,bp:-33.3,rl0:638,drl:1.40,col:'nh3',hazard:'giftig, bijtend'},
  propaan:{id:'propaan',name:'Propaan',f:'C₃H₈',M:44.10,P:[0.43,0.70,1.11,1.68,2.44,3.45,4.74,6.36,8.36,10.79,13.69,17.13,21.20],cpl:2.50,cpv:1.67,Lb:426,bp:-42.1,rl0:528,drl:1.30,col:'c3',hazard:'brandbaar'},
- butaan:{id:'butaan',name:'Butaan',f:'C₄H₁₀',M:58.12,P:[0.05,0.10,0.18,0.29,0.45,0.69,1.03,1.48,2.08,2.83,3.79,4.96,6.40],cpl:2.40,cpv:1.68,Lb:386,bp:-0.5,rl0:601,drl:1.10,col:'c4',hazard:'brandbaar'}
+ butaan:{id:'butaan',name:'Butaan',f:'C₄H₁₀',M:58.12,P:[0.05,0.10,0.18,0.29,0.45,0.69,1.03,1.48,2.08,2.83,3.79,4.96,6.40],cpl:2.40,cpv:1.68,Lb:386,bp:-0.5,rl0:601,drl:1.10,col:'c4',hazard:'brandbaar'},
+ isobutaan:{id:'isobutaan',name:'Isobutaan',f:'i-C₄H₁₀',M:58.12,P:[0.095,0.17,0.29,0.47,0.73,1.09,1.57,2.20,3.02,4.04,5.30,6.85,8.70],cpl:2.40,cpv:1.65,Lb:366,bp:-11.7,rl0:582,drl:1.25,col:'ic4',hazard:'brandbaar'},
+ vcm:{id:'vcm',name:'VCM',f:'C₂H₃Cl',M:62.50,P:[0.10,0.18,0.30,0.50,0.78,1.17,1.70,2.39,3.28,4.39,5.75,7.40,9.40],cpl:1.17,cpv:0.86,Lb:330,bp:-13.4,rl0:947,drl:1.80,col:'vcm',hazard:'brandbaar, giftig, kankerverwekkend'},
+ butadieen:{id:'butadieen',name:'Butadieen',f:'C₄H₆',M:54.09,P:[0.06,0.11,0.19,0.32,0.52,0.80,1.20,1.71,2.40,3.25,4.33,5.60,7.10],cpl:2.20,cpv:1.45,Lb:416,bp:-4.4,rl0:645,drl:1.20,col:'bd',hazard:'brandbaar, kan polymeriseren'}
 };
 for(const g of Object.values(GAS)){g.lnP=g.P.map(Math.log);g.Rs=RU/g.M;g.hg0=g.cpl*g.bp+g.Lb-g.cpv*g.bp}
 const KB=3000;
@@ -544,7 +550,7 @@ function pill(tk){
 
 /* ================= kleuren en canvas ================= */
 const C={};
-function readColors(){const s=getComputedStyle(document.documentElement);['bg','panel','panel-2','line','ink','ink-2','ink-3','accent','liquid','vapor','tankfill','steel','frost','water','heat','cold','ok','warn','bad','nh3','c3','c4'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim())}
+function readColors(){const s=getComputedStyle(document.documentElement);['bg','panel','panel-2','line','ink','ink-2','ink-3','accent','liquid','vapor','tankfill','steel','frost','water','heat','cold','ok','warn','bad','nh3','c3','c4','ic4','vcm','bd'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim())}
 readColors();
 const recolor=()=>{readColors();legends();bars();cmpTable();drawAll(0)};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
@@ -739,11 +745,11 @@ function drawPT(){
   txt(c,'ontwerptemp.',X(cfg.Tmin)-4,y0+10,{size:12,w:600,color:C.cold,align:'right'});
   txt(c,'buitendruk',x1-4,Y(0)-5,{size:11.5,w:500,color:C['ink-3'],align:'right'});
   c.save();c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();
-  const seen=new Set();
+  const seen=new Set();let ly0=null;
   for(const tk of tanks){if(seen.has(tk.g.id))continue;seen.add(tk.g.id);
     c.beginPath();for(let T=T0;T<=T1;T+=1){const p=psat(tk.g,T)-ATM;T===T0?c.moveTo(X(T),Y(p)):c.lineTo(X(T),Y(p))}
     c.lineWidth=3;c.strokeStyle=gcol(tk);c.globalAlpha=.55;c.stroke();c.globalAlpha=1;
-    const pl=seen.size===1?13:9,Tl=Math.min(55,tsat(tk.g,pl+ATM));txt(c,tk.g.name,X(Tl)-8,Y(pl),{size:13,w:700,color:gcol(tk),align:'right',base:'middle'});
+    const pl=seen.size===1?13:9,Tl=Math.min(50,tsat(tk.g,pl+ATM));let ly=Y(psat(tk.g,Tl)-ATM)-2;if(ly0!=null&&Math.abs(ly-ly0)<18)ly=ly0+18;ly0=ly;txt(c,tk.g.name,X(Tl)-8,ly,{size:13,w:700,color:gcol(tk),align:'right',base:'middle'});
     c.beginPath();c.arc(X(tk.g.bp),Y(0),4.5,0,7);c.fillStyle=gcol(tk);c.fill()}
   tanks.forEach((tk,i)=>{const H=tk.hist;if(H.length>1){c.beginPath();H.forEach((p,j)=>{j?c.lineTo(X(p.T),Y(p.P)):c.moveTo(X(p.T),Y(p.P))});c.lineWidth=2;c.strokeStyle=tcol(i);c.setLineDash(i?[5,4]:[]);c.stroke();c.setLineDash([])}
     const x=X(tk.T),y=Y(tk.st.P-ATM);c.beginPath();c.arc(x,y,7,0,7);c.fillStyle=tcol(i);c.fill();c.lineWidth=2.5;c.strokeStyle=C.panel;c.stroke()});
@@ -792,7 +798,7 @@ function bars(){
     box('Zo koud wordt het bij afzuigen tot 0,2 bar(o)',x=>x.Ts,'°C',0,'Langere balk is kouder. Propaan wordt het koudst, omdat het kookpunt het laagst is.','temp')+
     box('Warmte nodig om 1 liter te verdampen',x=>x.heat,'kJ',0,'Ammoniak heeft per liter ongeveer 4 keer zoveel energie nodig. Die warmte moet door de tankwand naar binnen.')+
     box('Zoveel liter damp maakt 1 liter vloeistof',x=>x.exp,'l',0,'Bij buitendruk en 15 °C. Ammoniakmoleculen zijn licht, dus per liter vloeistof veel meer damp.')+
-    box('Afkoeling als 1 % van de vloeistof verdampt',x=>x.k1,'°C',1,'Per verdampte kilo koelt ammoniak zijn eigen vloeistof wel het hardst af. Maar die kilo is ook 2,6 keer zoveel damp om weg te zuigen.');
+    box('Afkoeling als 1 % van de vloeistof verdampt',x=>x.k1,'°C',1,'Per verdampte kilo koelen ammoniak en VCM hun eigen vloeistof het hardst af. VCM omdat de vloeistof per graad weinig warmte vasthoudt. Een kilo ammoniak is daarbij ook 2,6 keer zoveel damp als een kilo propaan.');
   const a=d[0],p=d[1],b=d[2];
   document.getElementById('aanboord').innerHTML=`
    <div><b style="color:${C.nh3}">Ammoniak</b>Elke liter rest is een grote voorraad kou. Het kookt lang door: ${nf(a.suck,0)} m³ damp per m³ rest. De tank blijft uren koud en alle damp moet naar de wal.</div>
