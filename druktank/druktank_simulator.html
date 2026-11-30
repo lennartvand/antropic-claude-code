@@ -551,7 +551,7 @@ new MutationObserver(recolor).observe(document.documentElement,{attributes:true,
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const nf=(x,d=1)=>(Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toFixed(d).replace('.',',').replace('-','−');
 const F=(w,s,mono)=>`${w} ${s}px ${mono?'"Azeret Mono",ui-monospace,monospace':'"Barlow Semi Condensed","Arial Narrow",sans-serif'}`;
-function hex(c){c=c.trim();if(c[0]!=='#')return[128,128,128];if(c.length===4)c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
+function hex(c){c=c.trim();if(c.startsWith('rgb'))return c.slice(c.indexOf('(')+1,-1).split(',').slice(0,3).map(Number);if(c[0]!=='#')return[128,128,128];if(c.length===4)c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
 function mix(a,b,f){const A=hex(a),B=hex(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*f)).join(',')+')'}
 function setup(cv,W,H){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;const w=Math.max(1,Math.round(r.width*d)),hh=Math.round(r.width*H/W*d);if(cv.width!==w||cv.height!==hh){cv.width=w;cv.height=hh}const c=cv.getContext('2d');c.setTransform(cv.width/W,0,0,cv.width/W,0,0);return c}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -564,66 +564,127 @@ const TW=640,TH=410,TX=120,TY=180,TL=350,TD=150,TR=75;
 const XV=330,XL=290,XI=230,YV=38,YC=84,YT=110,YL=124,YI=148,YS=138; // leidingen
 const HIT=[
   {k:'VW',x:84,y:YV,r:14},{k:'VR',x:190,y:YV,r:14},{k:'VC',x:150,y:YC,r:14},{k:'comp',x:205,y:YC,r:19},{k:'VT',x:XV,y:YT,r:14},
-  {k:'VL',x:100,y:YL,r:14},{k:'VI',x:170,y:YI,r:14},{k:'laadpomp',x:84,y:YI,r:16},{k:'lospomp',x:XL,y:TY+TD-14,r:18}];
+  {k:'VL',x:92,y:YL,r:14},{k:'VI',x:170,y:YI,r:14},{k:'laadpomp',x:84,y:YI,r:16},{k:'lospomp',x:XL,y:TY+TD-14,r:18}];
 function levelFrac(f){if(f<=0)return 0;if(f>=1)return 1;let lo=0,hi=1;for(let i=0;i<30;i++){const h=(lo+hi)/2,th=2*Math.acos(1-2*h),a=(th-Math.sin(th))/(2*Math.PI);if(a<f)lo=h;else hi=h}return(lo+hi)/2}
 function capsule(c){rr(c,TX,TY,TL,TD,TR)}
-function pipe(c,pts,flow,col,t,rev){c.lineJoin='round';c.lineCap='round';c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))c.lineTo(p[0],p[1]);
-  c.lineWidth=9;c.strokeStyle=C.steel;c.stroke();c.lineWidth=5;c.strokeStyle=C.tankfill;c.stroke();
-  if(flow){c.setLineDash([7,8]);c.lineDashOffset=RM.matches?0:(rev?1:-1)*t*30;c.lineWidth=4;c.strokeStyle=col;c.stroke();c.setLineDash([])}}
-function valve(c,x,y,open,vert,label,lx,ly,al){c.save();c.translate(x,y);if(vert)c.rotate(Math.PI/2);c.beginPath();c.moveTo(-9,-8);c.lineTo(9,8);c.lineTo(9,-8);c.lineTo(-9,8);c.closePath();c.fillStyle=open?C.ok:C.bad;c.fill();c.lineWidth=1.8;c.strokeStyle=C.ink;c.stroke();c.restore();
-  if(label)txt(c,label,x+(lx||0),y+(ly||-13),{size:12,w:600,color:C['ink-2'],align:al||'center'})}
-function pumpIcon(c,x,y,r,on,err,t,label,lx,ly){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=on?C.accent:C.panel;c.fill();c.lineWidth=err?3:2;c.strokeStyle=err?C.bad:C.ink;c.stroke();
-  const a=on&&!RM.matches&&!paused?t*7:0;c.strokeStyle=on?C['accent-ink']:C.ink;c.lineWidth=2;for(let i=0;i<3;i++){const b=a+i*2.094;ln(c,x,y,x+Math.cos(b)*(r-4),y+Math.sin(b)*(r-4))}
-  if(label)txt(c,label,x+(lx||0),y+(ly||r+12),{size:12,w:600,color:C['ink-2'],align:'center'})}
+/* ---- tekenhulpen ---- */
+const steelD=()=>mix(C.steel,C.ink,0.35), steelL=()=>mix(C.steel,C.tankfill,0.6);
+function pipePath(c,pts){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))c.lineTo(p[0],p[1])}
+function pipe(c,pts,flow,col,t,rev){
+  c.lineJoin='miter';c.lineCap='butt';
+  pipePath(c,pts);c.lineWidth=10;c.strokeStyle=steelD();c.stroke();
+  pipePath(c,pts);c.lineWidth=7;c.strokeStyle=steelL();c.stroke();
+  if(flow){pipePath(c,pts);c.setLineDash([6,6]);c.lineDashOffset=RM.matches?0:(rev?1:-1)*t*30;c.lineWidth=4;c.strokeStyle=col;c.stroke();c.setLineDash([])}
+  else{pipePath(c,pts);c.lineWidth=1.2;c.strokeStyle=mix(C.tankfill,'#ffffff',0.6);c.globalAlpha=.7;c.stroke();c.globalAlpha=1}
+}
+function flange(c,x,y,vert){c.fillStyle=steelD();if(vert)c.fillRect(x-8,y-2,16,4);else c.fillRect(x-2,y-8,4,16)}
+function tag(c,s,x,y,o={}){c.font=F(o.w||600,o.size||11.5);const w=c.measureText(s).width+8,al=o.align||'center',x0=al==='center'?x-w/2:al==='right'?x-w:x;
+  rr(c,x0,y-9,w,15,3);c.fillStyle=C.panel;c.globalAlpha=.92;c.fill();c.globalAlpha=1;c.lineWidth=1;c.strokeStyle=o.border||C.line;c.stroke();
+  txt(c,s,x0+w/2,y+3,{size:o.size||11.5,w:o.w||600,color:o.color||C['ink-2'],align:'center'})}
+function valve(c,x,y,open,vert,label,lx,ly,al){
+  c.save();c.translate(x,y);if(vert)c.rotate(Math.PI/2);
+  flange(c,-13,0,false);flange(c,13,0,false);
+  c.beginPath();c.moveTo(-10,-8);c.lineTo(10,8);c.lineTo(10,-8);c.lineTo(-10,8);c.closePath();
+  c.fillStyle=open?C.ok:C.bad;c.fill();c.lineWidth=1.6;c.strokeStyle=C.ink;c.stroke();
+  c.strokeStyle=C.ink;c.lineWidth=2;ln(c,0,0,0,-13);
+  c.lineWidth=3.5;c.lineCap='round';c.strokeStyle=open?C.ok:C.bad;
+  if(open)ln(c,-9,-13,9,-13);else ln(c,0,-22,0,-13);
+  c.beginPath();c.arc(0,-13,2.6,0,7);c.fillStyle=C.ink;c.fill();
+  c.restore();
+  if(label)tag(c,label,x+(lx||0),y+(ly||-26),{align:al});
+}
+function pumpIcon(c,x,y,r,on,err,t,label,lx,ly,motor){
+  if(motor){c.strokeStyle=C.ink;c.lineWidth=3;ln(c,x,y+r,x,y+r+6);rr(c,x-9,y+r+6,18,13,2);c.fillStyle=on?C.accent:steelL();c.fill();c.lineWidth=1.4;c.strokeStyle=C.ink;c.stroke();
+    c.strokeStyle=on?C['accent-ink']:C.ink;c.lineWidth=1;for(let i=-5;i<=5;i+=3.3)ln(c,x+i,y+r+8,x+i,y+r+17);txt(c,'M',x+12,y+r+16,{size:9,w:700,color:C['ink-3']})}
+  const g=c.createRadialGradient(x-r*.35,y-r*.35,1,x,y,r);g.addColorStop(0,on?mix(C.accent,'#ffffff',.35):C.tankfill);g.addColorStop(1,on?C.accent:steelL());
+  c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=g;c.fill();c.lineWidth=err?3:1.8;c.strokeStyle=err?C.bad:C.ink;c.stroke();
+  const a=on&&!RM.matches&&!paused?t*7:0;c.strokeStyle=on?C['accent-ink']:C.ink;c.lineWidth=1.6;
+  for(let i=0;i<5;i++){const b=a+i*1.2566;c.beginPath();c.moveTo(x+Math.cos(b)*2,y+Math.sin(b)*2);c.quadraticCurveTo(x+Math.cos(b+.5)*r*.55,y+Math.sin(b+.5)*r*.55,x+Math.cos(b+.9)*(r-3),y+Math.sin(b+.9)*(r-3));c.stroke()}
+  c.beginPath();c.arc(x,y,2.2,0,7);c.fillStyle=C.ink;c.fill();
+  if(label)tag(c,label,x+(lx||0),y+(ly||r+14));
+}
+function compressor(c,x,y,on,err,t){
+  rr(c,x-24,y-17,48,34,4);c.fillStyle=C['panel-2'];c.fill();c.lineWidth=err?3:1.6;c.strokeStyle=err?C.warn:C.ink;c.stroke();
+  c.fillStyle=steelD();c.fillRect(x-26,y+15,52,4);
+  c.beginPath();c.arc(x-4,y,12,0,7);c.fillStyle=on?C.accent:C.tankfill;c.fill();c.lineWidth=1.8;c.strokeStyle=C.ink;c.stroke();
+  c.beginPath();c.moveTo(x-14,y-6);c.lineTo(x+6,y-3);c.moveTo(x-14,y+6);c.lineTo(x+6,y+3);c.strokeStyle=on?C['accent-ink']:C.ink;c.lineWidth=1.6;c.stroke();
+  rr(c,x+10,y-7,11,14,2);c.fillStyle=on?C.accent:steelL();c.fill();c.lineWidth=1.2;c.strokeStyle=C.ink;c.stroke();
+  if(on&&!RM.matches&&!paused){const a=t*9;c.strokeStyle=C['accent-ink'];c.lineWidth=1.5;ln(c,x-4,y,x-4+Math.cos(a)*8,y+Math.sin(a)*8)}
+}
 function gauge(c,cx,cy,r,v,eq){
   const MIN=-1,MAX=20,a0=Math.PI*.75,a1=Math.PI*2.25,A=x=>a0+(a1-a0)*clamp((x-MIN)/(MAX-MIN));
-  c.beginPath();c.arc(cx,cy,r,0,7);c.fillStyle=C.tankfill;c.fill();c.lineWidth=2.5;c.strokeStyle=C.ink;c.stroke();
+  c.beginPath();c.arc(cx,cy,r+4,0,7);c.fillStyle=steelD();c.fill();
+  c.beginPath();c.arc(cx,cy,r+1.5,0,7);c.fillStyle=steelL();c.fill();
+  c.beginPath();c.arc(cx,cy,r-1,0,7);c.fillStyle=C.tankfill;c.fill();
   c.beginPath();c.arc(cx,cy,r-7,A(cfg.valve),a1);c.lineWidth=5;c.strokeStyle=C.bad;c.stroke();
   c.beginPath();c.arc(cx,cy,r-7,a0,A(0));c.lineWidth=5;c.strokeStyle=C.warn;c.stroke();
-  c.strokeStyle=C.ink;c.lineWidth=1.5;
-  for(let i=0;i<=20;i+=5){const a=A(i);ln(c,cx+Math.cos(a)*(r-3),cy+Math.sin(a)*(r-3),cx+Math.cos(a)*(r-12),cy+Math.sin(a)*(r-12));txt(c,String(i),cx+Math.cos(a)*(r-21),cy+Math.sin(a)*(r-21)+1,{size:10.5,w:500,color:C['ink-2'],align:'center',base:'middle'})}
-  if(eq!=null){const a=A(eq);c.strokeStyle=C.cold;c.lineWidth=4;ln(c,cx+Math.cos(a)*(r-1),cy+Math.sin(a)*(r-1),cx+Math.cos(a)*(r-14),cy+Math.sin(a)*(r-14))}
-  const a=A(v);c.strokeStyle=C.heat;c.lineWidth=3;ln(c,cx,cy,cx+Math.cos(a)*(r-9),cy+Math.sin(a)*(r-9));
-  c.beginPath();c.arc(cx,cy,4,0,7);c.fillStyle=C.ink;c.fill();
+  c.strokeStyle=C.ink;
+  for(let i=-1;i<=20;i++){const a=A(i),maj=i%5===0;c.lineWidth=maj?1.6:0.8;ln(c,cx+Math.cos(a)*(r-3),cy+Math.sin(a)*(r-3),cx+Math.cos(a)*(r-(maj?12:8)),cy+Math.sin(a)*(r-(maj?12:8)));
+    if(maj&&i>=0)txt(c,String(i),cx+Math.cos(a)*(r-21),cy+Math.sin(a)*(r-21)+1,{size:10.5,w:600,color:C['ink-2'],align:'center',base:'middle'})}
+  txt(c,'bar',cx,cy+r*.42,{size:9.5,w:600,color:C['ink-3'],align:'center'});
+  if(eq!=null){const a=A(eq);c.save();c.translate(cx+Math.cos(a)*(r+1),cy+Math.sin(a)*(r+1));c.rotate(a);c.beginPath();c.moveTo(-2,0);c.lineTo(8,-5);c.lineTo(8,5);c.closePath();c.fillStyle=C.cold;c.fill();c.restore()}
+  const a=A(v);c.strokeStyle=C.heat;c.lineWidth=2.6;c.lineCap='round';ln(c,cx-Math.cos(a)*8,cy-Math.sin(a)*8,cx+Math.cos(a)*(r-9),cy+Math.sin(a)*(r-9));c.lineCap='butt';
+  c.beginPath();c.arc(cx,cy,4.5,0,7);c.fillStyle=C.ink;c.fill();
+  c.beginPath();c.arc(cx,cy,r-3,Math.PI*1.1,Math.PI*1.55);c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.35)';c.stroke();
 }
 function thermo(c,x,y,h,T,col){
   const MIN=-50,MAX=50,Y=t=>y+h-(h-8)*clamp((t-MIN)/(MAX-MIN));
-  rr(c,x-6,y,12,h,6);c.fillStyle=C.tankfill;c.fill();c.lineWidth=2;c.strokeStyle=C.ink;c.stroke();
+  rr(c,x-6,y,12,h,6);c.fillStyle=C.tankfill;c.fill();c.lineWidth=1.8;c.strokeStyle=C.ink;c.stroke();
   const yy=Y(T);c.fillStyle=col;c.fillRect(x-3,yy,6,y+h-yy);
-  c.beginPath();c.arc(x,y+h+7,9,0,7);c.fillStyle=col;c.fill();c.strokeStyle=C.ink;c.stroke();
-  c.strokeStyle=C.cold;c.lineWidth=2;c.setLineDash([3,3]);ln(c,x-11,Y(cfg.Tmin),x+11,Y(cfg.Tmin));c.setLineDash([]);
+  c.beginPath();c.arc(x,y+h+7,9,0,7);c.fillStyle=col;c.fill();c.lineWidth=1.8;c.strokeStyle=C.ink;c.stroke();
+  c.strokeStyle=C['ink-3'];for(let t2=-40;t2<=40;t2+=10){c.lineWidth=t2===0?1.6:.9;ln(c,x-6,Y(t2),x-11,Y(t2))}
+  for(const t2 of [-40,0,40])txt(c,(t2>0?'+':'')+nf(t2,0),x-13,Y(t2),{size:9,w:600,color:C['ink-3'],align:'right',base:'middle'});
+  c.strokeStyle=C.cold;c.lineWidth=2;c.setLineDash([3,2]);ln(c,x-6,Y(cfg.Tmin),x+10,Y(cfg.Tmin));c.setLineDash([]);
 }
-function arrow(c,x1,y1,x2,y2,col){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2.2;ln(c,x1,y1,x2,y2);const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-7*Math.cos(a-0.5),y2-7*Math.sin(a-0.5));c.lineTo(x2-7*Math.cos(a+0.5),y2-7*Math.sin(a+0.5));c.closePath();c.fill()}
+function heatArrow(c,x1,y,x2,col,t){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;c.beginPath();const dir=Math.sign(x2-x1),ph=RM.matches?0:t*4;
+  for(let x=x1;dir>0?x<=x2-6:x>=x2+6;x+=dir){const yy=y+Math.sin((x-x1)*0.45-ph)*2.5;x===x1?c.moveTo(x,yy):c.lineTo(x,yy)}c.stroke();
+  c.beginPath();c.moveTo(x2,y);c.lineTo(x2-dir*7,y-4.5);c.lineTo(x2-dir*7,y+4.5);c.closePath();c.fill()}
+let FROST=null;
+function frostPts(){if(FROST)return FROST;FROST=[];let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<260;i++){const u=rnd();let x,y,nx,ny;
+    const flat=TL-2*TR,per=2*flat+2*Math.PI*TR,d=u*per;
+    if(d<flat){x=TX+TR+d;y=TY;nx=0;ny=-1}else if(d<flat+Math.PI*TR){const a=-Math.PI/2+(d-flat)/TR;x=TX+TL-TR+Math.cos(a)*TR;y=TY+TR+Math.sin(a)*TR;nx=Math.cos(a);ny=Math.sin(a)}
+    else if(d<2*flat+Math.PI*TR){x=TX+TL-TR-(d-flat-Math.PI*TR);y=TY+TD;nx=0;ny=1}else{const a=Math.PI/2+(d-2*flat-Math.PI*TR)/TR;x=TX+TR+Math.cos(a)*TR;y=TY+TR+Math.sin(a)*TR;nx=Math.cos(a);ny=Math.sin(a)}
+    const o=rnd()*6;FROST.push({x:x+nx*o,y:y+ny*o,r:.8+rnd()*2.2,k:rnd()})}return FROST}
 function drawTank(tk,cv,dtr,t){
   const c=setup(cv,TW,TH),s=tk.st,vis=tk.vis,anim=!RM.matches&&!paused,r=tk.r,E=errs();
   c.clearRect(0,0,TW,TH);
   const f=s.fill,hD=levelFrac(f),Ls=TY+TD-Math.max(hD*TD,tk.mL>0?1.5:0),Pabs=s.P,Pg=Pabs-ATM;
-  const liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55),LB={size:12,w:600,color:C['ink-2'],align:'center'};
+  const liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55);
   // wal
-  rr(c,2,14,50,154,6);c.fillStyle=C['panel-2'];c.fill();c.lineWidth=1.5;c.strokeStyle=C.line;c.stroke();
-  txt(c,'WAL',27,31,{size:14,w:700,color:C['ink-2'],align:'center'});
-  txt(c,'damp',27,54,{...LB,size:11,color:C['ink-3']});txt(c,'los',27,138,{...LB,size:11,color:C['ink-3']});txt(c,'laad',27,162,{...LB,size:11,color:C['ink-3']});
-  // dampleidingen
+  rr(c,2,14,50,154,5);c.fillStyle=C['panel-2'];c.fill();c.lineWidth=1.2;c.strokeStyle=C.line;c.stroke();
+  c.save();c.beginPath();c.rect(2,14,50,154);c.clip();c.strokeStyle=C.line;c.lineWidth=1;for(let i=-160;i<60;i+=9)ln(c,2+i,168,2+i+160,8);c.restore();
+  rr(c,8,72,38,18,3);c.fillStyle=C.panel;c.fill();txt(c,'WAL',27,85,{size:13,w:700,color:C['ink-2'],align:'center'});
+  for(const [lab,y] of [['damp',YV],['los',YL],['laad',YI]]){flange(c,52,y,false);tag(c,lab,27,y,{size:10.5})}
+  // dek met zadels
+  const DY=TY+TD+16;c.fillStyle=C['panel-2'];c.fillRect(TX-20,DY,TL+40,7);c.strokeStyle=C.line;c.lineWidth=1;for(let x=TX-20;x<TX+TL+20;x+=7)ln(c,x,DY+7,x+7,DY);c.strokeStyle=steelD();c.lineWidth=1.5;ln(c,TX-20,DY,TX+TL+20,DY);
+  for(const sx of [TX+95,TX+TL-95]){c.beginPath();c.moveTo(sx-26,DY);c.lineTo(sx-18,TY+TD-8);c.quadraticCurveTo(sx,TY+TD+4,sx+18,TY+TD-8);c.lineTo(sx+26,DY);c.closePath();c.fillStyle=steelL();c.fill();c.lineWidth=1.4;c.strokeStyle=steelD();c.stroke()}
+  // leidingen
   const retF=r.ret||0,cmpF=r.cmp||0,anyV=Math.abs(retF)>1e-4||Math.abs(cmpF)>1e-4,inV=(retF-cmpF)>0;
   pipe(c,[[52,YV],[130,YV]],anyV,C.vapor,t,inV);
   pipe(c,[[130,YV],[250,YV]],Math.abs(retF)>1e-4,C.vapor,t,retF>0);
   pipe(c,[[130,YV],[130,YC],[250,YC],[250,YV]],Math.abs(cmpF)>1e-4,C.vapor,t,cmpF<0);
-  pipe(c,[[250,YV],[XV,YV],[XV,TY-8]],anyV,C.vapor,t,inV);
-  // vloeistofleidingen
-  pipe(c,[[XL,TY-8],[XL,YL],[52,YL]],r.lOut>0,liqCol,t);
+  pipe(c,[[250,YV],[XV,YV],[XV,TY-10]],anyV,C.vapor,t,inV);
+  pipe(c,[[XL,TY-10],[XL,YL],[52,YL]],r.lOut>0,liqCol,t);
   pipe(c,[[52,YI],[XI,YI],[XI,TY+4]],r.lIn>0,C.liquid,t);
+  for(const [x,y] of [[130,YV],[250,YV],[130,YC],[250,YC]]){c.beginPath();c.arc(x,y,4.5,0,7);c.fillStyle=steelD();c.fill()}
   // veiligheidsklep
-  c.strokeStyle=C.steel;c.lineWidth=5;ln(c,430,TY+10,430,YS+8);
-  rr(c,421,YS-2,18,11,2);c.fillStyle=r.vent>0?C.bad:C.panel;c.fill();c.lineWidth=1.5;c.strokeStyle=C.ink;c.stroke();
-  txt(c,'veiligheidsklep',430,YS-8,{...LB,color:r.vent>0?C.bad:C['ink-3']});
-  if(r.vent>0&&anim){for(let i=0;i<4;i++){const k=(t*1.5+i/4)%1;c.globalAlpha=1-k;c.beginPath();c.arc(430+Math.sin(i*2+t)*6,YS-12-k*36,3+k*6,0,7);c.fillStyle=C.vapor;c.fill()}c.globalAlpha=1}
-  // tanklichaam
-  c.save();capsule(c);c.fillStyle=C.tankfill;c.fill();c.clip();
-  if(s.ph!=='vol'){c.globalAlpha=clamp(0.1+Pabs/24,0.1,0.7);c.fillStyle=C.vapor;c.fillRect(TX,TY,TL,Ls-TY);c.globalAlpha=1}
-  if(tk.mL>0){c.fillStyle=liqCol;c.beginPath();c.moveTo(TX,Ls);for(let x=TX;x<=TX+TL;x+=8)c.lineTo(x,Ls+(hD>0.01&&hD<0.98?Math.sin(x*.05+t*2)*1.2:0));c.lineTo(TX+TL,TY+TD);c.lineTo(TX,TY+TD);c.closePath();c.fill()}
+  pipe(c,[[430,TY+8],[430,YS+10]],false);
+  c.beginPath();c.moveTo(422,YS+10);c.lineTo(438,YS+10);c.lineTo(430,YS-2);c.closePath();c.fillStyle=r.vent>0?C.bad:steelL();c.fill();c.lineWidth=1.4;c.strokeStyle=C.ink;c.stroke();
+  c.strokeStyle=C.ink;c.lineWidth=1.4;c.beginPath();for(let i=0;i<5;i++){c.lineTo(426+(i%2)*8,YS-4-i*3)}c.stroke();
+  tag(c,'veiligheidsklep '+nf(cfg.valve,1),442,YS+2,{align:'left',color:r.vent>0?C.bad:C['ink-2'],border:r.vent>0?C.bad:C.line});
+  if(r.vent>0&&anim){for(let i=0;i<5;i++){const k=(t*1.5+i/5)%1;c.globalAlpha=(1-k)*.8;c.beginPath();c.arc(430+Math.sin(i*2+t)*6,YS-18-k*30,3+k*7,0,7);c.fillStyle=C.vapor;c.fill()}c.globalAlpha=1}
+  // tank binnenkant
+  c.save();capsule(c);c.clip();
+  if(s.ph!=='vol'){const vg=c.createLinearGradient(0,TY,0,Ls);const a=clamp(0.15+Pabs/22,0.15,0.75);vg.addColorStop(0,mix(C.tankfill,C.vapor,a*.6));vg.addColorStop(1,mix(C.tankfill,C.vapor,a));c.fillStyle=vg;c.fillRect(TX,TY,TL,Ls-TY+2)}
+  if(tk.mL>0){const lg=c.createLinearGradient(0,Ls,0,TY+TD);lg.addColorStop(0,mix(liqCol,'#ffffff',.18));lg.addColorStop(1,mix(liqCol,C.ink,.3));c.fillStyle=lg;
+    c.beginPath();c.moveTo(TX,Ls);for(let x=TX;x<=TX+TL;x+=6)c.lineTo(x,Ls+(hD>0.01&&hD<0.98?Math.sin(x*.05+t*2)*1.2:0));c.lineTo(TX+TL,TY+TD);c.lineTo(TX,TY+TD);c.closePath();c.fill();
+    if(hD>0.01&&hD<0.99){c.beginPath();for(let x=TX;x<=TX+TL;x+=6){const yy=Ls+Math.sin(x*.05+t*2)*1.2;x===TX?c.moveTo(x,yy):c.lineTo(x,yy)}c.lineWidth=1.5;c.strokeStyle='rgba(255,255,255,.55)';c.stroke()}}
   if(tk.mw>0){const wh=Math.max(3,TD*levelFrac((tk.mw+tk.ma)/1000/tk.V+0.0005));c.fillStyle=C.water;c.globalAlpha=.85;c.fillRect(TX,TY+TD-wh,TL,wh);c.globalAlpha=1}
-  c.strokeStyle=C.steel;c.lineWidth=5;ln(c,XL,TY,XL,TY+TD-22);ln(c,XI,TY,XI,TY+TD-10);
-  // moleculen in de damp
+  // inwendige leidingen en lospomp-zuigmond
+  c.strokeStyle=steelD();c.lineWidth=6;ln(c,XL,TY,XL,TY+TD-26);ln(c,XI,TY,XI,TY+TD-12);c.strokeStyle=steelL();c.lineWidth=3;ln(c,XL,TY,XL,TY+TD-26);ln(c,XI,TY,XI,TY+TD-12);
+  c.beginPath();c.moveTo(XI-6,TY+TD-12);c.lineTo(XI+6,TY+TD-12);c.lineTo(XI+9,TY+TD-6);c.lineTo(XI-9,TY+TD-6);c.closePath();c.fillStyle=steelD();c.fill();
+  // moleculen
   const box={x0:TX+8,x1:TX+TL-8,y0:TY+5,y1:Math.max(TY+6,Ls-3)};
   const target=s.ph==='vol'?0:Math.round(clamp(Pabs*288/TK(tk.T)*6,1,140));
   const v0=70*Math.sqrt(TK(tk.T)/288),P=vis.parts;
@@ -631,66 +692,80 @@ function drawTank(tk,cv,dtr,t){
   let n=0;
   while(P.length<target&&n++<4){if(tk.evapRate>2)P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y1-1,true));else if(r.vIn>0)P.push(mk(XV+(Math.random()-.5)*20,box.y0+2,false));else P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y0+Math.random()*(box.y1-box.y0),false))}
   n=0;
-  while(P.length>target&&n++<4){
-    let idx=Math.floor(Math.random()*P.length),best=1e9;
+  while(P.length>target&&n++<4){let idx=Math.floor(Math.random()*P.length),best=1e9;
     if(r.vOut>0)P.forEach((p,i)=>{const d=Math.hypot(p.x-XV,p.y-TY);if(d<best){best=d;idx=i}});
     else if(tk.evapRate<-2&&tk.mL>0){P.forEach((p,i)=>{const d=box.y1-p.y;if(d<best){best=d;idx=i}});vis.rings.push({x:P[idx].x,a:0})}
-    P.splice(idx,1);
-  }
+    P.splice(idx,1)}
   for(const p of P){
     if(anim){p.x+=p.vx*v0*dtr;p.y+=p.vy*v0*dtr;p.age+=dtr}
     if(p.x<box.x0){p.x=box.x0;p.vx=Math.abs(p.vx)}if(p.x>box.x1){p.x=box.x1;p.vx=-Math.abs(p.vx)}
     if(p.y<box.y0){p.y=box.y0;p.vy=Math.abs(p.vy)}if(p.y>box.y1){p.y=box.y1;p.vy=-Math.abs(p.vy)}
-    c.beginPath();c.arc(p.x,p.y,3,0,7);c.fillStyle=p.age<0.8?C.heat:C.ink;c.globalAlpha=p.age<0.8?1:.75;c.fill();
+    const hot=p.age<0.8;c.beginPath();c.arc(p.x,p.y,hot?3.3:2.8,0,7);c.fillStyle=hot?C.heat:C.ink;c.globalAlpha=hot?1:.72;c.fill();
   }
   c.globalAlpha=1;
   const depth=TY+TD-Ls;
   if(anim&&tk.mL>0&&depth>6&&tk.evapRate>3){const rate=clamp(tk.evapRate/30,0.5,25),nb=rate*dtr*2;for(let i=0;i<Math.floor(nb)+(Math.random()<nb%1?1:0);i++)vis.bub.push({x:TX+24+Math.random()*(TL-48),y:Ls+3+Math.random()*(depth-4),r:1.2+Math.random()*1.4,v:20+Math.random()*30})}
   if(anim&&tk.mL>0&&tk.evapRate<-3&&Math.random()<clamp(-tk.evapRate/40,0,10)*dtr)vis.rings.push({x:TX+24+Math.random()*(TL-48),a:0});
-  c.lineWidth=1.3;c.strokeStyle='rgba(255,255,255,.9)';
+  c.lineWidth=1.2;c.strokeStyle='rgba(255,255,255,.9)';
   vis.bub=vis.bub.filter(b=>{if(anim){b.y-=b.v*dtr;b.r+=dtr*1.4}if(b.y<=Ls||tk.mL<=0)return false;c.beginPath();c.arc(b.x,b.y,b.r,0,7);c.stroke();return true});
   vis.rings=vis.rings.filter(q=>{if(anim)q.a+=dtr;const k=q.a/0.7;if(k>=1)return false;c.beginPath();c.arc(q.x,Ls,3+k*10,0,7);c.globalAlpha=1-k;c.strokeStyle=C.cold;c.lineWidth=2;c.stroke();c.globalAlpha=1;return true});
   if(vis.bub.length>200)vis.bub.splice(0,vis.bub.length-200);
-  const tag=(s2,x,y,fg,bg)=>{c.font=F(700,13);const w=c.measureText(s2).width+10;rr(c,x-5,y-12,w,17,4);c.fillStyle=bg;c.globalAlpha=.85;c.fill();c.globalAlpha=1;txt(c,s2,x,y+1,{size:13,w:700,color:fg})};
-  if(Ls-TY>30)tag('DAMP  · = molecuul',TX+40,TY+22,C.ink,C.panel);
-  if(depth>24)tag('VLOEISTOF',TX+40,TY+TD-12,C.ink,C.panel);
-  else if(tk.mL>0)tag('rest vloeistof ↓',TX+TL-150,TY+TD-16,C.liquid,C.panel);
+  if(Ls-TY>30)tag(c,'DAMP · stip = molecuul',TX+44,TY+20,{align:'left',size:12,w:700,color:C.ink});
+  if(depth>24)tag(c,'VLOEISTOF',TX+44,TY+TD-16,{align:'left',size:12,w:700,color:C.ink});
+  else if(tk.mL>0)tag(c,'rest vloeistof ↓',TX+TL-110,TY+TD-18,{align:'left',size:12,w:700,color:C.liquid});
   c.restore();
-  // wand, dom en rijp
-  capsule(c);c.lineWidth=4;c.strokeStyle=C.steel;c.stroke();
-  if(tk.T<0){const k=clamp(-tk.T/35);capsule(c);c.setLineDash([2,3+4*(1-k)]);c.lineWidth=3+7*k;c.strokeStyle=C.frost;c.globalAlpha=0.35+0.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
-  rr(c,272,TY-10,74,12,3);c.fillStyle=C.panel;c.fill();c.lineWidth=2;c.strokeStyle=C.steel;c.stroke();
-  pumpIcon(c,XL,TY+TD-14,12,ctl.lospomp,E.los,t);
-  txt(c,'lospomp ↓',XL-7,TY-14,{...LB,align:'right'});
-  // warmtepijlen
-  const q=r.q||0;if(Math.abs(q)>3){const col=q>0?C.heat:C.cold,nA=Math.min(5,1+Math.floor(Math.abs(q)/15));
-    for(let i=0;i<nA;i++){const x=TX+90+i*(TL-180)/Math.max(1,nA-1);if(q>0)arrow(c,x,TY+TD+24,x,TY+TD+8,col);else arrow(c,x,TY+TD+8,x,TY+TD+24,col)}
-    txt(c,(q>0?'warmte van buiten +':'warmte naar buiten ')+nf(Math.abs(q),0)+' kW',TX+TL,TY+TD+62,{size:12.5,w:700,color:col,align:'right'})}
-  // afsluiters, pompen en compressor
-  valve(c,84,YV,ctl.VW,false,'wal-damp',0,-14);valve(c,190,YV,ctl.VR,false,'dampretour',0,-14);valve(c,150,YC,ctl.VC,false,'compr.klep',0,24);
-  valve(c,XV,YT,ctl.VT,true,'tankdampklep',14,4,'left');valve(c,100,YL,ctl.VL,false,'losklep',0,-12);valve(c,170,YI,ctl.VI,false,'laadklep',0,24);
-  rr(c,184,YC-17,42,34,6);c.fillStyle=ctl.comp?C.accent:C.panel;c.fill();c.lineWidth=E.cmpDead||E.cmpBy?3:2;c.strokeStyle=E.cmpDead||E.cmpBy?C.warn:C.ink;c.stroke();
-  c.beginPath();c.arc(205,YC,11,0,7);c.strokeStyle=ctl.comp?C['accent-ink']:C.ink;c.lineWidth=2;c.stroke();const ang=ctl.comp&&anim?t*8:0;ln(c,205,YC,205+Math.cos(ang)*9,YC+Math.sin(ang)*9);
-  txt(c,'compressor'+(ctl.comp?(ctl.cmode==='zuig'?' · zuigt':' · perst'):''),205,YC-22,LB);
-  pumpIcon(c,84,YI,12,ctl.laadpomp,E.laad,t,'laadpomp',0,27);
+  // tankwand met lasnaden
+  capsule(c);c.lineWidth=8;c.strokeStyle=steelD();c.stroke();
+  capsule(c);c.lineWidth=5;c.strokeStyle=C.steel;c.stroke();
+  capsule(c);c.lineWidth=1;c.strokeStyle=mix(C.steel,'#ffffff',.45);c.stroke();
+  c.strokeStyle=steelD();c.lineWidth=1;c.setLineDash([2,3]);
+  for(const x of [TX+TR,TX+TL-TR,TX+TR+(TL-2*TR)/3,TX+TR+2*(TL-2*TR)/3]){ln(c,x,TY-4,x,TY+4);ln(c,x,TY+TD-4,x,TY+TD+4)}c.setLineDash([]);
+  // rijp en ijs
+  if(tk.T<2){const k=clamp((2-tk.T)/35);capsule(c);c.lineWidth=4+8*k;c.strokeStyle=C.frost;c.globalAlpha=.18+.45*k;c.stroke();c.globalAlpha=1;
+    for(const p of frostPts()){if(p.k>k*1.1+.1)continue;c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fillStyle=C.frost;c.globalAlpha=.55+.4*k;c.fill()}c.globalAlpha=1;
+    if(tk.T<cfg.Tmin)tag(c,'ijs: onder ontwerptemperatuur',TX+TL/2,TY+TD+32,{color:C.cold,border:C.cold})}
+  // dom
+  rr(c,268,TY-14,82,14,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.4;c.strokeStyle=steelD();c.stroke();
+  c.fillStyle=steelD();c.fillRect(264,TY-17,90,4);for(let x=272;x<350;x+=9){c.beginPath();c.arc(x,TY-15,1.3,0,7);c.fillStyle=C.panel;c.fill()}
+  flange(c,XV,TY-17,true);flange(c,XL,TY-17,true);
+  pumpIcon(c,XL,TY+TD-16,11,ctl.lospomp,E.los,t);
+  tag(c,'lospomp ↓',XL-8,TY-26,{align:'right'});
+  // warmte van buiten
+  const q=r.q||0;if(Math.abs(q)>3){const col=q>0?C.heat:C.cold,nA=Math.min(3,1+Math.floor(Math.abs(q)/20));
+    for(let i=0;i<nA;i++){const y=TY+60+i*24;if(q>0)heatArrow(c,62,y,112,col,t);else heatArrow(c,112,y,62,col,t)}
+    txt(c,(q>0?'+':'−')+nf(Math.abs(q),0)+' kW',87,TY+138,{size:12.5,w:700,color:col,align:'center'});
+    txt(c,q>0?'warmte in':'warmte uit',87,TY+124,{size:11,w:600,color:col,align:'center'})}
+  // afsluiters, compressor, laadpomp
+  valve(c,84,YV,ctl.VW,false,'wal-damp',0,-24);valve(c,190,YV,ctl.VR,false,'dampretour',0,-24);valve(c,150,YC,ctl.VC,false,'compr.klep',0,23);
+  valve(c,XV,YT,ctl.VT,true,'tankdampklep',20,4,'left');valve(c,92,YL,ctl.VL,false,'losklep',0,-25);valve(c,170,YI,ctl.VI,false,'laadklep',0,23);
+  compressor(c,205,YC,ctl.comp,E.cmpDead||E.cmpBy,t);
+  tag(c,'compressor'+(ctl.comp?(ctl.cmode==='zuig'?' · zuigt':' · perst'):''),205,YC-28,{color:ctl.comp?C.accent:C['ink-2'],border:ctl.comp?C.accent:C.line});
+  pumpIcon(c,84,YI,11,ctl.laadpomp,E.laad,t,null,0,0,true);
+  tag(c,'laadpomp',84,YI+44);
   // peilschaal
-  const px=486,pw=16;rr(c,px,TY,pw,TD,3);c.fillStyle=C.tankfill;c.fill();c.lineWidth=1.5;c.strokeStyle=C.ink;c.stroke();
-  const fh=TD*f;c.fillStyle=liqCol;c.fillRect(px+2,TY+TD-fh,pw-4,Math.max(fh,tk.mL>0?1.5:0));
-  for(const [v,col] of [[0,C['ink-3']],[50,C['ink-3']],[91,C.warn],[100,C['ink-3']]]){const y=TY+TD-TD*v/100;c.strokeStyle=col;c.lineWidth=v===91?2.5:1;ln(c,px-4,y,px+pw+4,y);txt(c,String(v),px+pw+6,y+(v===100?-3:v===91?4:0),{size:10.5,w:600,color:col,base:'middle'})}
-  txt(c,'peil %',px+pw/2,TY-8,LB);
+  const px=486,pw=16;rr(c,px-3,TY-3,pw+6,TD+6,4);c.fillStyle=steelL();c.fill();c.lineWidth=1;c.strokeStyle=steelD();c.stroke();
+  rr(c,px,TY,pw,TD,2);c.fillStyle=C.tankfill;c.fill();
+  const fh=TD*f;if(tk.mL>0){const pg=c.createLinearGradient(px,0,px+pw,0);pg.addColorStop(0,mix(liqCol,'#ffffff',.25));pg.addColorStop(1,mix(liqCol,C.ink,.2));c.fillStyle=pg;c.fillRect(px+2,TY+TD-fh,pw-4,Math.max(fh,1.5))}
+  for(let v=0;v<=100;v+=5){const y=TY+TD-TD*v/100,maj=v%25===0;c.strokeStyle=C['ink-3'];c.lineWidth=maj?1.2:.7;ln(c,px+pw,y,px+pw+(maj?7:4),y)}
+  for(const v of [0,25,50,75,100])txt(c,String(v),px+pw+9,TY+TD-TD*v/100,{size:9.5,w:600,color:C['ink-3'],base:'middle'});
+  const y91=TY+TD-TD*.91;c.strokeStyle=C.warn;c.lineWidth=2;ln(c,px-3,y91,px+pw+3,y91);txt(c,'91',px-5,y91,{size:9.5,w:700,color:C.warn,align:'right',base:'middle'});
+  const yl=TY+TD-fh;c.beginPath();c.moveTo(px-2,yl);c.lineTo(px-9,yl-4.5);c.lineTo(px-9,yl+4.5);c.closePath();c.fillStyle=C.ink;c.fill();
+  txt(c,'peil %',px+pw/2,TY-10,{size:11.5,w:600,color:C['ink-2'],align:'center'});
   // meters
+  pipe(c,[[580,256],[580,262]],false);
   gauge(c,580,206,46,Pg,tk.mL>0?s.ps-ATM:null);
-  txt(c,'druk bar(o)',580,148,LB);
-  txt(c,nf(Pg,2),580,272,{size:19,w:500,mono:true,align:'center'});
-  if(tk.mL>0)txt(c,'▮ dampspanning '+nf(s.ps-ATM,1),580,288,{size:11,w:600,color:C.cold,align:'center'});
+  txt(c,'druk bar(o)',580,148,{size:12,w:600,color:C['ink-2'],align:'center'});
+  rr(c,546,262,68,22,3);c.fillStyle=C.ink;c.fill();txt(c,nf(Pg,2),580,278,{size:15,w:500,mono:true,align:'center',color:C.tankfill});
+  if(tk.mL>0)txt(c,'◂ dampspanning '+nf(s.ps-ATM,1),580,296,{size:10.5,w:600,color:C.cold,align:'center'});
   const tc=mix(C.cold,C.heat,clamp((tk.T+30)/60));
-  thermo(c,552,300,58,tk.T,tc);
-  txt(c,nf(tk.T,1)+' °C',566,344,{size:16,w:500,mono:true});
-  txt(c,'lading',566,322,{size:12,w:600,color:C['ink-3']});
-  txt(c,'ontwerp '+nf(cfg.Tmin,0)+' °C',566,362,{size:11,w:600,color:C.cold});
-  txt(c,`vulling ${nf(f*100,f<0.1?2:1)} %  ·  ${nf(s.Vl,s.Vl<10?2:0)} m³ vloeistof`,TX,TY+TD+44,{size:15,w:700});
-  if(tk.trip)txt(c,'overvulbeveiliging: laadpomp gestopt',TX,TY+TD+80,{size:12.5,w:700,color:C.bad});
-  else if(tk.mw>0)txt(c,`water ${nf(tk.mw/1000,1)} m³ · opgeloste ammoniak ${nf(tk.ma,0)} kg`,TX,TY+TD+80,{size:12.5,w:500,color:C['ink-2']});
+  thermo(c,548,306,52,tk.T,tc);
+  txt(c,'lading',562,322,{size:11.5,w:600,color:C['ink-3']});
+  txt(c,nf(tk.T,1)+' °C',562,342,{size:15,w:500,mono:true});
+  txt(c,'ontwerp '+nf(cfg.Tmin,0)+' °C',562,359,{size:10.5,w:600,color:C.cold});
+  // onder
+  txt(c,`vulling ${nf(f*100,f<0.1?2:1)} %  ·  ${nf(s.Vl,s.Vl<10?2:0)} m³ vloeistof  ·  ${nf(tk.mL/1000,tk.mL<10000?2:1)} t`,TX-20,TY+TD+48,{size:14.5,w:700});
+  if(tk.trip)txt(c,'overvulbeveiliging: laadpomp gestopt',TX-20,TY+TD+68,{size:12.5,w:700,color:C.bad});
+  else if(tk.mw>0)txt(c,`water ${nf(tk.mw/1000,1)} m³ · opgeloste ammoniak ${nf(tk.ma,0)} kg`,TX-20,TY+TD+68,{size:12.5,w:500,color:C['ink-2']});
 }
 function hitTest(cv,ev){const r=cv.getBoundingClientRect(),k=TW/r.width,x=(ev.clientX-r.left)*k,y=(ev.clientY-r.top)*k;return HIT.find(h=>Math.hypot(h.x-x,h.y-y)<=h.r+4)}
 
@@ -724,7 +799,10 @@ function drawPT(){
   const cv=document.getElementById('cvPT'),c=setup(cv,CW,CH);c.clearRect(0,0,CW,CH);
   const x0=50,x1=CW-14,y0=16,y1=CH-40,T0=-60,T1=60,P0=-1,P1=18;
   const X=T=>x0+(T-T0)/(T1-T0)*(x1-x0),Y=p=>y1-(p-P0)/(P1-P0)*(y1-y0);
-  c.strokeStyle=C.line;c.lineWidth=1;
+  c.strokeStyle=C.line;c.lineWidth=.5;c.globalAlpha=.6;
+  for(let T=-60;T<=60;T+=2)ln(c,X(T),y0,X(T),y1);
+  for(let p=-1;p<=18;p+=1)ln(c,x0,Y(p),x1,Y(p));
+  c.globalAlpha=1;c.lineWidth=1;
   for(let T=-60;T<=60;T+=10)ln(c,X(T),y0,X(T),y1);
   for(let p=0;p<=18;p+=3)ln(c,x0,Y(p),x1,Y(p));
   c.strokeStyle=C['ink-3'];c.lineWidth=1.5;ln(c,x0,Y(0),x1,Y(0));
