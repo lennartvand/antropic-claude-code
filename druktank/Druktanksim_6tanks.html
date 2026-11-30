@@ -17,7 +17,7 @@
   --heat:#D9481C; --cold:#2F7FD0;
   --ok:#2E7D4F; --warn:#B86A00; --bad:#C0392B;
   --nh3:#C23C7E; --c3:#2169B0; --c4:#7E4DB8; --ic4:#4F55B8; --vcm:#A35A00; --bd:#1E8A7A;
-  --t1:#2169B0; --t2:#C23C7E; --t3:#2E8B57; --t4:#B86A00; --t5:#7E4DB8; --t6:#178A8A;
+  --t1:#2169B0; --t2:#C23C7E; --t3:#2E8B57; --t4:#B86A00; --t5:#7E4DB8; --t6:#178A8A; --n2:#6E7F8A; --o2:#1F9D55;
   --f-ui:"Barlow Semi Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
   --f-num:"Azeret Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
 }
@@ -29,7 +29,7 @@
     --heat:#F06A3C; --cold:#5AA8F0;
     --ok:#5CC08A; --warn:#E5A23A; --bad:#F06B5D;
     --nh3:#EB6FAA; --c3:#5A9FE6; --c4:#B48BE6; --ic4:#9599F0; --vcm:#E0A050; --bd:#4CC3B0;
-    --t1:#5A9FE6; --t2:#EB6FAA; --t3:#5CC08A; --t4:#E5A23A; --t5:#B48BE6; --t6:#4CC3C3;
+    --t1:#5A9FE6; --t2:#EB6FAA; --t3:#5CC08A; --t4:#E5A23A; --t5:#B48BE6; --t6:#4CC3C3; --n2:#A6B6BF; --o2:#5CD08A;
     color-scheme:dark;
   }
 }
@@ -40,7 +40,7 @@
   --heat:#F06A3C; --cold:#5AA8F0;
   --ok:#5CC08A; --warn:#E5A23A; --bad:#F06B5D;
   --nh3:#EB6FAA; --c3:#5A9FE6; --c4:#B48BE6; --ic4:#9599F0; --vcm:#E0A050; --bd:#4CC3B0;
-    --t1:#5A9FE6; --t2:#EB6FAA; --t3:#5CC08A; --t4:#E5A23A; --t5:#B48BE6; --t6:#4CC3C3;
+    --t1:#5A9FE6; --t2:#EB6FAA; --t3:#5CC08A; --t4:#E5A23A; --t5:#B48BE6; --t6:#4CC3C3; --n2:#A6B6BF; --o2:#5CD08A;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -188,7 +188,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 
 .plantcard{overflow:hidden}
 .plantwrap{overflow-x:auto}
-#cvPlant{display:block;width:100%;min-width:860px;aspect-ratio:1240/430;touch-action:manipulation}
+#cvPlant{display:block;width:100%;min-width:1000px;aspect-ratio:1480/480;touch-action:manipulation}
 .tcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 @media (max-width:1180px){.tcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.tcards{grid-template-columns:minmax(0,1fr)}}
@@ -198,6 +198,12 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 .tcard .ro{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 10px;gap:6px 8px}
 .tcard .ro .v{font-size:18px}
 .tcard .ro .k.s .v{font-size:13.5px}
+.gasm{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:0 10px 8px;padding:5px 8px;border-radius:6px;border:1px solid var(--line);font-size:13px;font-family:var(--f-num)}
+.gasm b{font-family:var(--f-ui);font-weight:700}
+.gasm em{font-style:normal;font-family:var(--f-ui);font-weight:700;margin-left:auto}
+.gasm.ok{border-color:var(--ok)} .gasm.ok em{color:var(--ok)}
+.gasm.warn{border-color:var(--warn)} .gasm.warn em{color:var(--warn)}
+.gasm.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)} .gasm.bad em{color:var(--bad)}
 .tv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0 10px 8px}
 .vb.sm{min-height:42px;padding:3px 5px;border-width:2px}
 .vb.sm b{font-size:13px}
@@ -210,11 +216,13 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 <body>
 
 <header class="bar">
-  <div class="brand">Druktanksim · 6 tanks <small>één compressor · deepwellpompen</small></div>
+  <div class="brand">Druktanksim · 6 tanks <small>laden · lossen · afzuigen · ontgassen</small></div>
   <div class="chips">
     <span class="chip">Tijd <b id="chTime">0:00:00</b></span>
     <span class="chip">Buiten <b id="chAmb">15 °C</b></span>
     <span class="chip" id="chAct">Niets in bedrijf</span>
+    <span class="chip">Spoelgas <b id="chSpoel">0 Nm³</b></span>
+    <span class="chip">Naar buiten <b id="chVent">0 kg</b></span>
   </div>
   <div class="bar-actions">
     <div class="seg" id="segWarp" role="group" aria-label="Tijdversnelling">
@@ -233,7 +241,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
       <div class="plantwrap"><canvas id="cvPlant" aria-label="Zes druktanks met zuig-, pers-, los- en laadleiding"></canvas></div>
     </div>
     <div class="tcards" id="tcards"></div>
-    <p class="tiphint">Per tank: <b>zuig</b> verbindt de tank met de zuigzijde van de compressor, <b>pers</b> met de perszijde, <b>los</b> met de losleiding (deepwellpomp), <b>laad</b> met de laadleiding. Staat de compressor uit, dan werken zuig- en persleiding als gewone verbindingsleiding: damp stroomt dan naar de laagste druk. Groene klep: open. Rode klep: dicht. Stippen in de tank zijn damp, oranje pijltjes geven de stroomrichting.</p>
+    <p class="tiphint">Per tank: <b>zuig</b> verbindt de tank met de zuigzijde van de compressor, <b>pers</b> met de perszijde, <b>los</b> met de losleiding (deepwellpomp), <b>laad</b> met de laadleiding. Staat de compressor uit, dan werken zuig- en persleiding als gewone verbindingsleiding: damp stroomt dan naar de laagste druk. Groene klep: open. Rode klep: dicht. Stippen in de tank zijn gasmoleculen: <b>zwart</b> = ladingdamp, <b style="color:var(--n2)">grijs</b> = stikstof, <b style="color:var(--o2)">groen</b> = zuurstof, oranje = net verdampt. Oranje pijltjes in de leidingen geven de stroomrichting.</p>
   </section>
 
   <aside id="side" class="card" aria-label="Bediening">
@@ -265,9 +273,19 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
       <div class="ctrl"><label for="laadCap">Laadpomp</label><input type="range" id="laadCap" min="20" max="600" step="10" value="200"><output id="o-laadCap"></output></div>
       <div class="ctrl"><label for="tLaad">Temp. lading</label><input type="range" id="tLaad" min="-40" max="40" step="1" value="15"><output id="o-tLaad"></output></div>
       <div class="ctrl"><label for="losCap">Deepwell</label><input type="range" id="losCap" min="10" max="200" step="5" value="80"><output id="o-losCap"></output></div>
-      <div class="ctrl"><label for="pWal">Dampdruk wal</label><input type="range" id="pWal" min="0" max="10" step="0.1" value="5"><output id="o-pWal"></output></div>
+      <div class="ctrl"><label for="pWal">Druk wal</label><input type="range" id="pWal" min="0" max="10" step="0.05" value="5"><output id="o-pWal"></output></div>
       <div class="ctrl"><label for="tWal">Temp. damp wal</label><input type="range" id="tWal" min="-30" max="35" step="1" value="15"><output id="o-tWal"></output></div>
       <p class="hint">De laadpomp verdeelt zijn hoeveelheid over de open laadkleppen. Elke deepwellpomp lost zijn eigen tank. Wal-kleppen zonder compressor: damp stroomt op drukverschil van of naar de wal (dampretour).</p>
+    </section>
+    <section class="sec">
+      <h3>Ontgassen en inertiseren</h3>
+      <div class="vgrid">
+        <button class="vb" data-g="spoel"><b>Spoelgasklep</b><small>DICHT</small></button>
+        <button class="vb" data-g="vent"><b>Afblaasmast</b><small>DICHT</small></button>
+      </div>
+      <div class="seg" id="segSpoel" role="group" aria-label="Soort spoelgas" style="display:flex"><button data-s="N2" aria-pressed="true" style="flex:1">Stikstof (N₂)</button><button data-s="lucht" style="flex:1">Droge lucht</button></div>
+      <div class="ctrl"><label for="pSpoel">Spoelgasdruk</label><input type="range" id="pSpoel" min="0.2" max="8" step="0.1" value="5"><output id="o-pSpoel"></output></div>
+      <p class="hint">Spoelgas komt via de perszijde de tanks in (persklep open). Afvoer via de zuigzijde: naar de wal (ontgassingsinstallatie, zet de walddruk laag) of naar de afblaasmast. Ladingdamp naar buiten afblazen mag door het ontgassingsverbod niet.</p>
     </section>
     <section class="sec">
       <h3>Omgeving</h3>
@@ -349,12 +367,12 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
     </article>
     <div class="charts">
       <article class="card chart">
-        <header><h2>Druk en temperatuur: de dampspanningslijn</h2><p class="hint">Elke stip is een tank. Met vloeistof ligt de stip op de lijn van de lading. Erboven: te veel damp, die condenseert. Eronder: de vloeistof kookt. Droge tank: de stip zakt ver onder de lijn.</p></header>
+        <header><h2>Druk en temperatuur: de dampspanningslijn</h2><p class="hint">Elke stip is een tank. Met vloeistof ligt de stip op de lijn van de lading. Erboven: te veel damp of er zit stikstof in. Eronder: de vloeistof kookt. Droge tank: de stip zakt ver onder de lijn.</p></header>
         <canvas id="cvPT" aria-label="Druk tegen temperatuur met de dampspanningslijnen"></canvas>
         <div class="legend" id="legPT"></div>
       </article>
       <article class="card chart">
-        <header><h2>Verloop in de tijd</h2><div class="seg" id="segTime" role="group" aria-label="Wat tonen" style="align-self:flex-start;margin-top:4px"><button data-m="P" aria-pressed="true">Druk</button><button data-m="T">Temperatuur</button></div></header>
+        <header><h2>Verloop in de tijd</h2><div class="seg" id="segTime" role="group" aria-label="Wat tonen" style="align-self:flex-start;margin-top:4px"><button data-m="P" aria-pressed="true">Druk</button><button data-m="T">Temperatuur</button><button data-m="C">Lading</button><button data-m="O">O₂</button></div></header>
         <canvas id="cvTime" aria-label="Druk en temperatuur in de tijd"></canvas>
         <div class="legend" id="legTime"></div>
       </article>
@@ -403,7 +421,17 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
         <p><b>VCM</b> (vinylchloride) kookt bij −13 °C en bij 0,2 bar(o) wordt het ongeveer −9 °C. De vloeistof is zwaar, bijna een kilo per liter, dus per liter zitten er toch veel moleculen in: meer dan bij propaan. De vloeistof houdt per graad weinig warmte vast (soortelijke warmte 1,2), dus hij koelt bij afzuigen snel af. De damp is ruim twee keer zo zwaar als lucht. VCM is brandbaar, giftig en kankerverwekkend.</p>
         <p><b>Butadieen</b> kookt bij −4 °C en wordt bij 0,2 bar(o) ongeveer 0 °C. Het is brandbaar en kan met zuurstof en warmte gaan polymeriseren. Daarom wordt het vervoerd met een remmer (inhibitor) en zonder lucht in de tank.</p>
       </div></details>
-      <details data-expert hidden><summary>8. Het rekenmodel (expert)</summary><div class="tx">
+      <details><summary>8. Ontgassen en inertiseren</summary><div class="tx">
+        <p><b>Eerst de vloeistof eruit.</b> Zolang er vloeistof in de tank staat, verdampt die en vult de tank zich steeds opnieuw met ladingdamp. Spoelen heeft dan nauwelijks effect en kost veel stikstof. Lossen tot de deepwellpomp droog zuigt, de rest wegkoken met de compressor, en pas daarna inertiseren.</p>
+        <p><b>Inertiseren met stikstof.</b> Stikstof verdringt de ladingdamp en de zuurstof. Bij <i>doorspoelen</i> gaat er aan de ene kant stikstof in en aan de andere kant mengsel uit. Bij goede menging zakt de concentratie per tankvolume aan stikstof met een factor e (2,7). Na 3 tankvolumes zit er nog 5 % van de oorspronkelijke damp in, na 5 tankvolumes 0,7 %.</p>
+        <div class="formule">doorspoelen:  c = c₀ · e^(−V<sub>stikstof</sub> / V<sub>tank</sub>)<br>drukwisselen: c = c₀ · (p<sub>laag</sub> / p<sub>hoog</sub>)ⁿ   (absolute druk, n = aantal cycli)</div>
+        <p><b>Drukwisselen</b> past goed bij druktanks: opdrukken met stikstof tot bijvoorbeeld 4 bar(o) en afblazen naar de ontgassingsinstallatie tot 0,1 bar(o). Elke cyclus deelt de concentratie door ongeveer 4,6.</p>
+        <p><b>Waarom niet direct lucht?</b> Brandbare ladingen zijn alleen brandbaar tussen de onderste en de bovenste explosiegrens (LEL en UEL), en alleen als er genoeg zuurstof is. Blaas je lucht in een tank vol propaandamp, dan zakt de concentratie van 100 % door het gebied tussen 9,5 % en 2,1 %, terwijl er steeds meer zuurstof bij komt: een explosief mengsel. Eerst met stikstof tot ruim onder de LEL, dan pas lucht. Ammoniak is pas brandbaar tussen 15 en 28 %; het grootste gevaar is daar de giftigheid.</p>
+        <p><b>Gasvrij</b> is een tank pas als de lading onder de grenswaarde voor de werkplek zit (ammoniak 20 ppm, propaan 1000 ppm, VCM en butadieen rond 1 ppm) én het zuurstofgehalte weer ongeveer 21 % is. Meten gebeurt met een gasdetector; in de simulator zie je de waarden per tank.</p>
+        <p><b>Ontgassingsverbod.</b> Ladingdamp mag niet zomaar naar buiten worden afgeblazen. Afvoeren gaat naar een ontgassingsinstallatie of terug naar de wal. In de simulator telt de teller "Naar buiten" hoeveel lading via de afblaasmast weggaat.</p>
+        <p class="hint">Grenswaarden en explosiegrenzen in de simulator zijn indicatief. Volg altijd de geldende voorschriften, het ADN en de instructies van wal en rederij.</p>
+      </div></details>
+      <details data-expert hidden><summary>9. Het rekenmodel (expert)</summary><div class="tx">
         <p>Per tank: massa vloeistof <i>m<sub>v</sub></i>, massa damp <i>m<sub>d</sub></i> en energie-inhoud <i>U</i> van lading plus staal (plus eventueel water). Elke seconde gesimuleerde tijd tellen de stromen op: laadpomp, lospomp, compressor, dampretour (op drukverschil), veiligheidsklep, warmte van buiten.</p>
         <div class="formule">T = (U − m<sub>d</sub>·(h₀ − R·273)) / (m<sub>v</sub>·c<sub>v</sub> + m<sub>d</sub>·(c<sub>d</sub> − R) + C<sub>staal</sub>)<br>p = m<sub>d</sub>·R·T / V<sub>damp</sub>   (ideaal gas)<br>verdampen/condenseren: m<sub>d</sub> → p<sub>damp</sub>(T)·V<sub>damp</sub>·M/(R·T)   met τ<sub>koken</sub> = 1 min, τ<sub>condenseren</sub> = instelbaar</div>
         <p>Aannames: lading, damp en staal hebben dezelfde temperatuur. Damp als ideaal gas. Dampspanning uit tabellen per 10 °C. Verdampingswarmte lineair in de temperatuur (wet van Kirchhoff). Tank vol vloeistof: druk stijgt met de samendrukbaarheid. Opname van ammoniak in water is vereenvoudigd. Bedoeld om te begrijpen, niet om een operatie te plannen.</p>
@@ -441,24 +469,13 @@ const ug=(g,T)=>hg(g,T)-g.Rs*TK(T);
 const Lh=(g,T)=>hg(g,T)-hl(g,T);
 
 
-function heatCap(tk){return tk.mL*tk.g.cpl+tk.mV*(tk.g.cpv-tk.g.Rs)+tk.Cw}
-function tempOf(tk){const g=tk.g;return(tk.U-tk.mV*(g.hg0-273.15*g.Rs))/heatCap(tk)}
-function energyAt(tk,T){const g=tk.g;return tk.mL*hl(g,T)+tk.mV*ug(g,T)+tk.Cw*T}
-function derive(tk){
-  const g=tk.g,T=tempOf(tk);tk.T=T;
-  const rl=rhoL(g,T),Vl=tk.mL/rl,V=tk.V,vmin=0.002*V,Vv=Math.max(V-Vl,0),Vvf=Math.max(Vv,vmin);
-  let P=tk.mV*g.Rs*1000*TK(T)/Vvf/1e5,ph=tk.mL>0.5?'2f':'damp';
-  if(Vl>V-vmin){P=Math.max(P,psat(g,T)+KB*(Vl-(V-vmin))/V);ph='vol'}
-  tk.st={ph,P,rl,Vl,Vv:Vvf,ps:psat(g,T),fill:clamp(Vl/V)};
-}
-
 const logEl=document.getElementById('log');
 function fmtDur(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} u ${String(m).padStart(2,'0')} min`:`${m} min`}
 function fmtClock(s){s=Math.floor(s);return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
 function log(msg,lvl='info'){const d=document.createElement('div');d.className='li '+lvl;d.innerHTML=`<div class="m">${fmtClock(simT)}</div>${msg}`;logEl.prepend(d);while(logEl.children.length>40)logEl.lastChild.remove()}
 
 const C={};
-function readColors(){const s=getComputedStyle(document.documentElement);['bg','panel','panel-2','line','ink','ink-2','ink-3','accent','liquid','vapor','tankfill','steel','frost','water','heat','cold','ok','warn','bad','nh3','c3','c4','ic4','vcm','bd','t1','t2','t3','t4','t5','t6'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim())}
+function readColors(){const s=getComputedStyle(document.documentElement);['bg','panel','panel-2','line','ink','ink-2','ink-3','accent','liquid','vapor','tankfill','steel','frost','water','heat','cold','ok','warn','bad','nh3','c3','c4','ic4','vcm','bd','t1','t2','t3','t4','t5','t6','n2','o2'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim())}
 readColors();
 const recolor=()=>{readColors();legends();bars();cmpTable();drawAll(0)};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
@@ -600,80 +617,119 @@ function cmpTable(){
 }
 
 
+/* ================= veiligheidsgrenzen (indicatief) ================= */
+const LIMS={ammoniak:{lel:15,uel:28,loc:15,tlv:20},propaan:{lel:2.1,uel:9.5,loc:11.5,tlv:1000},butaan:{lel:1.8,uel:8.4,loc:12,tlv:800},
+  isobutaan:{lel:1.8,uel:8.4,loc:12,tlv:800},vcm:{lel:3.6,uel:33,loc:13,tlv:1},butadieen:{lel:2.0,uel:12,loc:10.5,tlv:1}};
+for(const [k,v] of Object.entries(LIMS))Object.assign(GAS[k],v);
+const MN=28.013,MO=31.999,cvN=0.743,cvO=0.659,RsN=8.314/MN,RsO=8.314/MO;
+const hN=T=>(cvN+RsN)*T+RsN*273.15, hO=T=>(cvO+RsO)*T+RsO*273.15;
+
 /* ================= instellingen ================= */
 const N=6;
 const cfg={V:250,steel:50,Tmin:-10,rest:0.5,valve:15.8,tauC:10};
-const ctl={comp:false,cmpCap:300,suckTo:0.2,persTo:7,walZ:false,walP:false,walL:false,walI:false,laadpomp:false,laadCap:200,losCap:80,tLaad:15,pWal:5,tWal:15,env:'dek',Tamb:15};
+const ctl={comp:false,cmpCap:300,suckTo:0.2,persTo:7,walZ:false,walP:false,walL:false,walI:false,laadpomp:false,laadCap:200,losCap:80,tLaad:15,pWal:5,tWal:15,
+  spoel:false,spoelGas:'N2',pSpoel:5,vent:false,env:'dek',Tamb:15};
 const init={fill:85,T:15,Tmode:'vast'};
 const UA=()=>ctl.env==='iso'?0.25:2.0, SUN=()=>ctl.env==='zon'?28:0;
-const TAU_B=60,KV=1.0,TRIP=0.975;
+const TAU_B=60,KN=0.05,TRIP=0.975;
 let simT=0,warp=300,paused=false,expert=false,gasId='ammoniak',timeMode='P';
 let tanks=[];
-const NAMES={comp:'Compressor',walZ:'Wal-klep zuigzijde',walP:'Wal-klep perszijde',walL:'Losmanifold',walI:'Laadmanifold',laadpomp:'Laadpomp'};
+const NAMES={comp:'Compressor',walZ:'Wal-klep zuigzijde',walP:'Wal-klep perszijde',walL:'Losmanifold',walI:'Laadmanifold',laadpomp:'Laadpomp',spoel:'Spoelgasklep',vent:'Afblaasmast'};
 const TVN={Z:'zuigklep',P:'persklep',L:'losklep',I:'laadklep',dw:'deepwellpomp'};
 const $=id=>document.getElementById(id);
+const TOT={vent:0,spoel:0};
 
-/* ================= tankmodel ================= */
-function makeTank(i,fillPct,T){
-  const g=GAS[gasId],tk={i,name:'Tank '+(i+1),g,V:cfg.V,Cw:cfg.steel*1000*0.47,hadLiq:false,trip:false,
+/* ================= tankmodel: vloeistof, ladingdamp, stikstof, zuurstof ================= */
+function heatCap(tk){const g=tk.g;return tk.mL*g.cpl+tk.mV*(g.cpv-g.Rs)+tk.mN*cvN+tk.mO*cvO+tk.Cw}
+function tempOf(tk){const g=tk.g;return(tk.U-tk.mV*(g.hg0-273.15*g.Rs))/heatCap(tk)}
+function energyAt(tk,T){const g=tk.g;return tk.mL*hl(g,T)+tk.mV*ug(g,T)+(tk.mN*cvN+tk.mO*cvO+tk.Cw)*T}
+function derive(tk){
+  const g=tk.g,T=tempOf(tk);tk.T=T;
+  const rl=rhoL(g,T),Vl=tk.mL/rl,V=tk.V,vmin=0.002*V,Vv=Math.max(V-Vl,0),Vvf=Math.max(Vv,vmin);
+  const nC=tk.mV/g.M,nN=tk.mN/MN,nO=tk.mO/MO,nt=Math.max(1e-9,nC+nN+nO),k=8314*TK(T)/Vvf/1e5;
+  let P=nt*k,ph=tk.mL>0.5?'2f':'damp';
+  if(Vl>V-vmin){P=Math.max(P,psat(g,T)+KB*(Vl-(V-vmin))/V);ph='vol'}
+  tk.st={ph,P,Pc:nC*k,rl,Vl,Vv:Vvf,ps:psat(g,T),fill:clamp(Vl/V),nt,yC:nC/nt,yN:nN/nt,yO:nO/nt};
+}
+function makeTank(i,fillPct,T,o={}){
+  const g=GAS[gasId],tk={i,name:'Tank '+(i+1),g,V:cfg.V,Cw:cfg.steel*1000*0.47,hadLiq:false,trip:false,mN:0,mO:0,
     v:{Z:false,P:false,L:false,I:false,dw:false},tot:{evap:0,cond:0,vOut:0,vIn:0,lOut:0,lIn:0},
-    r:{vOut:0,vIn:0,lOut:0,lIn:0,vent:0,q:0,zf:0,pf:0},evapRate:0,flags:{},vis:{parts:[],bub:[],rings:[]},hist:[]};
+    r:{},evapRate:0,flags:{},vis:{parts:[],bub:[],rings:[]},hist:[]};
   const f=fillPct/100;
   if(f>0){tk.mL=f*tk.V*rhoL(g,T);tk.mV=(1-f)*tk.V*rhoVsat(g,T)}
-  else{tk.mL=0;tk.mV=rhoGas(g,Math.min(4+ATM,0.97*psat(g,T)),T)*tk.V}
-  tk.U=energyAt(tk,T);derive(tk);tk.hadLiq=tk.mL>0;return tk;
+  else{tk.mL=0;const Pa=Math.max(0.2,(o.P0??0.2)+ATM),c=o.comp||{c:1,N:0,O:0},nt=Pa*1e5*tk.V/(8314*TK(T));
+    const yc=Math.min(c.c,0.97*psat(g,T)/Pa);tk.mV=nt*yc*g.M;tk.mN=nt*(c.N+(c.c-yc))*MN;tk.mO=nt*c.O*MO}
+  tk.U=energyAt(tk,T);derive(tk);tk.hadLiq=tk.mL>0;tk.r=zeroR();return tk;
 }
-const NET={z:null,p:null,mc:0,laad:0,walL:0,Td:null};
+const zeroR=()=>({vOut:0,vIn:0,lOut:0,lIn:0,vent:0,q:0,zf:0,pf:0});
+const Hmol=(g,y,T)=>y.c*g.M*hg(g,T)+y.N*MN*hN(T)+y.O*MO*hO(T); // kJ/kmol
+const AIR={c:0,N:0.79,O:0.21},N2={c:0,N:1,O:0};
+
+/* ================= leidingnet ================= */
+const NET={z:null,p:null,nc:0,laad:0,walL:0,Td:null,ventC:0,spoelN:0};
+function solveHeader(mem,src){ // src in kmol/s (+ = compressor perst erin, − = zuigt eruit)
+  let act=mem.slice(),Ph=0;
+  for(let it=0;it<4;it++){if(!act.length)return null;Ph=(act.reduce((s,m)=>s+m.P,0)+src/KN)/act.length;
+    const keep=act.filter(m=>!((m.dir==='supply'&&m.P<Ph)||(m.dir==='sink'&&m.P>Ph)));if(keep.length===act.length)break;act=keep}
+  return{Ph,act};
+}
 function stepAll(h){
   const g=GAS[gasId],Pw=Math.min(ctl.pWal+ATM,psat(g,ctl.tWal));
-  const A=tanks.map(()=>({dL:0,dV:0,dU:0}));
-  for(const t of tanks)t.r={vOut:0,vIn:0,lOut:0,lIn:0,vent:0,q:0,zf:0,pf:0};
-  // laden: laadpomp op de wal verdeelt over de open laadkleppen
+  const A=tanks.map(()=>({dL:0,dC:0,dN:0,dO:0,dU:0}));
+  for(const t of tanks)t.r=zeroR();
+  // vloeistof
   const li=tanks.filter(t=>t.v.I&&!t.trip);NET.laad=0;
   if(ctl.laadpomp&&ctl.walI&&li.length){const per=ctl.laadCap/3600*rhoL(g,ctl.tLaad)/li.length;
     for(const t of li){A[t.i].dL+=per*h;A[t.i].dU+=per*h*hl(g,ctl.tLaad);t.r.lIn=per;NET.laad+=per}}
-  // lossen: elke tank zijn eigen deepwellpomp
   NET.walL=0;
   for(const t of tanks){if(t.v.dw&&t.v.L&&ctl.walL){const mres=cfg.rest/100*t.V*t.st.rl;if(t.mL>mres){const md=Math.min(ctl.losCap/3600*t.st.rl,(t.mL-mres)/h);A[t.i].dL-=md*h;A[t.i].dU-=md*h*hl(g,t.T);t.r.lOut=md;NET.walL+=md}}}
-  // damp: zuigzijde en perszijde van de compressor
-  const zm=tanks.filter(t=>t.v.Z).map(t=>({t,P:t.st.P}));if(ctl.walZ)zm.push({wal:true,P:Pw});
-  const pm=tanks.filter(t=>t.v.P).map(t=>({t,P:t.st.P}));if(ctl.walP)pm.push({wal:true,P:Pw});
-  let mc=0;
+  // gasleden van zuig- en perszijde
+  const tm=t=>({t,P:t.st.P,y:{c:t.st.yC,N:t.st.yN,O:t.st.yO},T:t.T,dir:'both'});
+  const zm=tanks.filter(t=>t.v.Z).map(tm),pm=tanks.filter(t=>t.v.P).map(tm);
+  if(ctl.walZ)zm.push({wal:'wal',x:58,P:Pw,y:{c:1,N:0,O:0},T:ctl.tWal,dir:'both'});
+  if(ctl.vent)zm.push({wal:'vent',P:ATM,y:AIR,T:ctl.Tamb,dir:'both'});
+  if(ctl.walP)pm.push({wal:'wal',x:58,P:Pw,y:{c:1,N:0,O:0},T:ctl.tWal,dir:'both'});
+  if(ctl.spoel)pm.push({wal:'spoel',P:ctl.pSpoel+ATM,y:ctl.spoelGas==='N2'?N2:AIR,T:15,dir:'supply'});
+  // compressor
+  let nc=0;
   if(ctl.comp&&zm.length&&pm.length){
-    const rho=zm.reduce((s,m)=>s+(m.wal?rhoGas(g,Pw,ctl.tWal):m.t.mV/m.t.st.Vv),0)/zm.length;
-    mc=ctl.cmpCap/3600*rho;
-    const zt=zm.filter(m=>!m.wal);if(zt.length)mc*=clamp((Math.max(...zt.map(m=>m.P))-(ctl.suckTo+ATM))/0.02);
-    const pt=pm.filter(m=>!m.wal);if(pt.length)mc*=clamp(((ctl.persTo+ATM)-Math.min(...pt.map(m=>m.P)))/0.02);
-    const meanZ=zm.reduce((s,m)=>s+m.P,0)/zm.length;
-    if(meanZ-mc/(zm.length*KV)<0.15)mc=Math.max(0,(meanZ-0.15)*zm.length*KV);
+    const Pz=zm.reduce((s,m)=>s+m.P,0)/zm.length,Tz=zm.reduce((s,m)=>s+m.T,0)/zm.length;
+    nc=ctl.cmpCap/3600*Pz*1e5/(8314*TK(Tz));
+    const zt=zm.filter(m=>m.t);if(zt.length)nc*=clamp((Math.max(...zt.map(m=>m.P))-(ctl.suckTo+ATM))/0.02);
+    const pt=pm.filter(m=>m.t);if(pt.length)nc*=clamp(((ctl.persTo+ATM)-Math.min(...pt.map(m=>m.P)))/0.02);
+    if(Pz-nc/(zm.length*KN)<0.15)nc=Math.max(0,(Pz-0.15)*zm.length*KN);
   }
-  NET.mc=mc;
-  const run=(mem,src,hSrc)=>{
-    if(!mem.length)return null;
-    const n=mem.length,mean=mem.reduce((s,m)=>s+m.P,0)/n,Ph=mean+src/(n*KV);
-    const fl=mem.map(m=>{let f=KV*(m.P-Ph);if(!m.wal&&f>0)f=Math.min(f,0.3*m.t.mV/h);return f});
-    let hs=src>0?src*hSrc:0,ms=src>0?src:0;
-    mem.forEach((m,k)=>{if(fl[k]>0){hs+=fl[k]*(m.wal?hg(g,ctl.tWal):hg(g,m.t.T));ms+=fl[k]}});
-    const hH=ms>0?hs/ms:hg(g,mem.reduce((s,m)=>s+(m.wal?ctl.tWal:m.t.T),0)/n);
-    mem.forEach((m,k)=>{const f=fl[k];m.f=f;if(m.wal)return;const a=A[m.t.i];
-      if(f>0){a.dV-=f*h;a.dU-=f*h*hg(g,m.t.T);m.t.r.vOut+=f}else{a.dV+=-f*h;a.dU+=-f*h*hH;m.t.r.vIn+=-f}});
-    return{Ph,hH,mem};
+  NET.nc=nc;NET.ventC=0;NET.spoelN=0;
+  const apply=(sol,src,ySrc,HSrc)=>{
+    if(!sol)return null;
+    const fl=sol.act.map(m=>{let f=KN*(m.P-sol.Ph);if(m.t&&f>0)f=Math.min(f,0.3*m.t.st.nt/h);return f});
+    let n=src>0?src:0,yc=src>0?src*ySrc.c:0,yn=src>0?src*ySrc.N:0,yo=src>0?src*ySrc.O:0,H=src>0?src*HSrc:0;
+    sol.act.forEach((m,k)=>{const f=fl[k];if(f>0){n+=f;yc+=f*m.y.c;yn+=f*m.y.N;yo+=f*m.y.O;H+=f*Hmol(g,m.y,m.T)}});
+    const yH=n>0?{c:yc/n,N:yn/n,O:yo/n}:sol.act[0].y,HH=n>0?H/n:Hmol(g,yH,sol.act[0].T),TH=n>0?(sol.act.reduce((s,m,k)=>s+(fl[k]>0?fl[k]*m.T:0),0)+(src>0?src*0:0))/Math.max(1e-12,n-(src>0?src:0)):sol.act[0].T;
+    sol.act.forEach((m,k)=>{const f=fl[k];m.f=f;
+      if(m.wal==='vent'&&f<0)NET.ventC+=-f*yH.c*g.M;
+      if(m.wal==='spoel'&&f>0)NET.spoelN+=f;
+      if(!m.t)return;const a=A[m.t.i];
+      if(f>0){a.dC-=f*h*m.y.c*g.M;a.dN-=f*h*m.y.N*MN;a.dO-=f*h*m.y.O*MO;a.dU-=f*h*Hmol(g,m.y,m.T);m.t.r.vOut+=f*(m.y.c*g.M+m.y.N*MN+m.y.O*MO)}
+      else{const q=-f;a.dC+=q*h*yH.c*g.M;a.dN+=q*h*yH.N*MN;a.dO+=q*h*yH.O*MO;a.dU+=q*h*HH;m.t.r.vIn+=q*(yH.c*g.M+yH.N*MN+yH.O*MO)}});
+    return{Ph:sol.Ph,mem:sol.act,y:yH,T:isFinite(TH)?TH:sol.act[0].T};
   };
-  const Z=run(zm,-mc,0);
-  let hDis=0;NET.Td=null;
-  if(Z&&mc>0&&pm.length){const Ts=(Z.hH-g.hg0)/g.cpv,Pp=pm.reduce((s,m)=>s+m.P,0)/pm.length+mc/(pm.length*KV),ratio=Math.max(1,Pp/Math.max(0.1,Z.Ph));
-    NET.Td=(Ts+273.15)*Math.pow(ratio,0.23)-273.15;hDis=hg(g,NET.Td)}
-  const Pp=run(pm,mc,hDis);
+  const Z=apply(solveHeader(zm,-nc),-nc);
+  let yD={c:1,N:0,O:0},HD=0;NET.Td=null;
+  if(Z&&nc>0){const Pp=pm.reduce((s,m)=>s+m.P,0)/pm.length+nc/(pm.length*KN),ratio=Math.max(1,Pp/Math.max(0.1,Z.Ph));
+    NET.Td=(Z.T+273.15)*Math.pow(ratio,0.23)-273.15;yD=Z.y;HD=Hmol(g,yD,NET.Td)}
+  const Pp=apply(solveHeader(pm,nc),nc,yD,HD);
   NET.z=Z;NET.p=Pp;
-  if(Z)for(const m of Z.mem)if(!m.wal)m.t.r.zf=m.f;
-  if(Pp)for(const m of Pp.mem)if(!m.wal)m.t.r.pf=m.f;
+  if(Z)for(const m of Z.mem)if(m.t)m.t.r.zf=m.f;
+  if(Pp)for(const m of Pp.mem)if(m.t)m.t.r.pf=m.f;
+  TOT.vent+=NET.ventC*h;TOT.spoel+=NET.spoelN*h;
   for(const t of tanks)tankStep(t,h,A[t.i],g);
 }
 function tankStep(tk,h,a,g){
-  const s=tk.st,T=tk.T,P=s.P,r=tk.r;let dL=a.dL,dV=a.dV,dU=a.dU;
-  const Pg=P-ATM;if(Pg>cfg.valve){const md=1.5*(Pg-cfg.valve);r.vent=md;if(tk.mV>2&&s.ph!=='vol'){dV-=md*h;dU-=md*h*hg(g,T)}else{dL-=md*h;dU-=md*h*hl(g,T)}}
+  const s=tk.st,T=tk.T,P=s.P,r=tk.r;let dL=a.dL,dC=a.dC,dN=a.dN,dO=a.dO,dU=a.dU;
+  const Pg=P-ATM;if(Pg>cfg.valve){const nd=0.06*(Pg-cfg.valve);r.vent=nd;if(s.ph!=='vol'){dC-=nd*h*s.yC*g.M;dN-=nd*h*s.yN*MN;dO-=nd*h*s.yO*MO;dU-=nd*h*Hmol(g,{c:s.yC,N:s.yN,O:s.yO},T)}else{const md=nd*g.M;dL-=md*h;dU-=md*h*hl(g,T)}}
   const q=UA()*(ctl.Tamb-T)+SUN();r.q=q;dU+=q*h;
-  tk.mL=Math.max(0,tk.mL+dL);tk.mV=Math.max(1e-3,tk.mV+dV);tk.U+=dU;derive(tk);
+  tk.mL=Math.max(0,tk.mL+dL);tk.mV=Math.max(1e-6,tk.mV+dC);tk.mN=Math.max(0,tk.mN+dN);tk.mO=Math.max(0,tk.mO+dO);tk.U+=dU;derive(tk);
   const s2=tk.st,meq=rhoVsat(g,tk.T)*(s2.ph==='vol'?0:s2.Vv);let tr=0;
   if(tk.mV<meq&&tk.mL>0)tr=Math.min(tk.mL,(meq-tk.mV)*(1-Math.exp(-h/TAU_B)));
   else if(tk.mV>meq)tr=-(tk.mV-meq)*(1-Math.exp(-h/(s2.ph==='vol'?5:cfg.tauC*60)));
@@ -686,15 +742,26 @@ function tankStep(tk,h,a,g){
   if(tk.trip&&(!tk.v.I||tk.st.fill<0.95))tk.trip=false;
 }
 
+/* ================= gasmeting ================= */
+function fmtConc(y){const ppm=y*1e6;return ppm<10000?nf(ppm,ppm<10?1:0)+' ppm':nf(y*100,y<0.1?2:1)+' %'}
+function gasState(tk){const g=tk.g,s=tk.st,pct=s.yC*100,ppm=s.yC*1e6,o2=s.yO*100;
+  if(tk.mL>0.5)return['','Lading aan boord'];
+  if(pct>=g.lel&&pct<=g.uel&&o2>=g.loc)return['bad','Brandbaar mengsel!'];
+  if(ppm<g.tlv&&o2>=19.5)return['ok','Gasvrij'];
+  if(o2<5&&pct<g.lel*0.5)return['ok','Inert · klaar om te luchten'];
+  if(o2<5&&s.yN>0.02)return['warn','Inert · nog te veel lading'];
+  if(s.yC>0.98)return['','Ladingdamp'];
+  return['warn','Nog niet gasvrij'];}
+
 /* ================= meldingen ================= */
 function flag(tk,key,on,msgOn,lvl,msgOff,lvlOff='ok'){const was=!!tk.flags[key];if(on&&!was){tk.flags[key]=true;if(msgOn)log(`<b>${tk.name}</b>: ${msgOn}`,lvl)}else if(!on&&was){tk.flags[key]=false;if(msgOff)log(`<b>${tk.name}</b>: ${msgOff}`,lvlOff)}}
 const G={flags:{}};
 function gflag(key,on,msg,lvl){const was=!!G.flags[key];if(on&&!was){G.flags[key]=true;log(msg,lvl)}else if(!on&&was)G.flags[key]=false}
-function errs(){const zs=tanks.some(t=>t.v.Z)||ctl.walZ,ps=tanks.some(t=>t.v.P)||ctl.walP;
+function errs(){const zs=tanks.some(t=>t.v.Z)||ctl.walZ||ctl.vent,ps=tanks.some(t=>t.v.P)||ctl.walP||ctl.spoel;
   return{laad:ctl.laadpomp&&(!ctl.walI||!tanks.some(t=>t.v.I)),cmp:ctl.comp&&(!zs||!ps),
     dw:tanks.map(t=>t.v.dw&&(!t.v.L||!ctl.walL)),self:tanks.some(t=>t.v.Z&&t.v.P)&&ctl.comp}}
 function checks(tk){
-  const s=tk.st,Pg=s.P-ATM;
+  const s=tk.st,Pg=s.P-ATM,[gs]=gasState(tk);
   flag(tk,'dry',s.ph==='damp'&&tk.hadLiq,`alle vloeistof is verdampt (na ${fmtDur(simT)}).`,'ok','er vormt zich weer vloeistof.','info');
   flag(tk,'cold',tk.T<cfg.Tmin,`kouder dan de ontwerptemperatuur van ${nf(cfg.Tmin,0)} °C.`,'bad','weer boven de ontwerptemperatuur.');
   flag(tk,'vac',Pg<-0.05,'onderdruk in de tank.','warn','weer boven de buitendruk.');
@@ -702,100 +769,114 @@ function checks(tk){
   flag(tk,'full',s.ph==='vol','tank staat vol vloeistof.','bad','er is weer dampruimte.');
   flag(tk,'hi',s.fill>0.91&&s.ph!=='vol','hoogniveau-alarm: vulling boven 91 %.','warn');
   flag(tk,'pdry',tk.v.dw&&tk.v.L&&ctl.walL&&tk.r.lOut===0&&tk.mL>0,`deepwellpomp zuigt droog. Er blijft ${nf(s.Vl,1)} m³ rest staan.`,'warn');
-  flag(tk,'over',Pg>s.ps-ATM+0.5&&s.ph==='2f',`druk ${nf(Pg-(s.ps-ATM),1)} bar boven de dampspanning: de damp condenseert maar langzaam.`,'warn');
+  flag(tk,'over',s.Pc>s.ps-ATM+ATM+0.5&&s.ph==='2f',`ladingdamp ${nf(s.Pc-s.ps,1)} bar boven de dampspanning: condenseert maar langzaam.`,'warn');
+  flag(tk,'flam',gs==='bad',`brandbaar mengsel in de tank (${fmtConc(s.yC)} lading, ${nf(s.yO*100,1)} % O₂).`,'bad','niet meer brandbaar.');
+  flag(tk,'inert',gasState(tk)[1].startsWith('Inert · klaar'),`inert en klaar om te luchten (${fmtConc(s.yC)} lading, ${nf(s.yO*100,1)} % O₂).`,'ok');
+  flag(tk,'free',gasState(tk)[1]==='Gasvrij',`gasvrij: ${fmtConc(s.yC)} lading, ${nf(s.yO*100,1)} % O₂.`,'ok');
 }
 function globalChecks(){const e=errs();
   gflag('laad',e.laad,'De laadpomp draait, maar het laadmanifold of alle laadkleppen zijn dicht.','bad');
-  gflag('cmp',e.cmp,'De compressor draait, maar aan de zuigzijde of de perszijde staat geen klep open.','warn');
+  gflag('cmp',e.cmp,'De compressor draait, maar aan de zuigzijde of de perszijde staat niets open.','warn');
   gflag('self',e.self,'Een tank staat met zowel zuigklep als persklep open: de compressor pompt die damp rond.','warn');
   gflag('dw',e.dw.some(Boolean),'Een deepwellpomp draait tegen een dichte losklep of een dicht losmanifold.','bad');
+  gflag('ventc',NET.ventC*3600>20,`Afblaasmast voert ladingdamp naar buiten af (${nf(NET.ventC*3600,0)} kg/u). Door het ontgassingsverbod hoort dat naar een ontgassingsinstallatie.`,'bad');
 }
 function pill(tk){const f=tk.flags;
+  if(f.flam)return['bad','Brandbaar'];
   if(f.cold||f.valve||f.full)return['bad',f.full?'Vol':f.valve?'Klep blaast':'Te koud'];
   if(f.vac||f.hi||f.over)return['warn',f.vac?'Onderdruk':f.hi?'Te vol':'Overdruk'];
+  const [gc,gt]=gasState(tk);if(tk.mL<=0.5&&gt!=='Ladingdamp')return[gc==='ok'?'':gc,gt.split(' ·')[0]];
   return['',tk.st.ph==='damp'?'Droog':'OK'];}
 
-/* ================= tekening (logisch 1240×430) ================= */
-const W6=1240,H6=430,ZY=36,PY=96,LY=140,IY=170,VY=212,TY6=250,TD6=96,HW=62,R6=48;
-const cxOf=i=>330+i*165,DZ=-42,DP=-14,DL=14,DI=42,XC=175;
+/* ================= tekening (logisch 1480×450) ================= */
+const W6=1480,H6=480,ZY=34,PY=104,SY=134,LY=168,IY=204,VY=244,TY6=294,TD6=100,HW=75,R6=50,YC6=69;
+const cxOf=i=>360+i*195,DZ=-54,DP=-18,DL=18,DI=54,XC=175,XS=140,XEND=1412,XV2=1452;
 let HIT6=[];
 function capTop(cx,x){const dx=Math.abs(x-cx);if(dx<=HW-R6)return TY6;const k=dx-(HW-R6);return TY6+R6-Math.sqrt(Math.max(0,R6*R6-k*k))}
 function drawHeader(c,y,nodes,xEnd,vap,col,t){
   nodes=nodes.slice().sort((a,b)=>a.x-b.x);let F=0;
   for(let k=0;k<nodes.length;k++){F+=nodes[k].s;const x1=nodes[k].x,x2=k+1<nodes.length?nodes[k+1].x:xEnd;if(x2<=x1)continue;
-    pipe(c,[[x1,y],[x2,y]],Math.abs(F)>1e-5,vap?C.vapor:col,t,F<0)}
+    pipe(c,[[x1,y],[x2,y]],Math.abs(F)>1e-7,vap?C.vapor:col,t,F<0)}
 }
+const SPC={c:'ink',N:'n2',O:'o2'};
 function drawPlant(dtr,t){
-  const cv=$('cvPlant'),c=setup(cv,W6,H6),anim=!RM.matches&&!paused,E=errs(),g=GAS[gasId];
+  const cv=$('cvPlant'),c=setup(cv,W6,H6),anim=!RM.matches&&!paused,E=errs();
   c.clearRect(0,0,W6,H6);HIT6=[];
-  // wal
-  rr(c,2,14,56,196,5);c.fillStyle=C['panel-2'];c.fill();c.lineWidth=1.2;c.strokeStyle=C.line;c.stroke();
-  c.save();c.beginPath();c.rect(2,14,56,196);c.clip();c.strokeStyle=C.line;c.lineWidth=1;for(let i=-210;i<70;i+=9)ln(c,2+i,210,2+i+200,10);c.restore();
-  rr(c,9,112,42,18,3);c.fillStyle=C.panel;c.fill();txt(c,'WAL',30,125,{size:13,w:700,color:C['ink-2'],align:'center'});
-  const xEnd=cxOf(N-1)+DI+18,liq=C.liquid,liqIn=mix(C.liquid,C.ink,.15);
-  // headers met stroming per segment
+  rr(c,2,14,56,236,5);c.fillStyle=C['panel-2'];c.fill();c.lineWidth=1.2;c.strokeStyle=C.line;c.stroke();
+  c.save();c.beginPath();c.rect(2,14,56,236);c.clip();c.strokeStyle=C.line;c.lineWidth=1;for(let i=-250;i<70;i+=9)ln(c,2+i,250,2+i+240,10);c.restore();
+  rr(c,9,62,42,18,3);c.fillStyle=C.panel;c.fill();txt(c,'WAL',30,75,{size:13,w:700,color:C['ink-2'],align:'center'});
+  const liq=C.liquid,liqIn=mix(C.liquid,C.ink,.15);
   const zn=[],pn=[],ln_=[],inn=[];
-  if(NET.z)NET.z.mem.forEach(m=>zn.push({x:m.wal?58:cxOf(m.t.i)+DZ,s:m.f}));zn.push({x:XC,s:-NET.mc});if(!zn.some(n=>n.x===58))zn.push({x:58,s:0});
-  if(NET.p)NET.p.mem.forEach(m=>pn.push({x:m.wal?58:cxOf(m.t.i)+DP,s:m.f}));pn.push({x:XC,s:NET.mc});if(!pn.some(n=>n.x===58))pn.push({x:58,s:0});
+  if(NET.z)NET.z.mem.forEach(m=>zn.push({x:m.t?cxOf(m.t.i)+DZ:m.wal==='vent'?XV2:58,s:m.f}));zn.push({x:XC,s:-NET.nc});
+  if(NET.p)NET.p.mem.forEach(m=>pn.push({x:m.t?cxOf(m.t.i)+DP:m.wal==='spoel'?XS:58,s:m.f}));pn.push({x:XC,s:NET.nc});
+  for(const a of [zn,pn])if(!a.some(n=>n.x===58))a.push({x:58,s:0});
   ln_.push({x:58,s:-NET.walL});tanks.forEach(t=>ln_.push({x:cxOf(t.i)+DL,s:t.r.lOut}));
   inn.push({x:58,s:NET.laad});tanks.forEach(t=>inn.push({x:cxOf(t.i)+DI,s:-t.r.lIn}));
-  drawHeader(c,ZY,zn,xEnd,true,null,t);drawHeader(c,PY,pn,xEnd,true,null,t);drawHeader(c,LY,ln_,xEnd,false,liq,t);drawHeader(c,IY,inn,xEnd,false,liqIn,t);
-  // compressor-verbindingen
-  pipe(c,[[XC,ZY],[XC,66-17]],NET.mc>1e-5,C.vapor,t,false);pipe(c,[[XC,66+17],[XC,PY]],NET.mc>1e-5,C.vapor,t,false);
-  for(const y of [ZY,PY])for(const x of [XC]){c.beginPath();c.arc(x,y,4.5,0,7);c.fillStyle=steelD();c.fill()}
-  // tanks: druppels en tanks
+  drawHeader(c,ZY,zn,XV2,true,null,t);drawHeader(c,PY,pn,XEND,true,null,t);drawHeader(c,LY,ln_,XEND,false,liq,t);drawHeader(c,IY,inn,XEND,false,liqIn,t);
+  // spoelgasleiding en afblaasmast
+  const sf=NET.spoelN>1e-7;pipe(c,[[58,SY],[XS,SY],[XS,PY]],sf,C.vapor,t,false);
+  const vf=NET.z&&NET.z.mem.find(m=>m.wal==='vent');const vfl=vf?vf.f:0;
+  pipe(c,[[XV2,ZY],[XV2,8]],Math.abs(vfl)>1e-7,C.vapor,t,vfl>0);
+  c.fillStyle=steelD();c.fillRect(XV2-9,3,18,5);
+  pipe(c,[[XC,ZY],[XC,YC6-21]],NET.nc>1e-7,C.vapor,t,false);pipe(c,[[XC,YC6+21],[XC,PY]],NET.nc>1e-7,C.vapor,t,false);
+  for(const [x,y] of [[XC,ZY],[XC,PY],[XS,PY]]){c.beginPath();c.arc(x,y,4.5,0,7);c.fillStyle=steelD();c.fill()}
   for(const tk of tanks){const cx=cxOf(tk.i),r=tk.r;
-    pipe(c,[[cx+DZ,ZY],[cx+DZ,TY6-10]],Math.abs(r.zf)>1e-5,C.vapor,t,r.zf>0);
-    pipe(c,[[cx+DP,PY],[cx+DP,TY6-10]],Math.abs(r.pf)>1e-5,C.vapor,t,r.pf>0);
-    pipe(c,[[cx+DL,LY],[cx+DL,TY6-10]],r.lOut>0,liq,t,true);
-    pipe(c,[[cx+DI,IY],[cx+DI,TY6-10]],r.lIn>0,liqIn,t,false);
-    for(const [x,y] of [[cx+DZ,ZY],[cx+DP,PY],[cx+DL,LY],[cx+DI,IY]]){c.beginPath();c.arc(x,y,4,0,7);c.fillStyle=steelD();c.fill()}
+    pipe(c,[[cx+DZ,ZY],[cx+DZ,TY6-12]],Math.abs(r.zf)>1e-7,C.vapor,t,r.zf>0);
+    pipe(c,[[cx+DP,PY],[cx+DP,TY6-12]],Math.abs(r.pf)>1e-7,C.vapor,t,r.pf>0);
+    pipe(c,[[cx+DL,LY],[cx+DL,TY6-12]],r.lOut>0,liq,t,true);
+    pipe(c,[[cx+DI,IY],[cx+DI,TY6-12]],r.lIn>0,liqIn,t,false);
+    for(const [x,y] of [[cx+DZ,ZY],[cx+DP,PY],[cx+DL,LY],[cx+DI,IY]]){c.beginPath();c.arc(x,y,4.5,0,7);c.fillStyle=steelD();c.fill()}
     drawTank6(c,tk,cx,t,dtr,anim);
   }
-  // kleppen per tank
   for(const tk of tanks){const cx=cxOf(tk.i);
-    [['Z',DZ,'zuig'],['P',DP,'pers'],['L',DL,'los'],['I',DI,'laad']].forEach(([k,dx,lab])=>{valve(c,cx+dx,VY,tk.v[k],true,null,0,0,'center',0.85);tag(c,lab,cx+dx,VY+20,{size:9.5});HIT6.push({x:cx+dx,y:VY,r:13,t:tk.i,k})});
-    HIT6.push({x:cx+DL,y:TY6+TD6-16,r:14,t:tk.i,k:'dw'});
+    [['Z',DZ,'zuig'],['P',DP,'pers'],['L',DL,'los'],['I',DI,'laad']].forEach(([k,dx,lab])=>{valve(c,cx+dx,VY,tk.v[k],true,null,0,0,'center',1.15);tag(c,lab,cx+dx,VY+27,{size:10.5});HIT6.push({x:cx+dx,y:VY,r:16,t:tk.i,k})});
+    HIT6.push({x:cx+DL,y:TY6+TD6-18,r:18,t:tk.i,k:'dw'});
   }
-  // wal-kleppen, compressor, laadpomp
-  valve(c,108,ZY,ctl.walZ,false,'wal · zuigzijde',0,-23,'center',1.1);HIT6.push({x:108,y:ZY,r:16,k:'walZ'});
-  valve(c,108,PY,ctl.walP,false,'wal · perszijde',0,22,'center',1.1);HIT6.push({x:108,y:PY,r:16,k:'walP'});
-  valve(c,108,LY,ctl.walL,false,'losmanifold',0,-22,'center',1.1);HIT6.push({x:108,y:LY,r:16,k:'walL'});
-  valve(c,142,IY,ctl.walI,false,'laadmanifold',0,24,'center',1.1);HIT6.push({x:142,y:IY,r:16,k:'walI'});
-  compressor(c,XC,66,ctl.comp,E.cmp||E.self,t);HIT6.push({x:XC,y:66,r:26,k:'comp'});
-  tag(c,'compressor'+(ctl.comp?' · aan':''),XC+30,66,{align:'left',color:ctl.comp?C.accent:C['ink-2'],border:ctl.comp?C.accent:C.line});
-  if(NET.Td!=null&&NET.mc>1e-4)tag(c,'persgas '+nf(NET.Td,0)+' °C',XC+30,84,{align:'left',size:10.5,color:C.heat});
-  pumpIcon(c,80,IY,11,ctl.laadpomp,E.laad,t,null,0,0,true,1.1);HIT6.push({x:80,y:IY,r:16,k:'laadpomp'});
-  tag(c,'laadpomp · '+nf(ctl.tLaad,0)+' °C',80,IY+46);
-  // namen van de leidingen
-  tag(c,'zuigzijde',232,ZY-13,{size:10.5});tag(c,'perszijde',232,PY+15,{size:10.5});tag(c,'losleiding',232,LY-13,{size:10.5});tag(c,'laadleiding',232,IY+15,{size:10.5});
+  valve(c,100,ZY,ctl.walZ,false,'wal · zuigzijde',0,-25,'center',1.35);HIT6.push({x:100,y:ZY,r:19,k:'walZ'});
+  valve(c,86,PY,ctl.walP,false,'wal · perszijde',4,-25,'center',1.35);HIT6.push({x:86,y:PY,r:19,k:'walP'});
+  valve(c,116,SY,ctl.spoel,false,null,0,0,'center',1.15);HIT6.push({x:116,y:SY,r:15,k:'spoel'});
+  tag(c,'spoelgas: '+(ctl.spoelGas==='N2'?'N₂':'lucht')+' · '+nf(ctl.pSpoel,1)+' bar',XS+12,SY,{align:'left',color:ctl.spoel?C.accent:C['ink-2'],border:ctl.spoel?C.accent:C.line});
+  valve(c,100,LY,ctl.walL,false,null,0,0,'center',1.15);tag(c,'losmanifold',126,LY-15,{align:'left'});HIT6.push({x:100,y:LY,r:15,k:'walL'});
+  valve(c,150,IY,ctl.walI,false,'laadmanifold',0,26,'center',1.35);HIT6.push({x:150,y:IY,r:19,k:'walI'});
+  valve(c,XV2-28,ZY,ctl.vent,false,null,0,0,'center',1.35);HIT6.push({x:XV2-28,y:ZY,r:19,k:'vent'});
+  tag(c,'afblaasmast',XV2-14,ZY+26,{color:ctl.vent?C.bad:C['ink-2'],border:ctl.vent?C.bad:C.line});
+  compressor(c,XC,YC6,ctl.comp,E.cmp||E.self,t);HIT6.push({x:XC,y:YC6,r:30,k:'comp'});
+  tag(c,'compressor'+(ctl.comp?' · '+nf(NET.nc*3600,1)+' kmol/u':''),XC+36,YC6-8,{align:'left',color:ctl.comp?C.accent:C['ink-2'],border:ctl.comp?C.accent:C.line});
+  if(NET.Td!=null&&NET.nc>1e-6)tag(c,'persgas '+nf(NET.Td,0)+' °C',XC+36,YC6+12,{align:'left',size:10.5,color:C.heat});
+  pumpIcon(c,60+14,IY,11,ctl.laadpomp,E.laad,t,null,0,0,true,1.35);HIT6.push({x:74,y:IY,r:20,k:'laadpomp'});
+  tag(c,'laadpomp · '+nf(ctl.tLaad,0)+' °C',74,IY+58);
+  tag(c,'zuigzijde',268,ZY-14,{size:11.5});tag(c,'perszijde',268,PY-14,{size:11.5});tag(c,'losleiding',268,LY-14,{size:11.5});tag(c,'laadleiding',268,IY+16,{size:11.5});
 }
 function drawTank6(c,tk,cx,t,dtr,anim){
   const s=tk.st,vis=tk.vis,r=tk.r,f=s.fill,hD=levelFrac(f),x0=cx-HW,Ls=TY6+TD6-Math.max(hD*TD6,tk.mL>0?1.5:0),Pabs=s.P;
   const liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55),E=errs();
-  const DYk=TY6+TD6+10;c.fillStyle=steelL();for(const sx of [cx-34,cx+34]){c.beginPath();c.moveTo(sx-14,DYk);c.lineTo(sx-10,TY6+TD6-6);c.quadraticCurveTo(sx,TY6+TD6+2,sx+10,TY6+TD6-6);c.lineTo(sx+14,DYk);c.closePath();c.fill()}
+  const DYk=TY6+TD6+10;c.fillStyle=steelL();for(const sx of [cx-40,cx+40]){c.beginPath();c.moveTo(sx-15,DYk);c.lineTo(sx-11,TY6+TD6-6);c.quadraticCurveTo(sx,TY6+TD6+2,sx+11,TY6+TD6-6);c.lineTo(sx+15,DYk);c.closePath();c.fill()}
   c.fillStyle=C['panel-2'];c.fillRect(x0-12,DYk,2*HW+24,5);c.strokeStyle=steelD();c.lineWidth=1.2;ln(c,x0-12,DYk,x0+2*HW+12,DYk);
   c.save();rr(c,x0,TY6,2*HW,TD6,R6);c.clip();
-  if(s.ph!=='vol'){const vg=c.createLinearGradient(0,TY6,0,Ls);const a=clamp(0.15+Pabs/22,0.15,0.75);vg.addColorStop(0,mix(C.tankfill,C.vapor,a*.6));vg.addColorStop(1,mix(C.tankfill,C.vapor,a));c.fillStyle=vg;c.fillRect(x0,TY6,2*HW,Ls-TY6+2)}
+  if(s.ph!=='vol'){const vg=c.createLinearGradient(0,TY6,0,Ls);const a=clamp(0.15+Pabs/22,0.15,0.75)*clamp(s.yC*1.3+.15);vg.addColorStop(0,mix(C.tankfill,C.vapor,a*.6));vg.addColorStop(1,mix(C.tankfill,C.vapor,a));c.fillStyle=vg;c.fillRect(x0,TY6,2*HW,Ls-TY6+2)}
   if(tk.mL>0){const lg=c.createLinearGradient(0,Ls,0,TY6+TD6);lg.addColorStop(0,mix(liqCol,'#ffffff',.18));lg.addColorStop(1,mix(liqCol,C.ink,.3));c.fillStyle=lg;
     c.beginPath();c.moveTo(x0,Ls);for(let x=x0;x<=x0+2*HW;x+=5)c.lineTo(x,Ls+(hD>0.02&&hD<0.98?Math.sin(x*.07+t*2)*1:0));c.lineTo(x0+2*HW,TY6+TD6);c.lineTo(x0,TY6+TD6);c.closePath();c.fill()}
-  pipe(c,[[cx+DL,TY6+TD6-24],[cx+DL,TY6]],r.lOut>0,liqCol,t,false);
+  pipe(c,[[cx+DL,TY6+TD6-26],[cx+DL,TY6]],r.lOut>0,liqCol,t,false);
   const yi=capTop(cx,cx+DI);pipe(c,[[cx+DI,yi],[cx+DI,TY6+TD6-12]],r.lIn>0,mix(C.liquid,C.ink,.15),t,false);
-  // damp-moleculen
+  // gasmoleculen: lading, stikstof, zuurstof
   const box={x0:x0+8,x1:x0+2*HW-8,y0:TY6+5,y1:Math.max(TY6+6,Ls-3)},P=vis.parts;
-  const target=s.ph==='vol'?0:Math.round(clamp(Pabs*288/TK(tk.T)*3.2,1,70)),v0=45*Math.sqrt(TK(tk.T)/288);
-  const mk=(x,y,up)=>{const a=up?(-Math.PI/2+(Math.random()-.5)*1.6):Math.random()*6.283;return{x,y,vx:Math.cos(a),vy:Math.sin(a),age:up?0:9}};
-  let n=0;while(P.length<target&&n++<3){if(tk.evapRate>2)P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y1-1,true));else P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y0+Math.random()*(box.y1-box.y0),false))}
+  const target=s.ph==='vol'?0:Math.round(clamp(Pabs*288/TK(tk.T)*3.6,1,80)),v0=45*Math.sqrt(TK(tk.T)/288);
+  const pick=()=>{const u=Math.random();return u<s.yC?'c':u<s.yC+s.yN?'N':'O'};
+  const mk=(x,y,up,sp)=>{const a=up?(-Math.PI/2+(Math.random()-.5)*1.6):Math.random()*6.283;return{x,y,vx:Math.cos(a),vy:Math.sin(a),age:up?0:9,sp:sp||pick()}};
+  let n=0;while(P.length<target&&n++<3){if(tk.evapRate>2)P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y1-1,true,'c'));else P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y0+Math.random()*(box.y1-box.y0),false))}
   n=0;while(P.length>target&&n++<3)P.splice(Math.floor(Math.random()*P.length),1);
+  if(P.length){const want={c:s.yC*P.length,N:s.yN*P.length,O:s.yO*P.length},have={c:0,N:0,O:0};P.forEach(p=>have[p.sp]++);
+    for(let k=0;k<2;k++){const over=Object.keys(have).sort((a,b)=>(have[b]-want[b])-(have[a]-want[a]))[0],under=Object.keys(have).sort((a,b)=>(have[a]-want[a])-(have[b]-want[b]))[0];
+      if(have[over]-want[over]>0.6&&want[under]-have[under]>0.6){const p=P.find(p=>p.sp===over);if(p){p.sp=under;have[over]--;have[under]++}}}}
   const outX=r.zf>0?cx+DZ:cx+DP,inX=r.pf<0?cx+DP:cx+DZ;
-  if(anim&&r.vIn>0&&P.length&&Math.random()<dtr*clamp(r.vIn*20,2,10)){const p=P[Math.floor(Math.random()*P.length)];p.x=inX+(Math.random()-.5)*8;p.y=TY6+6;p.vx=(Math.random()-.5)*.6;p.vy=1;p.age=0;p.inn=1}
+  if(anim&&r.vIn>0&&P.length&&Math.random()<dtr*8){const p=P[Math.floor(Math.random()*P.length)];p.x=inX+(Math.random()-.5)*8;p.y=TY6+6;p.vx=(Math.random()-.5)*.6;p.vy=1;p.age=0;p.inn=1}
   for(const p of P){
-    if(anim&&r.vOut>0){const dx=outX-p.x,dy=TY6-p.y,d=Math.hypot(dx,dy);if(d<8){p.x=box.x0+Math.random()*(box.x1-box.x0);p.y=tk.evapRate>2?box.y1-1:box.y0+Math.random()*(box.y1-box.y0);p.age=tk.evapRate>2?0:9}
-      else if(d<110){const k=dtr*4*(1-d/110)+dtr*.6;p.vx+=dx/d*k;p.vy+=dy/d*k;const m=Math.hypot(p.vx,p.vy)||1;p.vx/=m;p.vy/=m}}
+    if(anim&&r.vOut>0){const dx=outX-p.x,dy=TY6-p.y,d=Math.hypot(dx,dy);if(d<8){p.x=box.x0+Math.random()*(box.x1-box.x0);p.y=tk.evapRate>2?box.y1-1:box.y0+Math.random()*(box.y1-box.y0);p.age=tk.evapRate>2?0:9;p.sp=tk.evapRate>2?'c':pick()}
+      else if(d<120){const k=dtr*4*(1-d/120)+dtr*.6;p.vx+=dx/d*k;p.vy+=dy/d*k;const m=Math.hypot(p.vx,p.vy)||1;p.vx/=m;p.vy/=m}}
     if(anim){p.x+=p.vx*v0*dtr;p.y+=p.vy*v0*dtr;p.age+=dtr}
     if(p.x<box.x0){p.x=box.x0;p.vx=Math.abs(p.vx)}if(p.x>box.x1){p.x=box.x1;p.vx=-Math.abs(p.vx)}
     if(p.y<box.y0){p.y=box.y0;p.vy=Math.abs(p.vy)}if(p.y>box.y1){p.y=box.y1;p.vy=-Math.abs(p.vy)}
-    const hot=p.age<0.8;c.beginPath();c.arc(p.x,p.y,hot?2.8:2.3,0,7);c.fillStyle=hot?(p.inn?C.cold:C.heat):C.ink;if(!hot)p.inn=0;c.globalAlpha=hot?1:.72;c.fill();
+    const hot=p.age<0.8&&p.sp==='c';c.beginPath();c.arc(p.x,p.y,hot?2.9:2.5,0,7);c.fillStyle=hot?(p.inn?C.cold:C.heat):C[SPC[p.sp]];if(!hot)p.inn=0;c.globalAlpha=hot||p.sp!=='c'?1:.75;c.fill();
   }
   c.globalAlpha=1;
   const depth=TY6+TD6-Ls;
@@ -806,24 +887,24 @@ function drawTank6(c,tk,cx,t,dtr,anim){
   vis.rings=vis.rings.filter(q=>{if(anim)q.a+=dtr;const k=q.a/0.7;if(k>=1)return false;c.beginPath();c.arc(q.x,Ls,2+k*8,0,7);c.globalAlpha=1-k;c.strokeStyle=C.cold;c.lineWidth=1.6;c.stroke();c.globalAlpha=1;return true});
   if(vis.bub.length>80)vis.bub.splice(0,vis.bub.length-80);
   c.restore();
-  // wand, dom, rijp
   rr(c,x0,TY6,2*HW,TD6,R6);c.lineWidth=6;c.strokeStyle=steelD();c.stroke();rr(c,x0,TY6,2*HW,TD6,R6);c.lineWidth=3.5;c.strokeStyle=C.steel;c.stroke();
   if(tk.T<2){const k=clamp((2-tk.T)/35);rr(c,x0,TY6,2*HW,TD6,R6);c.setLineDash([2,3]);c.lineWidth=3+6*k;c.strokeStyle=C.frost;c.globalAlpha=.3+.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
-  rr(c,cx-54,TY6-12,108,12,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.3;c.strokeStyle=steelD();c.stroke();
-  pumpIcon(c,cx+DL,TY6+TD6-16,11,tk.v.dw,E.dw[tk.i],t,null,0,0,false,0.9);
-  // peil
-  const px=cx+HW+5,pw=7;rr(c,px,TY6,pw,TD6,2);c.fillStyle=C.tankfill;c.fill();c.lineWidth=1;c.strokeStyle=C.ink;c.stroke();
+  const [gsc]=gasState(tk);if(gsc==='bad'){rr(c,x0-4,TY6-4,2*HW+8,TD6+8,R6+4);c.lineWidth=3;c.strokeStyle=C.bad;c.setLineDash([6,4]);c.stroke();c.setLineDash([])}
+  rr(c,cx-66,TY6-14,132,14,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.3;c.strokeStyle=steelD();c.stroke();
+  pumpIcon(c,cx+DL,TY6+TD6-18,11,tk.v.dw,E.dw[tk.i],t,null,0,0,false,1.15);
+  const px=cx+HW+5,pw=8;rr(c,px,TY6,pw,TD6,2);c.fillStyle=C.tankfill;c.fill();c.lineWidth=1;c.strokeStyle=C.ink;c.stroke();
   c.fillStyle=liqCol;const fh=TD6*f;c.fillRect(px+1.5,TY6+TD6-fh,pw-3,Math.max(fh,tk.mL>0?1.5:0));
   const y91=TY6+TD6-TD6*.91;c.strokeStyle=C.warn;c.lineWidth=1.8;ln(c,px-2,y91,px+pw+2,y91);
-  // tekst
   const Pg=Pabs-ATM,[pc]=pill(tk);
-  txt(c,tk.name,x0,TY6+TD6+30,{size:14,w:700,color:tcol(tk.i)});
-  txt(c,nf(Pg,2)+' bar',x0+2*HW,TY6+TD6+30,{size:13.5,w:500,mono:true,align:'right',color:pc==='bad'?C.bad:pc==='warn'?C.warn:C.ink});
-  txt(c,nf(tk.T,1)+' °C',x0,TY6+TD6+48,{size:12.5,w:500,mono:true,color:tk.T<cfg.Tmin?C.cold:C['ink-2']});
-  txt(c,nf(f*100,f<0.1?2:1)+' %',x0+2*HW,TY6+TD6+48,{size:12.5,w:500,mono:true,align:'right',color:C['ink-2']});
-  const st=s.ph==='damp'?'droog':s.ph==='vol'?'vol!':tk.evapRate>15?'kookt':tk.evapRate<-15?'condenseert':'evenwicht';
-  txt(c,st,cx,TY6+TD6+66,{size:12,w:700,align:'center',color:st==='kookt'?C.heat:st==='condenseert'?C.cold:st==='vol!'?C.bad:C['ink-3']});
+  txt(c,tk.name,x0,TY6+TD6+30,{size:15,w:700,color:tcol(tk.i)});
+  txt(c,nf(Pg,2)+' bar',x0+2*HW,TY6+TD6+30,{size:14,w:500,mono:true,align:'right',color:pc==='bad'?C.bad:pc==='warn'?C.warn:C.ink});
+  txt(c,nf(tk.T,1)+' °C',x0,TY6+TD6+49,{size:13,w:500,mono:true,color:tk.T<cfg.Tmin?C.cold:C['ink-2']});
+  txt(c,nf(f*100,f<0.1?2:1)+' %',x0+2*HW,TY6+TD6+49,{size:13,w:500,mono:true,align:'right',color:C['ink-2']});
+  let st,sc;if(tk.mL<=0.5&&s.yC<0.98){st=g6(tk);const [g1]=gasState(tk);sc=g1==='bad'?C.bad:g1==='ok'?C.ok:g1==='warn'?C.warn:C['ink-3']}
+  else{st=s.ph==='damp'?'droog':s.ph==='vol'?'vol!':tk.evapRate>15?'kookt':tk.evapRate<-15?'condenseert':'evenwicht';sc=st==='kookt'?C.heat:st==='condenseert'?C.cold:st==='vol!'?C.bad:C['ink-3']}
+  txt(c,st,cx,TY6+TD6+68,{size:12,w:700,align:'center',color:sc});
 }
+const g6=tk=>`${tk.g.f} ${fmtConc(tk.st.yC)} · O₂ ${nf(tk.st.yO*100,1)} %`;
 function hitTest6(cv,ev){const r=cv.getBoundingClientRect(),k=W6/r.width,x=(ev.clientX-r.left)*k,y=(ev.clientY-r.top)*k;return HIT6.find(h=>Math.hypot(h.x-x,h.y-y)<=h.r+3)}
 
 /* ================= grafieken ================= */
@@ -853,30 +934,35 @@ function drawPT(){
 }
 function niceStep(range,n){const raw=range/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return(f<1.5?1:f<3?2:f<7?5:10)*p}
 function drawTime(){
-  const cv=$('cvTime'),c=setup(cv,CW,CH);c.clearRect(0,0,CW,CH);
-  const x0=46,x1=CW-16,y0=16,y1=CH-40,tmax=Math.max(1800,simT),key=timeMode;
+  const cv=$('cvTime'),c=setup(cv,CW,CH);c.clearRect(0,0,CW,CH);const g=GAS[gasId];
+  const x0=52,x1=CW-16,y0=16,y1=CH-40,tmax=Math.max(1800,simT),key=timeMode,logS=key==='C';
   let lo=Infinity,hi=-Infinity;for(const tk of tanks)for(const h of tk.hist){lo=Math.min(lo,h[key]);hi=Math.max(hi,h[key])}
-  if(!isFinite(lo)){lo=0;hi=1}if(key==='P'){lo=Math.min(0,Math.floor(lo));hi=Math.ceil(hi*1.08+.01)}else{lo=Math.floor(lo/10)*10;hi=Math.ceil(hi/10)*10;if(hi-lo<20)hi=lo+20}
-  const X=t=>x0+t/tmax*(x1-x0),Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
-  c.strokeStyle=C.line;c.lineWidth=1;const st=niceStep(hi-lo,6);
-  for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){ln(c,x0,Y(v),x1,Y(v));txt(c,nf(v,st<1?1:0),x0-6,Y(v),{size:12,w:500,color:C['ink-2'],align:'right',base:'middle'})}
+  if(!isFinite(lo)){lo=0;hi=1}
+  if(key==='P'){lo=Math.min(0,Math.floor(lo));hi=Math.ceil(hi*1.08+.01)}else if(key==='T'){lo=Math.floor(lo/10)*10;hi=Math.ceil(hi/10)*10;if(hi-lo<20)hi=lo+20}
+  else if(key==='O'){lo=0;hi=22}else{lo=0;hi=6}
+  const tf=v=>logS?Math.log10(Math.max(1,v)):v,X=t=>x0+t/tmax*(x1-x0),Y=v=>y1-(tf(v)-lo)/(hi-lo)*(y1-y0);
+  c.strokeStyle=C.line;c.lineWidth=1;
+  if(logS){for(let e=0;e<=6;e++){const v=Math.pow(10,e);ln(c,x0,Y(v),x1,Y(v));txt(c,e<4?String(v)+' ppm':e===4?'1 %':e===5?'10 %':'100 %',x0-6,Y(v),{size:11,w:500,color:C['ink-2'],align:'right',base:'middle'})}
+    c.setLineDash([6,4]);c.strokeStyle=C.ok;c.lineWidth=1.6;ln(c,x0,Y(g.tlv),x1,Y(g.tlv));txt(c,'grenswaarde '+g.tlv+' ppm',x1-4,Y(g.tlv)-5,{size:11.5,w:700,color:C.ok,align:'right'});
+    c.strokeStyle=C.bad;ln(c,x0,Y(g.lel*1e4),x1,Y(g.lel*1e4));txt(c,'LEL '+nf(g.lel,1)+' %',x1-4,Y(g.lel*1e4)-5,{size:11.5,w:700,color:C.bad,align:'right'});c.setLineDash([])}
+  else{const st=niceStep(hi-lo,6);for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){ln(c,x0,Y(v),x1,Y(v));txt(c,nf(v,st<1?1:0),x0-6,Y(v),{size:12,w:500,color:C['ink-2'],align:'right',base:'middle'})}
+    if(key==='O'){c.setLineDash([6,4]);c.strokeStyle=C.ok;c.lineWidth=1.6;ln(c,x0,Y(19.5),x1,Y(19.5));txt(c,'gasvrij vanaf 19,5 %',x1-4,Y(19.5)+14,{size:11.5,w:700,color:C.ok,align:'right'});c.strokeStyle=C.cold;ln(c,x0,Y(5),x1,Y(5));txt(c,'inert onder 5 %',x1-4,Y(5)-5,{size:11.5,w:700,color:C.cold,align:'right'});c.setLineDash([])}}
   const tsN=[60,300,600,900,1800,3600,7200,10800,21600,43200,86400,172800],ts=tsN.find(s=>tmax/s<=7)||172800;
-  for(let t=0;t<=tmax;t+=ts){ln(c,X(t),y0,X(t),y1);txt(c,`${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,'0')}`,X(t),y1+16,{size:12,w:500,color:C['ink-2'],align:'center'})}
-  txt(c,'tijd (u:min)',x1,y1+32,{size:12,w:600,color:C['ink-2'],align:'right'});txt(c,key==='P'?'bar(o)':'°C',4,y0+2,{size:11.5,w:600,color:C['ink-2'],base:'middle'});
+  c.strokeStyle=C.line;c.lineWidth=1;for(let t=0;t<=tmax;t+=ts){ln(c,X(t),y0,X(t),y1);txt(c,`${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,'0')}`,X(t),y1+16,{size:12,w:500,color:C['ink-2'],align:'center'})}
+  txt(c,'tijd (u:min)',x1,y1+32,{size:12,w:600,color:C['ink-2'],align:'right'});
+  txt(c,({P:'bar(o)',T:'°C',C:'lading',O:'O₂ %'})[key],4,y0+2,{size:11.5,w:600,color:C['ink-2'],base:'middle'});
   c.save();c.beginPath();c.rect(x0,y0-2,x1-x0,y1-y0+4);c.clip();
   tanks.forEach(tk=>{const H=tk.hist;if(H.length<2)return;c.beginPath();H.forEach((p,j)=>{j?c.lineTo(X(p.t),Y(p[key])):c.moveTo(X(p.t),Y(p[key]))});c.lineWidth=2.2;c.strokeStyle=tcol(tk.i);c.stroke()});
   c.restore();
 }
-function legends(){
-  const l=tanks.map(tk=>`<span><i style="background:${tcol(tk.i)}"></i>${tk.name}</span>`).join('');
-  $('legPT').innerHTML=l;$('legTime').innerHTML=l;
-}
+function legends(){const l=tanks.map(tk=>`<span><i style="background:${tcol(tk.i)}"></i>${tk.name}</span>`).join('');$('legPT').innerHTML=l;$('legTime').innerHTML=l}
 
 /* ================= tankkaarten ================= */
 function buildCards(){
   $('tcards').innerHTML=tanks.map(tk=>`<article class="card tcard" id="tc${tk.i}">
     <div class="th"><i class="sw" style="background:${tcol(tk.i)}"></i><b class="tn">${tk.name}</b><span class="pill" id="pl${tk.i}">OK</span></div>
     <div class="ro" id="ro${tk.i}"></div>
+    <div class="gasm" id="gm${tk.i}"></div>
     <div class="tv">${['Z','P','L','I','dw'].map(k=>`<button class="vb sm${k==='dw'?' pump':''}" data-t="${tk.i}" data-k="${k}"><b>${({Z:'Zuig',P:'Pers',L:'Los',I:'Laad',dw:'Deepwell'})[k]}</b><small></small></button>`).join('')}</div>
     <div class="stat2" id="st${tk.i}"></div></article>`).join('');
   document.querySelectorAll('.tv .vb').forEach(b=>b.onclick=()=>toggleT(+b.dataset.t,b.dataset.k));
@@ -884,12 +970,13 @@ function buildCards(){
 function shortChain(tk){
   const s=tk.st,r=tk.r,ev=tk.evapRate;
   if(s.ph==='vol')return['bad','Geen dampruimte: druk schiet omhoog'];
-  if(s.ph==='damp')return r.vOut>0?['ok','Droog: afzuigen haalt echt gas weg']:r.vIn>0?['','Droog: damp erin, druk stijgt direct']:['ok','Droog: alleen damp'];
+  if(s.ph==='damp'){if(r.vIn>0&&r.vOut>0)return['','Spoelen: gas erin en eruit, de samenstelling verandert'];
+    return r.vOut>0?['ok','Droog: afzuigen haalt echt gas weg']:r.vIn>0?['','Droog: gas erin, druk stijgt direct']:['ok','Droog: alleen gas']}
   const out=r.vOut>0||r.lOut>0;
-  if(ev>8&&out)return['hot',`${r.lOut>0&&r.vOut===0?'Vloeistof eruit':'Damp eruit'} → vloeistof kookt → koelt af (${nf(ev/3600*Lh(tk.g,tk.T),0)} kW)`];
+  if(ev>8&&out)return['hot',`${r.lOut>0&&r.vOut===0?'Vloeistof eruit':'Gas eruit'} → vloeistof kookt → koelt af (${nf(ev/3600*Lh(tk.g,tk.T),0)} kW)`];
   if(ev<-8)return['cold',`${r.lIn>0&&r.vIn===0?'Vloeistof erin, damp samengeperst':'Damp erin'} → condenseert → warmt op`];
   if(r.q>3&&tk.T<ctl.Tamb-1)return['hot',`Warmte van buiten (${nf(r.q,0)} kW) → druk loopt op`];
-  return['ok','Evenwicht: druk = dampspanning'];
+  return['ok','Evenwicht: ladingdamp = dampspanning'];
 }
 function updateCards(){
   for(const tk of tanks){const s=tk.st,Pg=s.P-ATM;
@@ -899,47 +986,59 @@ function updateCards(){
       <div class="k s"><span class="l">Vulling</span><span class="v">${nf(s.fill*100,s.fill<0.1?2:1)}<small>%</small></span></div>
       <div class="k s"><span class="l">Dampsp.</span><span class="v">${tk.mL>0?nf(s.ps-ATM,2):'–'}<small>bar</small></span></div>
       <div class="k s"><span class="l">${tk.evapRate>=0?'Kookt':'Condens.'}</span><span class="v">${nf(Math.abs(tk.evapRate),0)}<small>kg/u</small></span></div>`;
+    const [gc,gt]=gasState(tk);
+    $('gm'+tk.i).className='gasm '+gc;$('gm'+tk.i).innerHTML=`<span><b>${tk.g.f}</b> ${fmtConc(s.yC)}</span><span><b>O₂</b> ${nf(s.yO*100,1)} %</span><span><b>N₂</b> ${nf(s.yN*100,1)} %</span>${s.yC<1&&tk.g.lel<50?`<span><b>LEL</b> ${nf(Math.min(999,s.yC*100/tk.g.lel*100),0)} %</span>`:''}<em>${gt}</em>`;
     const [c,t]=pill(tk),e=$('pl'+tk.i);e.className='pill '+c;e.textContent=t;
     const [sc,stx]=shortChain(tk),se=$('st'+tk.i);se.className='stat2 '+sc;se.textContent=stx;
   }
 }
 
 /* ================= situaties ================= */
-const ALL=[0,1,2,3,4,5],F85=[85,85,85,85,85,85];
+const ALL=[0,1,2,3,4,5],F85=[85,85,85,85,85,85],DRY=[0,0,0,0,0,0];
 const PRESETS=[
  {id:'lossen',name:'Lossen tank 1 t/m 3 naar de wal',fill:F85,tv:{L:[0,1,2],dw:[0,1,2]},c:{walL:true},warp:300,
-  txt:'Losmanifold open, bij tank 1, 2 en 3 de losklep open en de deepwellpomp aan. Het peil in die tanks zakt, de dampruimte groeit, de vloeistof kookt en koelt af. Tank 4 t/m 6 blijven in evenwicht.'},
+  txt:'Losmanifold open, bij tank 1, 2 en 3 de losklep open en de deepwellpomp aan. Het peil zakt, de dampruimte groeit, de vloeistof kookt en koelt af. Tank 4 t/m 6 blijven in evenwicht.'},
  {id:'opdrukken',name:'Lossen en opdrukken met damp van de wal',fill:F85,tv:{L:[0,1,2],dw:[0,1,2],P:[0,1,2]},c:{walL:true,walZ:true,comp:true,persTo:7,pWal:5,tWal:20},warp:300,
-  txt:'Tank 1 t/m 3 lossen. De compressor zuigt damp van de wal (wal-klep zuigzijde) en perst die via de persklep in tank 1 t/m 3. De druk blijft op peil en de lading hoeft niet zelf te koken. Kijk naar de persgastemperatuur bij de compressor.'},
+  txt:'Tank 1 t/m 3 lossen. De compressor zuigt damp van de wal (wal-klep zuigzijde) en perst die via de persklep in tank 1 t/m 3. De druk blijft op peil en de lading hoeft niet zelf te koken.'},
  {id:'tanktank',name:'Tank naar tank: damp uit 4–6 drukt 1–3 op',fill:F85,tv:{Z:[3,4,5],P:[0,1,2],L:[0,1,2],dw:[0,1,2]},c:{walL:true,comp:true,persTo:8},warp:300,
-  txt:'De compressor zuigt damp uit tank 4, 5 en 6 en perst die in tank 1, 2 en 3, die gelost worden. Tank 4 t/m 6 koken en koelen af, tank 1 t/m 3 krijgen extra druk en condensatie. Geen damp naar of van de wal.'},
+  txt:'De compressor zuigt damp uit tank 4, 5 en 6 en perst die in tank 1, 2 en 3, die gelost worden. Tank 4 t/m 6 koken en koelen af, tank 1 t/m 3 krijgen extra druk.'},
  {id:'rest',name:'Restvloeistof afzuigen uit alle tanks',fill:[0.5,0.5,0.5,0.5,0.5,0.5],tv:{Z:ALL},c:{walP:true,comp:true,suckTo:0.2},warp:1200,
-  txt:'In alle tanks staat nog 0,5 % rest. Alle zuigkleppen open, de compressor perst naar de wal. Eén compressor voor zes tanks: elke tank krijgt maar een zesde van de capaciteit. Sluit een paar zuigkleppen om de rest per tank sneller weg te krijgen.'},
+  txt:'In alle tanks staat nog 0,5 % rest. Alle zuigkleppen open, de compressor perst naar de wal. Eén compressor voor zes tanks: elke tank krijgt maar een deel van de capaciteit. Eerst moet alle vloeistof weg voordat ontgassen zin heeft.'},
  {id:'laden',name:'Laden van alle tanks met dampretour',fill:[10,10,10,10,10,10],tv:{I:ALL,Z:ALL},c:{laadpomp:true,walI:true,walZ:true,pWal:5.8,laadCap:300},warp:600,
-  txt:'Laadmanifold en alle laadkleppen open, laadpomp op de wal aan. De zuigkleppen en de wal-klep aan de zuigzijde staan open zonder compressor: zo werkt de zuigleiding als dampretour en gaat de samengeperste damp naar de wal.'},
+  txt:'Laadmanifold en alle laadkleppen open, laadpomp aan. Zuigkleppen en wal-klep zuigzijde open zonder compressor: de zuigleiding werkt als dampretour.'},
  {id:'vereffenen',name:'Drukvereffening tussen warme en koude tanks',fill:[50,50,50,50,50,50],T:[0,5,10,15,20,25],tv:{Z:ALL},c:{},warp:300,
-  txt:'De tanks hebben verschillende temperaturen en dus verschillende drukken. Alle zuigkleppen open, compressor uit: de zuigleiding verbindt de tanks. Damp stroomt van de warme naar de koude tanks en condenseert daar. De warme tanks koken en koelen af.'},
+  txt:'Tanks met verschillende temperaturen en drukken. Alle zuigkleppen open, compressor uit: damp stroomt van de warme naar de koude tanks en condenseert daar.'},
+ {id:'inert',name:'Inertiseren: doorspoelen met stikstof',fill:DRY,o:{P0:0.2},tv:{P:ALL,Z:ALL},c:{spoel:true,spoelGas:'N2',pSpoel:1.5,walZ:true,pWal:0.05},warp:1200,
+  txt:'De tanks zijn leeg en droog, met ladingdamp op 0,2 bar(o). Stikstof gaat via de spoelgasklep en de perszijde de tanks in, het mengsel gaat via de zuigzijde naar de wal (ontgassingsinstallatie op 0,05 bar). Volg in de grafiek "Lading" hoe de concentratie per tankvolume zakt. Bij doorspoelen met menging heb je zo\'n 3 tot 5 keer het tankvolume aan stikstof nodig.'},
+ {id:'drukwissel',name:'Inertiseren door drukwisselen (tank 1)',fill:DRY,o:{P0:0.2},tv:{P:[0]},c:{spoel:true,spoelGas:'N2',pSpoel:4,pWal:0.05},warp:300,
+  txt:'Tank 1 wordt met stikstof opgedrukt tot 4 bar(o). Is de druk bereikt: sluit de persklep, open de zuigklep en de wal-klep zuigzijde, en blaas af naar de ontgassingsinstallatie tot ongeveer 0,1 bar(o). Herhaal. Elke cyclus deelt de concentratie door (4 + 1) / (0,1 + 1) ≈ 4,6. Na 3 cycli zit je onder 1 %.'},
+ {id:'luchten',name:'Luchten na inertiseren tot gasvrij',fill:DRY,o:{P0:0.1,comp:{c:0.005,N:0.995,O:0}},tv:{P:ALL,Z:ALL},c:{spoel:true,spoelGas:'lucht',pSpoel:1.5,walZ:true,pWal:0.05},warp:1200,
+  txt:'De tanks zijn inert: 99,5 % stikstof en 0,5 % lading. Nu gaat er droge lucht in. Het zuurstofgehalte stijgt naar 20,9 % en de lading zakt onder de grenswaarde. Pas dan is de tank gasvrij. Omdat de lading al onder de onderste explosiegrens zat, ontstaat er geen brandbaar mengsel.'},
+ {id:'luchtfout',name:'Fout: direct luchten zonder te inertiseren',fill:DRY,o:{P0:0.1},tv:{P:[0],Z:[0]},c:{spoel:true,spoelGas:'lucht',pSpoel:1.5,walZ:true,pWal:0.05},warp:1200,
+  txt:'Tank 1 zit nog vol ladingdamp en krijgt direct lucht. Bij brandbare ladingen loopt de concentratie dan door het explosiegebied (tussen LEL en UEL, met genoeg zuurstof): de tank kleurt rood. Kies propaan of butaan om het goed te zien. Daarom eerst inertiseren met stikstof.'},
+ {id:'restinert',name:'Fout: inertiseren met nog vloeistof in de tank',fill:[0.5,0,0,0,0,0],o:{P0:0.2},tv:{P:ALL,Z:ALL},c:{spoel:true,spoelGas:'N2',pSpoel:1.5,walZ:true,pWal:0.05},warp:1200,
+  txt:'In tank 1 staat nog 0,5 % vloeistof. Alle tanks worden met stikstof gespoeld. In tank 2 t/m 6 zakt de lading snel. In tank 1 blijft de vloeistof verdampen en blijft de concentratie hoog, terwijl je veel stikstof verbruikt. Eerst alle vloeistof eruit, dan pas inertiseren.'},
  {id:'zon',name:'Volle zon, tank 6 te vol',fill:[85,85,85,85,85,97],T:[20,20,20,20,20,20],tv:{},c:{env:'zon',Tamb:35},warp:6000,
-  txt:'Volle zon en 35 °C. Tank 6 is te vol geladen: 97 %. Alle tanks warmen op en de druk loopt op langs de dampspanning. In tank 6 is de dampruimte als eerste weg; daarna schiet de druk omhoog tot de veiligheidsklep.'}
+  txt:'Volle zon en 35 °C. Tank 6 is te vol geladen: 97 %. In tank 6 is de dampruimte als eerste weg; daarna schiet de druk omhoog tot de veiligheidsklep.'}
 ];
 const selP=$('selPreset');PRESETS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;selP.appendChild(o)});
 let curPreset=PRESETS[0];
 function applyPreset(id){
   const p=PRESETS.find(x=>x.id===id);curPreset=p;
-  Object.assign(ctl,{comp:false,walZ:false,walP:false,walL:false,walI:false,laadpomp:false,suckTo:0.2,persTo:7,pWal:5,tWal:15,tLaad:15,laadCap:200,env:'dek',Tamb:15},p.c);
+  Object.assign(ctl,{comp:false,walZ:false,walP:false,walL:false,walI:false,laadpomp:false,spoel:false,vent:false,spoelGas:'N2',pSpoel:5,suckTo:0.2,persTo:7,pWal:5,tWal:15,tLaad:15,laadCap:200,env:'dek',Tamb:15},p.c);
   setWarp(p.warp||300);$('opdr').innerHTML=`<b>${p.name}</b>${p.txt}`;
   reset(p);
 }
 function reset(p){
-  simT=0;const fills=p?p.fill:Array(N).fill(init.fill),temps=p&&p.T?p.T:Array(N).fill(init.T);
-  tanks=Array.from({length:N},(_,i)=>{const T=init.Tmode==='koud'&&!p?tsat(GAS[gasId],0.2+ATM):temps[i];return makeTank(i,fills[i],T)});
+  simT=0;TOT.vent=0;TOT.spoel=0;const fills=p?p.fill:Array(N).fill(init.fill),temps=p&&p.T?p.T:Array(N).fill(init.T);
+  tanks=Array.from({length:N},(_,i)=>{const T=init.Tmode==='koud'&&!p?tsat(GAS[gasId],0.2+ATM):temps[i];return makeTank(i,fills[i],T,p&&p.o||{})});
   if(p&&p.tv)for(const [k,list] of Object.entries(p.tv))for(const i of list)tanks[i].v[k]=true;
-  G.flags={};logEl.innerHTML='';sampleT=-1e9;NET.z=NET.p=null;NET.mc=0;
+  G.flags={};logEl.innerHTML='';sampleT=-1e9;NET.z=NET.p=null;NET.nc=0;
   log(`Start: ${GAS[gasId].name}, ${tanks.map(t=>`${t.name} ${nf(t.st.fill*100,0)} %`).join(', ')}.`);
   buildCards();legends();bars();cmpTable();syncUI();stepAll(0.001);sample();drawAll(0);updateUI();
 }
 let sampleT=-1e9;
-function sample(){if(simT-sampleT<10)return;sampleT=simT;for(const tk of tanks){tk.hist.push({t:simT,P:tk.st.P-ATM,T:tk.T});if(tk.hist.length>5000)tk.hist=tk.hist.filter((_,i)=>i%2===0)}}
+function sample(){if(simT-sampleT<10)return;sampleT=simT;for(const tk of tanks){tk.hist.push({t:simT,P:tk.st.P-ATM,T:tk.T,C:tk.st.yC*1e6,O:tk.st.yO*100});if(tk.hist.length>5000)tk.hist=tk.hist.filter((_,i)=>i%2===0)}}
 
 /* ================= besturing ================= */
 function setWarp(w){warp=w;document.querySelectorAll('#segWarp button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.w===w)))}
@@ -950,23 +1049,24 @@ $('btnExpert').onclick=()=>{expert=!expert;$('btnExpert').setAttribute('aria-pre
 function toggleG(k){ctl[k]=!ctl[k];const pump=k==='comp'||k==='laadpomp';log(`${NAMES[k]} ${pump?(ctl[k]?'aan':'uit'):(ctl[k]?'open':'dicht')}.`);syncUI()}
 function toggleT(i,k){const tk=tanks[i];tk.v[k]=!tk.v[k];log(`${tk.name}: ${TVN[k]} ${k==='dw'?(tk.v[k]?'aan':'uit'):(tk.v[k]?'open':'dicht')}.`);syncUI()}
 document.querySelectorAll('#side .vb[data-g]').forEach(b=>b.onclick=()=>toggleG(b.dataset.g));
-$('btnAllesDicht').onclick=()=>{Object.assign(ctl,{comp:false,walZ:false,walP:false,walL:false,walI:false,laadpomp:false});for(const t of tanks)for(const k in t.v)t.v[k]=false;log('Alle kleppen dicht, alle pompen en de compressor uit.','info');syncUI()};
+$('btnAllesDicht').onclick=()=>{Object.assign(ctl,{comp:false,walZ:false,walP:false,walL:false,walI:false,laadpomp:false,spoel:false,vent:false});for(const t of tanks)for(const k in t.v)t.v[k]=false;log('Alle kleppen dicht, alle pompen en de compressor uit.','info');syncUI()};
 const cv=$('cvPlant');
 cv.addEventListener('click',e=>{const h=hitTest6(cv,e);if(!h)return;if(h.t!=null)toggleT(h.t,h.k);else toggleG(h.k)});
 cv.addEventListener('mousemove',e=>{cv.style.cursor=hitTest6(cv,e)?'pointer':'default'});
 const fmtBar=v=>nf(v,2)+' bar';
 const SL=[['cmpCap',ctl,'cmpCap',v=>v+' m³/u'],['suckTo',ctl,'suckTo',fmtBar],['persTo',ctl,'persTo',v=>nf(v,1)+' bar'],
  ['laadCap',ctl,'laadCap',v=>v+' m³/u'],['losCap',ctl,'losCap',v=>v+' m³/u'],['tLaad',ctl,'tLaad',v=>nf(v,0)+' °C'],
- ['pWal',ctl,'pWal',v=>nf(v,1)+' bar'],['tWal',ctl,'tWal',v=>nf(v,0)+' °C'],['tAmb',ctl,'Tamb',v=>nf(v,0)+' °C'],
+ ['pWal',ctl,'pWal',v=>nf(v,2)+' bar'],['tWal',ctl,'tWal',v=>nf(v,0)+' °C'],['pSpoel',ctl,'pSpoel',v=>nf(v,1)+' bar'],['tAmb',ctl,'Tamb',v=>nf(v,0)+' °C'],
  ['iFill',init,'fill',v=>nf(v,1)+' %'],['iT',init,'T',v=>nf(v,0)+' °C'],
  ['xV',cfg,'V',v=>v+' m³'],['xSteel',cfg,'steel',v=>v+' t'],['xTmin',cfg,'Tmin',v=>nf(v,0)+' °C'],['xRest',cfg,'rest',v=>nf(v,1)+' %'],['xValve',cfg,'valve',v=>nf(v,1)+' bar'],['xTau',cfg,'tauC',v=>v+' min']];
 SL.forEach(([id,obj,key,fmt])=>{const el=$(id),o=$('o-'+id);el.addEventListener('input',()=>{obj[key]=+el.value;o.textContent=fmt(+el.value);if(id==='xTmin')cmpTable()})});
 $('iTmode').onchange=e=>{init.Tmode=e.target.value;$('rowT').hidden=init.Tmode==='koud'};
 $('btnBegin').onclick=()=>reset(null);
 document.querySelectorAll('#segEnv button').forEach(b=>b.onclick=()=>{ctl.env=b.dataset.e;syncUI()});
+document.querySelectorAll('#segSpoel button').forEach(b=>b.onclick=()=>{ctl.spoelGas=b.dataset.s;log(`Spoelgas: ${ctl.spoelGas==='N2'?'stikstof':'droge lucht'}.`);syncUI()});
 document.querySelectorAll('#segTime button').forEach(b=>b.onclick=()=>{timeMode=b.dataset.m;document.querySelectorAll('#segTime button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawTime()});
 const sg=$('selGas');Object.values(GAS).forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name;sg.appendChild(o)});sg.value=gasId;
-sg.onchange=()=>{gasId=sg.value;$('swGas').style.background=C[GAS[gasId].col];reset(curPreset)};
+sg.onchange=()=>{gasId=sg.value;reset(curPreset)};
 selP.onchange=()=>applyPreset(selP.value);
 function syncUI(){
   const E=errs();
@@ -978,13 +1078,15 @@ function syncUI(){
   SL.forEach(([id,obj,key,fmt])=>{$(id).value=obj[key];$('o-'+id).textContent=fmt(obj[key])});
   $('iTmode').value=init.Tmode;$('rowT').hidden=init.Tmode==='koud';
   document.querySelectorAll('#segEnv button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.e===ctl.env)));
+  document.querySelectorAll('#segSpoel button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===ctl.spoelGas)));
   $('swGas').style.background=C[GAS[gasId].col];
 }
 function updateUI(){
   updateCards();syncUI();
   $('chTime').textContent=fmtClock(simT);$('chAmb').textContent=nf(ctl.Tamb,0)+' °C'+(ctl.env==='zon'?' + zon':ctl.env==='iso'?' · geïsoleerd':'');
-  const dw=tanks.filter(t=>t.v.dw).length,acts=[ctl.laadpomp&&'laadpomp',dw&&`${dw} deepwell`,ctl.comp&&`compressor ${nf(NET.mc*3600,0)} kg/u`].filter(Boolean);
+  const dw=tanks.filter(t=>t.v.dw).length,acts=[ctl.laadpomp&&'laadpomp',dw&&`${dw} deepwell`,ctl.comp&&'compressor',ctl.spoel&&(ctl.spoelGas==='N2'?'stikstof':'lucht')].filter(Boolean);
   $('chAct').textContent=acts.length?'In bedrijf: '+acts.join(', '):'Niets in bedrijf';
+  $('chSpoel').textContent=nf(TOT.spoel*22.41,0)+' Nm³';$('chVent').textContent=nf(TOT.vent,0)+' kg';
 }
 
 /* ================= lus ================= */
