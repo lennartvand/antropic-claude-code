@@ -161,6 +161,16 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 .cmp td.n{font-family:var(--f-num);font-size:13.5px;white-space:nowrap}
 .cmp td.hi{font-weight:700}
 .cmp .gh{font-size:15px;text-transform:none;letter-spacing:0;font-weight:700}
+.uitleg{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.uitleg h3{margin:4px 0 0;font-size:17px;font-weight:700}
+.uitleg p{margin:0;font-size:16px;line-height:1.55;max-width:72ch}
+.reken{font-family:var(--f-num);font-size:14px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--panel-2);border-radius:0 6px 6px 0;line-height:1.7;overflow-x:auto}
+.fases{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.fases div{padding:10px 12px;border-radius:8px;background:var(--panel-2);font-size:15px;line-height:1.45}
+.fases b.t{display:block;margin-bottom:3px}
+.fases .tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
+.kern{font-size:16.5px;line-height:1.5;padding:10px 14px;border-radius:8px;border:2px solid var(--accent);max-width:80ch}
+.cmp tr.nh3 td{font-weight:700}
 .phys details{border-top:1px solid var(--line);padding:6px 0}
 .phys details:first-of-type{border-top:0}
 .phys summary{cursor:pointer;font-weight:700;font-size:16.5px;min-height:40px;display:flex;align-items:center}
@@ -293,6 +303,41 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
       <p class="lead"><b>Maar ammoniak wordt niet kouder dan propaan.</b> Hoe koud de vloeistof wordt, hangt af van de druk waar je naartoe zuigt. Bij die druk kookt de vloeistof, en kouder dan dat kookpunt wordt hij niet. Het kookpunt van ammoniak (−33 °C) ligt <i>hoger</i> dan dat van propaan (−42 °C). Bij dezelfde druk is propaan dus het koudst. Butaan (−0,5 °C) wordt het minst koud.</p>
       <div class="bars" id="bars"></div>
       <div class="aanboord" id="aanboord"></div>
+      <section class="uitleg" aria-labelledby="uitlegMol">
+        <h3 id="uitlegMol">Het draait om hoeveel moleculen er in een liter zitten</h3>
+        <p>Een liter vloeibare ammoniak weegt ongeveer 680 gram, een liter propaan 580 gram. Dat scheelt weinig. Maar een ammoniakmolecuul is veel lichter: molmassa 17 tegen 44 bij propaan. Vergelijk het met een emmer erwten en een emmer aardappelen van hetzelfde gewicht: in de emmer erwten zitten veel meer stuks. Ammoniak is de erwt.</p>
+        <p>Moleculen tel je in <b>mol</b>, net zoals je eieren telt per dozijn. Eén mol weegt evenveel gram als de molmassa: 17 gram ammoniak, 44 gram propaan.</p>
+        <div class="reken">mol per liter = gewicht van een liter (gram) ÷ molmassa<br>ammoniak: 680 ÷ 17 = 40 mol per liter<br>propaan:  580 ÷ 44 = 13 mol per liter</div>
+        <p>Elk molecuul telt, om twee redenen:</p>
+        <p><b>Als damp neemt elk molecuul evenveel ruimte in.</b> In damp vliegen de moleculen ver uit elkaar, dus hoe groot ze zelf zijn maakt niet uit. Eén mol damp is bij buitendruk en 15 °C altijd ongeveer 24 liter. Een liter ammoniak wordt dus 40 × 24 ≈ 950 liter damp, een liter propaan 13 × 24 ≈ 310 liter.</p>
+        <p><b>Elk molecuul moet je losrukken, en dat kost warmte.</b> Per molecuul is dat voor al deze ladingen ongeveer even veel. Ammoniak plakt net iets sterker. Drie keer zoveel moleculen per liter geeft daardoor ongeveer vier keer zoveel warmte per liter.</p>
+        <div class="tblw"><table class="cmp">
+          <tr><th></th><th>Gewicht liter</th><th>Molmassa</th><th>Mol per liter</th><th>Liter damp per liter</th><th>Warmte per liter</th><th>Kookpunt</th><th>Temp. bij 0,2 bar(o)</th></tr>
+          <tr class="nh3"><td style="color:var(--nh3)">Ammoniak</td><td class="n">680 g</td><td class="n">17</td><td class="n">40</td><td class="n">~950 l</td><td class="n">~930 kJ</td><td class="n">−33 °C</td><td class="n">~−30 °C</td></tr>
+          <tr><td>VCM</td><td class="n">970 g</td><td class="n">62,5</td><td class="n">15,5</td><td class="n">~370 l</td><td class="n">~320 kJ</td><td class="n">−13 °C</td><td class="n">~−9 °C</td></tr>
+          <tr><td>Butadieen</td><td class="n">650 g</td><td class="n">54</td><td class="n">12</td><td class="n">~290 l</td><td class="n">~270 kJ</td><td class="n">−4 °C</td><td class="n">~0 °C</td></tr>
+          <tr><td style="color:var(--c3)">Propaan</td><td class="n">580 g</td><td class="n">44</td><td class="n">13</td><td class="n">~310 l</td><td class="n">~250 kJ</td><td class="n">−42 °C</td><td class="n">~−38 °C</td></tr>
+          <tr><td style="color:var(--c4)">Butaan</td><td class="n">600 g</td><td class="n">58</td><td class="n">10</td><td class="n">~250 l</td><td class="n">~230 kJ</td><td class="n">−0,5 °C</td><td class="n">~+4 °C</td></tr>
+          <tr><td>Isobutaan</td><td class="n">590 g</td><td class="n">58</td><td class="n">10</td><td class="n">~240 l</td><td class="n">~220 kJ</td><td class="n">−12 °C</td><td class="n">~−7 °C</td></tr>
+        </table></div>
+        <p class="hint">Gewicht per liter rond het kookpunt, damp bij buitendruk en 15 °C. Afgeronde waarden. VCM, butadieen en isobutaan zitten niet in de simulator zelf.</p>
+        <h3>Kijk niet alleen naar de molmassa</h3>
+        <p>VCM heeft een hoge molmassa (62,5), maar de vloeistof is ook heel zwaar: bijna een kilo per liter. Daardoor zitten er per liter <b>meer</b> moleculen in dan in propaan of butaan, en kost een liter rest VCM iets meer tijd om weg te koken dan een liter propaan. Ammoniak duurt nog altijd ongeveer drie keer zo lang als VCM. Reken je per kilo, dan is VCM juist het snelst weg.</p>
+        <h3>Hoe koud en hoe lang zijn twee verschillende dingen</h3>
+        <div class="fases">
+          <div><span class="tag">Fase 1 · vrij snel</span><b class="t">Afkoelen tot het kookpunt</b>De compressor zuigt damp weg, de vloeistof kookt en haalt de warmte uit zichzelf en uit het staal. Alles koelt af tot het kookpunt bij de druk waar je naartoe zuigt. Hier zie je <b>hoe koud</b>: propaan −38 °C, ammoniak −30 °C. Dat bepaalt alleen het kookpunt.</div>
+          <div><span class="tag">Fase 2 · lang</span><b class="t">Op het kookpunt wegkoken</b>Kouder kan het bij die druk niet worden. De vloeistof kookt langzaam weg en de warmte komt nu alleen nog van buiten door de tankwand: een klein straaltje, voor elke tank ongeveer even groot. Ammoniak heeft per liter vier keer zoveel warmte nodig, dus deze fase duurt ongeveer <b>vier keer zo lang</b>.</div>
+          <div><span class="tag">Fase 3 · daarna</span><b class="t">Droog</b>De laatste vloeistof is weg. Er kookt niets meer, de tank warmt op naar de buitentemperatuur en de druk blijft laag. De vloeistof is altijd een keer op. De vraag is alleen hoe lang dat duurt.</div>
+        </div>
+        <p>Vergelijk het met twee koelelementen even groot in de zon. Zolang ze smelten, blijven ze op hun smeltpunt. Het element met meer kou per liter doet er veel langer over. Een liter ammoniak is zo'n element met heel veel kou erin. Propaan staat op een kouder punt, maar heeft veel minder kou in voorraad.</p>
+        <div class="tblw"><table class="cmp">
+          <tr><th>2 m³ rest, buitenlucht levert ±100 kW</th><th>Gewicht</th><th>Mol</th><th>Damp bij 0,2 bar(o)</th><th>Compressor 250 m³/u</th><th>Warmte nodig</th><th>Wegkoken (fase 2)</th></tr>
+          <tr class="nh3"><td style="color:var(--nh3)">Ammoniak</td><td class="n">~1.360 kg</td><td class="n">~80.000</td><td class="n">~1.330 m³</td><td class="n">ruim 5 uur</td><td class="n">~1.900 MJ</td><td class="n">~5 uur</td></tr>
+          <tr><td style="color:var(--c3)">Propaan</td><td class="n">~1.160 kg</td><td class="n">~26.000</td><td class="n">~420 m³</td><td class="n">bijna 2 uur</td><td class="n">~500 MJ</td><td class="n">~1,5 uur</td></tr>
+        </table></div>
+        <p class="hint">Ronde getallen om het verschil te laten zien. In het echt helpt het staal van de tank ook nog wat mee.</p>
+        <div class="kern"><b>Voor de matroos:</b> het kookpunt bepaalt hoe koud het wordt. Propaan wordt het koudst. Hoeveel moleculen er in een liter zitten bepaalt hoeveel warmte nodig is, en dus hoe lang het koud blijft. Ammoniak is licht, dus een liter zit vol moleculen. Elke liter rest is een grote voorraad kou die uren nodig heeft om weg te koken.</div>
+      </section>
     </article>
     <div class="charts">
       <article class="card chart">
