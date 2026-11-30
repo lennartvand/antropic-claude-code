@@ -212,7 +212,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
         <div class="ro" id="roB"></div>
       </article>
     </div>
-    <p class="tiphint">Klik in de tekening op een afsluiter, pomp of de compressor om hem te bedienen. Wat je doet, gebeurt bij beide tanks tegelijk. Groene afsluiter: open. Rode afsluiter: dicht. De stippen bovenin de tank zijn de damp: hoe meer stippen, hoe hoger de druk.</p>
+    <p class="tiphint">Klik in de tekening op een afsluiter, pomp of de compressor om hem te bedienen. Wat je doet, gebeurt bij beide tanks tegelijk. Groene afsluiter: open. Rode afsluiter: dicht. De stippen zijn damp: hoe meer stippen in de tank, hoe hoger de druk. In de leidingen lopen de stippen mee met de dampstroom, de oranje pijltjes geven de richting. Blauwe stippen in de tank: damp die net binnenkomt. Oranje stippen: damp die net uit de vloeistof is gekookt.</p>
   </section>
 
   <aside id="side" class="card" aria-label="Bediening">
@@ -570,10 +570,18 @@ function capsule(c){rr(c,TX,TY,TL,TD,TR)}
 /* ---- tekenhulpen ---- */
 const steelD=()=>mix(C.steel,C.ink,0.35), steelL=()=>mix(C.steel,C.tankfill,0.6);
 function pipePath(c,pts){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))c.lineTo(p[0],p[1])}
+function along(pts){const seg=[];let L=0;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push({a,b,l,L});L+=l}
+  return{L,at(d){for(const g of seg){if(d<=g.L+g.l){const f=(d-g.L)/g.l;return[g.a[0]+(g.b[0]-g.a[0])*f,g.a[1]+(g.b[1]-g.a[1])*f,Math.atan2(g.b[1]-g.a[1],g.b[0]-g.a[0])]}}const g=seg[seg.length-1];return[g.b[0],g.b[1],0]}}}
 function pipe(c,pts,flow,col,t,rev){
   c.lineJoin='miter';c.lineCap='butt';
+  const vap=col===C.vapor;
   pipePath(c,pts);c.lineWidth=10;c.strokeStyle=steelD();c.stroke();
-  pipePath(c,pts);c.lineWidth=7;c.strokeStyle=steelL();c.stroke();
+  pipePath(c,pts);c.lineWidth=7;c.strokeStyle=flow&&vap?mix(C.vapor,C.tankfill,.15):steelL();c.stroke();
+  if(flow&&vap){const P=along(pts),sp=11,dir=rev?-1:1,off=RM.matches?0:((t*45)%sp+sp)%sp;
+    for(let d=0;d<P.L;d+=sp){let dd=dir>0?d+off:P.L-d-off;if(dd<0||dd>P.L)continue;const [x,y]=P.at(dd);c.beginPath();c.arc(x,y,2.3,0,7);c.fillStyle=C.ink;c.fill()}
+    for(let d=22;d<P.L-10;d+=44){const dd=dir>0?d+off*4%44:P.L-d-off*4%44;if(dd<4||dd>P.L-4)continue;const [x,y,a]=P.at(dd);const aa=a+(dir>0?0:Math.PI);
+      c.save();c.translate(x,y);c.rotate(aa);c.beginPath();c.moveTo(-3,-6);c.lineTo(4,0);c.lineTo(-3,6);c.lineWidth=2.2;c.strokeStyle=C.heat;c.lineCap='round';c.lineJoin='round';c.stroke();c.restore()}
+    return}
   if(flow){pipePath(c,pts);c.setLineDash([6,6]);c.lineDashOffset=RM.matches?0:(rev?1:-1)*t*30;c.lineWidth=4;c.strokeStyle=col;c.stroke();c.setLineDash([])}
   else{pipePath(c,pts);c.lineWidth=1.2;c.strokeStyle=mix(C.tankfill,'#ffffff',0.6);c.globalAlpha=.7;c.stroke();c.globalAlpha=1}
 }
@@ -696,11 +704,14 @@ function drawTank(tk,cv,dtr,t){
     if(r.vOut>0)P.forEach((p,i)=>{const d=Math.hypot(p.x-XV,p.y-TY);if(d<best){best=d;idx=i}});
     else if(tk.evapRate<-2&&tk.mL>0){P.forEach((p,i)=>{const d=box.y1-p.y;if(d<best){best=d;idx=i}});vis.rings.push({x:P[idx].x,a:0})}
     P.splice(idx,1)}
+  if(anim&&r.vIn>0&&P.length&&Math.random()<dtr*clamp(r.vIn*20,2,14)){const p=P[Math.floor(Math.random()*P.length)];p.x=XV+(Math.random()-.5)*14;p.y=TY+6;p.vx=(Math.random()-.5)*.6;p.vy=1;p.age=0;p.inn=1}
   for(const p of P){
+    if(anim&&r.vOut>0){const dx=XV-p.x,dy=TY-p.y,d=Math.hypot(dx,dy);if(d<9){if(tk.evapRate>2&&Ls-TY>8){p.x=box.x0+Math.random()*(box.x1-box.x0);p.y=box.y1-1;p.vx=0;p.vy=-1;p.age=0}else{p.x=box.x0+Math.random()*(box.x1-box.x0);p.y=box.y0+Math.random()*(box.y1-box.y0)}}
+      else if(d<170){const k=dtr*4*(1-d/170)+dtr*.6;p.vx+=dx/d*k;p.vy+=dy/d*k;const m=Math.hypot(p.vx,p.vy)||1;p.vx/=m;p.vy/=m}}
     if(anim){p.x+=p.vx*v0*dtr;p.y+=p.vy*v0*dtr;p.age+=dtr}
     if(p.x<box.x0){p.x=box.x0;p.vx=Math.abs(p.vx)}if(p.x>box.x1){p.x=box.x1;p.vx=-Math.abs(p.vx)}
     if(p.y<box.y0){p.y=box.y0;p.vy=Math.abs(p.vy)}if(p.y>box.y1){p.y=box.y1;p.vy=-Math.abs(p.vy)}
-    const hot=p.age<0.8;c.beginPath();c.arc(p.x,p.y,hot?3.3:2.8,0,7);c.fillStyle=hot?C.heat:C.ink;c.globalAlpha=hot?1:.72;c.fill();
+    const hot=p.age<0.8;c.beginPath();c.arc(p.x,p.y,hot?3.3:2.8,0,7);c.fillStyle=hot?(p.inn?C.cold:C.heat):C.ink;if(!hot)p.inn=0;c.globalAlpha=hot?1:.72;c.fill();
   }
   c.globalAlpha=1;
   const depth=TY+TD-Ls;
