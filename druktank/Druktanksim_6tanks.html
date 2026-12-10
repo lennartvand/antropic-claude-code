@@ -198,6 +198,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 .tcard .ro{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 10px;gap:6px 8px}
 .tcard .ro .v{font-size:18px}
 .tcard .ro .k.s .v{font-size:13.5px}
+.tcard .ro .k4{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .gasm{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:0 10px 8px;padding:5px 8px;border-radius:6px;border:1px solid var(--line);font-size:13px;font-family:var(--f-num)}
 .gasm b{font-family:var(--f-ui);font-weight:700}
 .gasm em{font-style:normal;font-family:var(--f-ui);font-weight:700;margin-left:auto}
@@ -432,9 +433,10 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
         <p class="hint">Grenswaarden en explosiegrenzen in de simulator zijn indicatief. Volg altijd de geldende voorschriften, het ADN en de instructies van wal en rederij.</p>
       </div></details>
       <details data-expert hidden><summary>9. Het rekenmodel (expert)</summary><div class="tx">
-        <p>Per tank: massa vloeistof <i>m<sub>v</sub></i>, massa damp <i>m<sub>d</sub></i> en energie-inhoud <i>U</i> van lading plus staal (plus eventueel water). Elke seconde gesimuleerde tijd tellen de stromen op: laadpomp, lospomp, compressor, dampretour (op drukverschil), veiligheidsklep, warmte van buiten.</p>
-        <div class="formule">T = (U − m<sub>d</sub>·(h₀ − R·273)) / (m<sub>v</sub>·c<sub>v</sub> + m<sub>d</sub>·(c<sub>d</sub> − R) + C<sub>staal</sub>)<br>p = m<sub>d</sub>·R·T / V<sub>damp</sub>   (ideaal gas)<br>verdampen/condenseren: m<sub>d</sub> → p<sub>damp</sub>(T)·V<sub>damp</sub>·M/(R·T)   met τ<sub>koken</sub> = 1 min, τ<sub>condenseren</sub> = instelbaar</div>
-        <p>Aannames: lading, damp en staal hebben dezelfde temperatuur. Damp als ideaal gas. Dampspanning uit tabellen per 10 °C. Verdampingswarmte lineair in de temperatuur (wet van Kirchhoff). Tank vol vloeistof: druk stijgt met de samendrukbaarheid. Opname van ammoniak in water is vereenvoudigd. Bedoeld om te begrijpen, niet om een operatie te plannen.</p>
+        <p>Per tank houdt het model bij: massa vloeistof, massa ladingdamp, (in de zes-tanksversie ook stikstof en zuurstof), de energie-inhoud van de lading, en apart de temperatuur van het staal van de tank. Elke gesimuleerde seconde worden de stromen opgeteld: pompen, compressor, dampleidingen, veiligheidsklep en warmte.</p>
+        <div class="formule">1. Ideale gaswet en Dalton:   p = (n<sub>lading</sub> + n<sub>N₂</sub> + n<sub>O₂</sub>) · R · T / V<sub>damp</sub><br>2. Dampspanning:   p<sub>damp</sub>(T) uit tabellen per 10 °C, logaritmisch geïnterpoleerd (Clausius-Clapeyron)<br>3. Verdampen of condenseren:   de ladingdamp gaat naar p<sub>lading</sub> = p<sub>damp</sub>(T<sub>vloeistof</sub>); koken met tijdconstante 1 min, condenseren instelbaar<br>4. Energiebalans (eerste hoofdwet):   dU/dt = Σ ṁ·h<sub>in</sub> − Σ ṁ·h<sub>uit</sub> + Q<sub>wand→lading</sub><br>5. Verdampingswarmte:   L(T) = h<sub>damp</sub>(T) − h<sub>vloeistof</sub>(T), lineair in T (wet van Kirchhoff)<br>6. Warmte door de wand (wet van Newton):   Q<sub>buiten→wand</sub> = UA·(T<sub>buiten</sub> − T<sub>wand</sub>) + zon<br>   Q<sub>wand→lading</sub> = (h<sub>nat</sub>·A<sub>nat</sub> + h<sub>droog</sub>·A<sub>droog</sub>)·(T<sub>wand</sub> − T<sub>lading</sub>),  h<sub>nat</sub> ≈ 300 W/m²K, h<sub>droog</sub> ≈ 8 W/m²K<br>7. Compressor:   vast aangezogen volume per uur; de massastroom is volume × dichtheid aan de zuigzijde. Persgas warmt op met (p<sub>pers</sub>/p<sub>zuig</sub>)^0,23<br>8. Leidingen:   stroom tussen tank en leiding evenredig met het drukverschil</div>
+        <p>Punt 6 is belangrijk voor afzuigen. Een kleine rest vloeistof raakt maar een klein deel van de wand. Die rest kan dus maar langzaam warmte uit het staal halen, koelt sterk af, en de druk zakt mee met de dampspanning. Is de vloeistof weg, dan haalt de compressor echt gas weg en zakt de druk volgens de gaswet: p(t) = p₀ · e^(−compressor × t / dampvolume). Zuigen meerdere tanks op één compressor, dan telt het hele dampvolume samen en gaat het navenant langzamer.</p>
+        <p>Aannames: damp als ideaal gas (bij ammoniak onderschat dat de dichtheid met ongeveer 8 %), lading en damp in een tank op één temperatuur, gas volledig gemengd, tank als liggende cilinder met lengte 5 × diameter. Bedoeld om te begrijpen, niet om een operatie te plannen.</p>
       </div></details>
     </article>
   </section>
@@ -631,7 +633,8 @@ const ctl={comp:false,cmpCap:300,suckTo:0.2,persTo:7,walZ:false,walP:false,walL:
   spoel:false,spoelGas:'N2',pSpoel:5,vent:false,env:'dek',Tamb:15};
 const init={fill:85,T:15,Tmode:'vast'};
 const UA=()=>ctl.env==='iso'?0.25:2.0, SUN=()=>ctl.env==='zon'?28:0;
-const TAU_B=60,KN=0.05,TRIP=0.975;
+const TAU_B=60,KN=0.05,TRIP=0.975,H_LIQ=300,H_VAP=8; // W/m²K: wand↔vloeistof (koken), wand↔gas
+const areaOf=V=>{const D=Math.cbrt(4*V/(5*Math.PI));return Math.PI*D*5*D+Math.PI/2*D*D}; // cilinder L = 5·D
 let simT=0,warp=300,paused=false,expert=false,gasId='ammoniak',timeMode='P';
 let tanks=[];
 const NAMES={comp:'Compressor',walZ:'Wal-klep zuigzijde',walP:'Wal-klep perszijde',walL:'Losmanifold',walI:'Laadmanifold',laadpomp:'Laadpomp',spoel:'Spoelgasklep',vent:'Afblaasmast'};
@@ -640,7 +643,7 @@ const $=id=>document.getElementById(id);
 const TOT={vent:0,spoel:0};
 
 /* ================= tankmodel: vloeistof, ladingdamp, stikstof, zuurstof ================= */
-function heatCap(tk){const g=tk.g;return tk.mL*g.cpl+tk.mV*(g.cpv-g.Rs)+tk.mN*cvN+tk.mO*cvO+tk.Cw}
+function heatCap(tk){const g=tk.g;return tk.mL*g.cpl+tk.mV*(g.cpv-g.Rs)+tk.mN*cvN+tk.mO*cvO+tk.Cw+1}
 function tempOf(tk){const g=tk.g;return(tk.U-tk.mV*(g.hg0-273.15*g.Rs))/heatCap(tk)}
 function energyAt(tk,T){const g=tk.g;return tk.mL*hl(g,T)+tk.mV*ug(g,T)+(tk.mN*cvN+tk.mO*cvO+tk.Cw)*T}
 function derive(tk){
@@ -652,7 +655,7 @@ function derive(tk){
   tk.st={ph,P,Pc:nC*k,rl,Vl,Vv:Vvf,ps:psat(g,T),fill:clamp(Vl/V),nt,yC:nC/nt,yN:nN/nt,yO:nO/nt};
 }
 function makeTank(i,fillPct,T,o={}){
-  const g=GAS[gasId],tk={i,name:'Tank '+(i+1),g,V:cfg.V,Cw:cfg.steel*1000*0.47,hadLiq:false,trip:false,mN:0,mO:0,
+  const g=GAS[gasId],tk={i,name:'Tank '+(i+1),g,V:cfg.V,Cw:0,Cs:cfg.steel*1000*0.47,A:areaOf(cfg.V),Tw:T,hadLiq:false,trip:false,mN:0,mO:0,
     v:{Z:false,P:false,L:false,I:false,dw:false},tot:{evap:0,cond:0,vOut:0,vIn:0,lOut:0,lIn:0},
     r:{},evapRate:0,flags:{},vis:{parts:[],bub:[],rings:[]},hist:[]};
   const f=fillPct/100;
@@ -728,7 +731,10 @@ function stepAll(h){
 function tankStep(tk,h,a,g){
   const s=tk.st,T=tk.T,P=s.P,r=tk.r;let dL=a.dL,dC=a.dC,dN=a.dN,dO=a.dO,dU=a.dU;
   const Pg=P-ATM;if(Pg>cfg.valve){const nd=0.06*(Pg-cfg.valve);r.vent=nd;if(s.ph!=='vol'){dC-=nd*h*s.yC*g.M;dN-=nd*h*s.yN*MN;dO-=nd*h*s.yO*MO;dU-=nd*h*Hmol(g,{c:s.yC,N:s.yN,O:s.yO},T)}else{const md=nd*g.M;dL-=md*h;dU-=md*h*hl(g,T)}}
-  const q=UA()*(ctl.Tamb-T)+SUN();r.q=q;dU+=q*h;
+  // warmte: buitenlucht → staal → lading. Alleen het natte deel van de wand geeft veel warmte aan de vloeistof.
+  const hD=levelFrac(s.fill),fw=tk.mL>0?Math.max((2*Math.acos(1-2*hD))/(2*Math.PI),0.04):0;
+  const UAf=(H_LIQ*tk.A*fw+H_VAP*tk.A*(1-fw))/1000,Qwf=UAf*(tk.Tw-T);dU+=Qwf*h;
+  const qa=UA()*(ctl.Tamb-tk.Tw)+SUN();tk.Tw+=(qa-Qwf)*h/tk.Cs;r.q=qa;r.qw=Qwf;
   tk.mL=Math.max(0,tk.mL+dL);tk.mV=Math.max(1e-6,tk.mV+dC);tk.mN=Math.max(0,tk.mN+dN);tk.mO=Math.max(0,tk.mO+dO);tk.U+=dU;derive(tk);
   const s2=tk.st,meq=rhoVsat(g,tk.T)*(s2.ph==='vol'?0:s2.Vv);let tr=0;
   if(tk.mV<meq&&tk.mL>0)tr=Math.min(tk.mL,(meq-tk.mV)*(1-Math.exp(-h/TAU_B)));
@@ -763,7 +769,7 @@ function errs(){const zs=tanks.some(t=>t.v.Z)||ctl.walZ||ctl.vent,ps=tanks.some(
 function checks(tk){
   const s=tk.st,Pg=s.P-ATM,[gs]=gasState(tk);
   flag(tk,'dry',s.ph==='damp'&&tk.hadLiq,`alle vloeistof is verdampt (na ${fmtDur(simT)}).`,'ok','er vormt zich weer vloeistof.','info');
-  flag(tk,'cold',tk.T<cfg.Tmin,`kouder dan de ontwerptemperatuur van ${nf(cfg.Tmin,0)} °C.`,'bad','weer boven de ontwerptemperatuur.');
+  flag(tk,'cold',Math.min(tk.T,tk.Tw)<cfg.Tmin,`kouder dan de ontwerptemperatuur van ${nf(cfg.Tmin,0)} °C.`,'bad','weer boven de ontwerptemperatuur.');
   flag(tk,'vac',Pg<-0.05,'onderdruk in de tank.','warn','weer boven de buitendruk.');
   flag(tk,'valve',tk.r.vent>0,'veiligheidsklep blaast af.','bad','veiligheidsklep weer dicht.');
   flag(tk,'full',s.ph==='vol','tank staat vol vloeistof.','bad','er is weer dampruimte.');
@@ -888,7 +894,7 @@ function drawTank6(c,tk,cx,t,dtr,anim){
   if(vis.bub.length>80)vis.bub.splice(0,vis.bub.length-80);
   c.restore();
   rr(c,x0,TY6,2*HW,TD6,R6);c.lineWidth=6;c.strokeStyle=steelD();c.stroke();rr(c,x0,TY6,2*HW,TD6,R6);c.lineWidth=3.5;c.strokeStyle=C.steel;c.stroke();
-  if(tk.T<2){const k=clamp((2-tk.T)/35);rr(c,x0,TY6,2*HW,TD6,R6);c.setLineDash([2,3]);c.lineWidth=3+6*k;c.strokeStyle=C.frost;c.globalAlpha=.3+.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
+  const Tc=Math.min(tk.T,tk.Tw);if(Tc<2){const k=clamp((2-Tc)/35);rr(c,x0,TY6,2*HW,TD6,R6);c.setLineDash([2,3]);c.lineWidth=3+6*k;c.strokeStyle=C.frost;c.globalAlpha=.3+.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
   const [gsc]=gasState(tk);if(gsc==='bad'){rr(c,x0-4,TY6-4,2*HW+8,TD6+8,R6+4);c.lineWidth=3;c.strokeStyle=C.bad;c.setLineDash([6,4]);c.stroke();c.setLineDash([])}
   rr(c,cx-66,TY6-14,132,14,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.3;c.strokeStyle=steelD();c.stroke();
   pumpIcon(c,cx+DL,TY6+TD6-18,11,tk.v.dw,E.dw[tk.i],t,null,0,0,false,1.15);
@@ -983,9 +989,10 @@ function updateCards(){
     $('ro'+tk.i).innerHTML=`<div class="k"><span class="l">Druk</span><span class="v">${nf(Pg,2)}<small>bar</small></span></div>
       <div class="k"><span class="l">Temp.</span><span class="v">${nf(tk.T,1)}<small>°C</small></span></div>
       <div class="k"><span class="l">Vloeistof</span><span class="v">${nf(s.Vl,s.Vl<10?2:0)}<small>m³</small></span></div>
-      <div class="k s"><span class="l">Vulling</span><span class="v">${nf(s.fill*100,s.fill<0.1?2:1)}<small>%</small></span></div>
+      <div class="k4"><div class="k s"><span class="l">Vulling</span><span class="v">${nf(s.fill*100,s.fill<0.1?2:1)}<small>%</small></span></div>
       <div class="k s"><span class="l">Dampsp.</span><span class="v">${tk.mL>0?nf(s.ps-ATM,2):'–'}<small>bar</small></span></div>
-      <div class="k s"><span class="l">${tk.evapRate>=0?'Kookt':'Condens.'}</span><span class="v">${nf(Math.abs(tk.evapRate),0)}<small>kg/u</small></span></div>`;
+      <div class="k s"><span class="l">Wand</span><span class="v">${nf(tk.Tw,1)}<small>°C</small></span></div>
+      <div class="k s"><span class="l">${tk.evapRate>=0?'Kookt':'Condens.'}</span><span class="v">${nf(Math.abs(tk.evapRate),0)}<small>kg/u</small></span></div></div>`;
     const [gc,gt]=gasState(tk);
     $('gm'+tk.i).className='gasm '+gc;$('gm'+tk.i).innerHTML=`<span><b>${tk.g.f}</b> ${fmtConc(s.yC)}</span><span><b>O₂</b> ${nf(s.yO*100,1)} %</span><span><b>N₂</b> ${nf(s.yN*100,1)} %</span>${s.yC<1&&tk.g.lel<50?`<span><b>LEL</b> ${nf(Math.min(999,s.yC*100/tk.g.lel*100),0)} %</span>`:''}<em>${gt}</em>`;
     const [c,t]=pill(tk),e=$('pl'+tk.i);e.className='pill '+c;e.textContent=t;
@@ -1003,7 +1010,7 @@ const PRESETS=[
  {id:'tanktank',name:'Tank naar tank: damp uit 4–6 drukt 1–3 op',fill:F85,tv:{Z:[3,4,5],P:[0,1,2],L:[0,1,2],dw:[0,1,2]},c:{walL:true,comp:true,persTo:8},warp:300,
   txt:'De compressor zuigt damp uit tank 4, 5 en 6 en perst die in tank 1, 2 en 3, die gelost worden. Tank 4 t/m 6 koken en koelen af, tank 1 t/m 3 krijgen extra druk.'},
  {id:'rest',name:'Restvloeistof afzuigen uit alle tanks',fill:[0.5,0.5,0.5,0.5,0.5,0.5],tv:{Z:ALL},c:{walP:true,comp:true,suckTo:0.2},warp:1200,
-  txt:'In alle tanks staat nog 0,5 % rest. Alle zuigkleppen open, de compressor perst naar de wal. Eén compressor voor zes tanks: elke tank krijgt maar een deel van de capaciteit. Eerst moet alle vloeistof weg voordat ontgassen zin heeft.'},
+  txt:'In alle tanks staat nog 0,5 % rest. Alle zuigkleppen open, de compressor perst naar de wal. Eén compressor van 300 m³/u op zes tanks (samen 1500 m³ dampruimte): dat duurt lang, zo\'n 15 uur. Sluit vijf zuigkleppen en zuig één tank af: dan zie je de druk binnen een paar uur zakken. Let op de wandtemperatuur: de vloeistof koelt sneller af dan het staal.'},
  {id:'laden',name:'Laden van alle tanks met dampretour',fill:[10,10,10,10,10,10],tv:{I:ALL,Z:ALL},c:{laadpomp:true,walI:true,walZ:true,pWal:5.8,laadCap:300},warp:600,
   txt:'Laadmanifold en alle laadkleppen open, laadpomp aan. Zuigkleppen en wal-klep zuigzijde open zonder compressor: de zuigleiding werkt als dampretour.'},
  {id:'vereffenen',name:'Drukvereffening tussen warme en koude tanks',fill:[50,50,50,50,50,50],T:[0,5,10,15,20,25],tv:{Z:ALL},c:{},warp:300,
@@ -1038,7 +1045,7 @@ function reset(p){
   buildCards();legends();bars();cmpTable();syncUI();stepAll(0.001);sample();drawAll(0);updateUI();
 }
 let sampleT=-1e9;
-function sample(){if(simT-sampleT<10)return;sampleT=simT;for(const tk of tanks){tk.hist.push({t:simT,P:tk.st.P-ATM,T:tk.T,C:tk.st.yC*1e6,O:tk.st.yO*100});if(tk.hist.length>5000)tk.hist=tk.hist.filter((_,i)=>i%2===0)}}
+function sample(){if(simT-sampleT<10)return;sampleT=simT;for(const tk of tanks){tk.hist.push({t:simT,P:tk.st.P-ATM,T:tk.T,W:tk.Tw,C:tk.st.yC*1e6,O:tk.st.yO*100});if(tk.hist.length>5000)tk.hist=tk.hist.filter((_,i)=>i%2===0)}}
 
 /* ================= besturing ================= */
 function setWarp(w){warp=w;document.querySelectorAll('#segWarp button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.w===w)))}
