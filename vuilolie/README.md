@@ -19,6 +19,13 @@ Tussen de motoren staat het hoofdschakelbord (grijs, 4 deuren) met het EMS-panee
 ## Machinekamer en uitlaten (3D)
 Naar de foto's: grijs geverfde bodem, witte wanden en plafond met verstijvingen, 12 TL-armaturen, leidingen en een kabelbaan tegen het dek. Wanden zijn alleen van binnenuit zichtbaar (de wand aan de kant van de kijker kijk je doorheen; het plafond verdwijnt van bovenaf). Zilveren, gewatteerd geïsoleerde uitlaten van de turbo's omhoog en langs het dek naar achteren. Op de motoren: zwarte kabelboom, blauwe slang naar de expansietank, stickers KOELWATER. Schakelaars **Machinekamer** en **Uitlaten** om ze te verbergen. Bij een black-out gaan de TL-lampen uit. Maten van de ruimte en de loop van de uitlaten zijn aannames.
 
+## Extra realisme
+- **Geluid** (knop in het zijpaneel, standaard uit): motorgebrom dat meegaat met het toerental (HM BB/SB, GS3), carterpomp en voorsmeerpompen, alarmtoeter bij een alarm, klap bij een black-out. Gemaakt in de browser, geen geluidsbestanden.
+- **Beweging**: motoren trillen als ze draaien (harder bij droog draaien), warmte boven de uitlaten, wijzers op de manometers (oliedruk, gasoliedruk, Racor) en op de paneelmeters van het hoofdschakelbord lopen mee, peilglas koelwater volgt het niveau.
+- **Uiterlijk**: oliesporen op de motoren, ADR-MXLI-stickers op de expansietanks, vloerplaten standaard aan en half doorzichtig, hoofdschakelbord met meters/lampjes/nokkenschakelaars en roosters, koelwaterleidingen naar het voorschot, blauwe gereedschapskast, ventilatiekoker met rooster, brandstofleidingen Racor → duplexfilter (plaatsen aanname).
+- **Loopmodus** (optie, vinkje in de bovenbalk): rondlopen op ooghoogte met W/A/S/D of pijltjes (Shift = sneller, slepen = rondkijken, knoppen voor touch); je botst tegen motoren, kasten en wanden. Een standaardaanzicht kiezen zet de loopmodus uit.
+- **Gedrag**: koude motor zwaar belasten → waarschuwing (eerst opwarmen tot ±60 °C); koelwaterniveau (onderhoudspaneel) te laag → temperatuur loopt op, stop bij 104 °C; warme olie is dunner en wordt sneller weggepompt; vervuild gasoliefilter (oud filter na het interval, of instructeur) → lage brandstofdruk, haalt het volle toerental niet. Instructeur-menu "Storing inzetten…" in het zijpaneel.
+
 ## GS3 (3D)
 Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas van HM SB en de trap, met ±90 cm vrije ruimte naar de trap. Statuslampjes volgen het EMS (groen = in bedrijf, rood = storing); klik op GS3 opent het EMS op GENERATOREN. De lekbak staat nu onder de trap. Kist wit. Maten (2,2 × 1,0 × 1,35 m) zijn aannames.
 
@@ -95,6 +102,7 @@ python3 vuilolie/bron/build.py
 | `ems.js` | Gedeeld: EMS-scherm. |
 | `gs3.js` | Gedeeld: lokaal DEIF-paneel GS3. |
 | `schade.js` | Gedeeld: gevolgen van fouten (schade, plassen, rook). |
+| `geluid.js` | Gedeeld: geluid (Web Audio). |
 | `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
 | `zijpaneel.html` | Gedeeld zijpaneel. |
 | `sim_template.html` | 2D-weergave (SVG). |

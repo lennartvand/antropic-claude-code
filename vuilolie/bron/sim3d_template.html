@@ -77,6 +77,11 @@
   @keyframes knip { 50% { background:#7a0000; } }
   #labels.uit .lbl.lbl.lbl.schade:not(.num):not(.pomp) { display:block; }
   #labels.uit .lbl:not(.num):not(.pomp) { display:none; }
+  #loopPad { position:absolute; right:12px; bottom:12px; display:none; flex-direction:column; align-items:center; gap:6px; }
+  #loopPad.aan { display:flex; }
+  #loopPad .lp-uitleg { background:rgba(255,255,255,.88); padding:4px 8px; border-radius:6px; font-size:12px; }
+  #loopPad .lp-knoppen { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  #loopPad button { width:44px; height:40px; margin:0 2px; font-size:18px; touch-action:none; }
   #tip { position:absolute; pointer-events:none; background:#222; color:#fff; font-size:13px; padding:5px 8px; border-radius:5px; opacity:0; transition:opacity .15s; white-space:nowrap; }
   #geenWebgl { display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:30px; text-align:center; font-size:16px; }
   @media (max-width: 1000px) { #app { grid-template-columns: 1fr; height:auto; } #stage { height:75vw; min-height:420px; } aside { border-left:0; } }
@@ -91,7 +96,8 @@
       <span class="seg" id="views">
         <button data-v="over" class="on">Overzicht</button><button data-v="boven">Van boven</button><button data-v="achter">Van achteren</button><button data-v="bb">BB-zijde</button><button data-v="sb">SB-zijde</button>
       </span>
-      <label><input type="checkbox" id="chkPlaten"> Vloerplaten</label>
+      <label title="Traanplaat vloer, half doorzichtig zodat je eronder kunt kijken"><input type="checkbox" id="chkPlaten" checked> Vloerplaten</label>
+      <label title="Rondlopen op ooghoogte: W/A/S/D of pijltjes, Shift = sneller, slepen = rondkijken"><input type="checkbox" id="chkLoop"> 🚶 Loopmodus</label>
       <label><input type="checkbox" id="chkDoor"> Motoren doorzichtig</label>
       <label><input type="checkbox" id="chkBord" checked> Hoofdschakelbord</label>
       <label title="Wanden, plafond, TL-licht en leidingen tegen het dek"><input type="checkbox" id="chkKamer" checked> Machinekamer</label>
@@ -101,6 +107,8 @@
     </div>
     <div id="titel3d"><b>Vuile olie MK-achter · 3D</b><br>Slepen = draaien · rechts slepen = schuiven · scrollen = zoomen<br>Klik op een afsluiter of pomp om te bedienen. Maten en plaatsing zijn schematisch.</div>
     <div id="tip"></div>
+    <div id="loopPad"><div class="lp-uitleg">Loopmodus · W/A/S/D of pijltjes · Shift = sneller · slepen = rondkijken</div>
+      <div class="lp-knoppen"><button data-l="v">▲</button><div><button data-l="l">◀</button><button data-l="a">▼</button><button data-l="r">▶</button></div></div></div>
     <div id="geenWebgl">Deze browser of computer ondersteunt geen 3D (WebGL). Gebruik de 2D-versie: vuilolie_simulator.html.</div>
   </div>
 __ZIJPANEEL__
@@ -283,13 +291,13 @@ window.LAMPEN = new THREE.Group(); scene.add(LAMPEN);     // alles tegen het dek
 }
 { const g = new THREE.Group(); scene.add(g);
   const tm = TRAAN.clone(); tm.needsUpdate = true; tm.repeat.set(2.4,2.4);
-  const pm = new THREE.MeshStandardMaterial({color:0xa9afb5, roughness:0.38, metalness:0.85, bumpMap:tm, bumpScale:0.004, roughnessMap:RUIS, transparent:true, opacity:0.92});
+  const pm = new THREE.MeshStandardMaterial({color:0xa9afb5, roughness:0.38, metalness:0.85, bumpMap:tm, bumpScale:0.004, roughnessMap:RUIS, transparent:true, opacity:0.42, depthWrite:false});
   for (let x=-4.4; x<2.9; x+=0.62) for (let z=-3.0; z<3.0; z+=0.62) {
     if (Math.abs(Math.abs(z+0.31)-ZM)<0.75 && x>-1.0 && x<2.6) continue;
     if (z+0.31>0.45 && z+0.31<1.75 && x+0.31<-2.1 && x+0.31>-4.6) continue;          // gat rond GS3   // gat rond motoren en keerkoppelingen
     const p = mesh(box(0.6,0.012,0.6), pm, V3(x+0.31,1.0,z+0.31), g);
   }
-  window.PLATEN = g; g.visible = false;
+  window.PLATEN = g; g.visible = true;
 }
 { // trap van de vloerplaten naar boven; de carterpomp en de lekbak zitten eronder
   const g = new THREE.Group(); scene.add(g);
@@ -304,12 +312,23 @@ window.LAMPEN = new THREE.Group(); scene.add(LAMPEN);     // alles tegen het dek
 
 /* ---------- hoofdmotoren: Caterpillar C32 (V12) ---------- */
 const TANKMESH = {};   // tankid → {mesh, y0, h}  (olie die met het peil meebeweegt)
+function meter3d(parent, pos, richting, r, waarde, max) {   // manometer met wijzerplaat en wijzer die meeloopt
+  const g = new THREE.Group(); g.position.copy(pos); if (richting < 0) g.rotation.y = Math.PI; parent.add(g);
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  x.fillStyle = "#f7f7f2"; x.beginPath(); x.arc(64,64,62,0,7); x.fill(); x.strokeStyle = "#222"; x.lineWidth = 3;
+  for (let i=0;i<=10;i++) { const a = (225 - 27*i)*Math.PI/180; x.beginPath(); x.moveTo(64+Math.cos(a)*52, 64-Math.sin(a)*52); x.lineTo(64+Math.cos(a)*(i%5?46:40), 64-Math.sin(a)*(i%5?46:40)); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const plaat = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshStandardMaterial({map:t, roughness:0.4})); g.add(plaat);
+  const naald = new THREE.Mesh(new THREE.BoxGeometry(r*0.85, r*0.08, 0.002).translate(r*0.4,0,0), new THREE.MeshBasicMaterial({color:0xcc0000})); naald.position.z = 0.002; g.add(naald);
+  g.traverse(o => { if (o.isMesh) o.userData.dyn = true; });
+  METERS.push({naald, waarde, max, v:0});
+}
 function staaf(p1, p2, r, mat, parent=scene, seg=12) {   // cilinder tussen twee punten
   const d = p2.clone().sub(p1), m = mesh(cylY(r, d.length(), seg), mat, p1.clone().add(p2).multiplyScalar(0.5), parent);
   m.quaternion.setFromUnitVectors(V3(0,1,0), d.normalize()); return m;
 }
 function hoofdmotor(zc, kant) {
-  const g = new THREE.Group(); g.position.z = zc; scene.add(g);
+  const g = new THREE.Group(); g.position.z = zc; scene.add(g); g.userData.tril = kant; TRIL[kant] = g;
   const so = Math.sign(zc), si = -so;   // buitenboord- en binnenboordzijde
   const Y = MAT.cat, YD = MAT.catD, D = MAT.donker, Z = MAT.zwart, S = MAT.staal;
   // fundatie met rubberen steunen
@@ -349,6 +368,12 @@ function hoofdmotor(zc, kant) {
     const rail = c.clone().add(up.clone().multiplyScalar(0.18)).add(zo); 
     staaf(V3(0.15,rail.y,rail.z), V3(2.25,rail.y,rail.z), 0.012, D, g, 8);    // brandstofrail
   }
+  // gebruikssporen: olievegen onder vulpijp en filters
+  { const vc = document.createElement("canvas"); vc.width = 128; vc.height = 256; const vx = vc.getContext("2d");
+    for (let i=0;i<5;i++) { const xx = 30+Math.random()*68, gr = vx.createLinearGradient(0,0,0,256); gr.addColorStop(0,"rgba(40,22,5,0.55)"); gr.addColorStop(1,"rgba(40,22,5,0)");
+      vx.fillStyle = gr; vx.beginPath(); vx.ellipse(xx, 60+Math.random()*60, 8+Math.random()*14, 90+Math.random()*60, 0, 0, 7); vx.fill(); }
+    const vt = new THREE.CanvasTexture(vc); const vm = new THREE.MeshStandardMaterial({map:vt, transparent:true, depthWrite:false, roughness:0.15, metalness:0, polygonOffset:true, polygonOffsetFactor:-2});
+    for (const [x,y] of [[2.05,0.85],[2.1,0.55],[1.3,0.7]]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.28,0.5), vm); pl.position.set(x, y, so*0.553); if (so < 0) pl.rotation.y = Math.PI; g.add(pl); } }
   // kabelboom (zwart) over de motor, met aftakkingen naar elke kop; blauwe slang naar de expansietank; stickers KOELWATER
   for (const s of [-1,1]) { staaf(V3(0.3,1.74,s*0.2), V3(2.25,1.74,s*0.2), 0.02, MAT.rubber, g, 8);
     for (let i=0;i<6;i++) staaf(V3(0.26+i*0.36,1.74,s*0.2), V3(0.26+i*0.36,1.62,s*0.42), 0.009, MAT.rubber, g, 6); }
@@ -397,10 +422,15 @@ function hoofdmotor(zc, kant) {
     mesh(box(0.34,0.42,1.1), rvs, V3(ex,ey,0), eg);
     for (const z of [-0.27,0.27]) { mesh(cylY(0.06,0.04,24), MAT.staal, V3(ex,ey+0.23,z+(z<0?-0.18:0.18)), eg);   // drukdoppen
       mesh(cylY(0.022,0.3,16), MAT.glas, V3(ex+0.19,ey-0.01,z*0.4), eg);                                       // peilglas
-      mesh(cylY(0.016,1,12), new THREE.MeshStandardMaterial({color:0x7fc4a2, transparent:true, opacity:0.8}), V3(ex+0.19,ey-0.04,z*0.4), eg).scale.y = 0.2;
+      { const kg = mesh(cylY(0.016,1,12), new THREE.MeshStandardMaterial({color:0x7fc4a2, transparent:true, opacity:0.8}), V3(ex+0.19,ey-0.04,z*0.4), eg); kg.scale.y = 0.2; kg.userData.dyn = true; (KWGLAS[kant] = KWGLAS[kant] || []).push(kg); }
       for (const dy of [-0.15,0.15]) mesh(box(0.04,0.05,0.05), MAT.zwart, V3(ex+0.19,ey+dy,z*0.4), eg); }
     const lc = document.createElement("canvas"); lc.width = 512; lc.height = 64; const lx = lc.getContext("2d");
     lx.fillStyle="#f4f4f4"; lx.fillRect(0,0,512,64); lx.fillStyle="#222"; lx.font="34px Arial"; lx.fillText("LT koelwater", 20, 44); lx.fillText("HT koelwater", 290, 44);
+    { const ac = document.createElement("canvas"); ac.width = 256; ac.height = 160; const ax = ac.getContext("2d");
+      ax.fillStyle = "#fff"; ax.fillRect(0,0,256,160); ax.fillStyle = "#111"; ax.fillRect(0,0,256,48); ax.fillStyle = "#f2c200"; ax.font = "bold 26px Arial"; ax.fillText("ADR   CAT", 60, 34);
+      ax.fillStyle = "#111"; ax.font = "15px Arial"; ax.fillText("This system is filled up with", 26, 76); ax.font = "bold 40px Arial"; ax.fillText("ADR-MXLI", 30, 122); ax.fillStyle = "#f2c200"; ax.fillRect(0,138,256,22);
+      const at = new THREE.CanvasTexture(ac); at.encoding = THREE.sRGBEncoding; const am = new THREE.MeshStandardMaterial({map:at, roughness:0.5});
+      for (const z of [-0.36,0.36]) { const st2 = new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.1), am); st2.position.set(0.172, 2.45, z); st2.rotation.y = Math.PI/2; eg.add(st2); } }
     const lt = new THREE.CanvasTexture(lc); lt.encoding = THREE.sRGBEncoding;
     const pl = mesh(new THREE.PlaneGeometry(0.9,0.11), new THREE.MeshStandardMaterial({map:lt, roughness:0.6}), V3(ex+0.172,ey+0.08,0), eg); pl.rotation.y = Math.PI/2;
     staaf(V3(ex,ey-0.21,0.3), V3(ex,1.7,0.3), 0.025, MAT.staal, eg, 12); staaf(V3(ex,ey-0.21,-0.3), V3(0,1.72,-0.3), 0.025, MAT.staal, eg, 12); }
@@ -421,7 +451,8 @@ function hoofdmotor(zc, kant) {
   ond(mesh(box(0.4,0.1,0.14), Y, V3(1.3,1.07,fz*0.76), g));
   ond(mesh(cylZ(0.075,0.02,32), MAT.staal, V3(1.3,1.07,fz*0.84), g));          // draaiplaat met standen
   { const h = new THREE.Group(); h.position.set(1.3,1.07,fz*0.855); g.add(h); mesh(box(0.016,0.1,0.016), MAT.zwart, V3(0,0.04,0), h); ond(h); OD.schak = h; }
-  for (const x of [1.18,1.42]) ond(mesh(cylZ(0.025,0.015,20), MAT.staal, V3(x,1.12,fz*0.84), g));   // drukmeters
+  for (const [i,x] of [[0,1.18],[1,1.42]]) { ond(mesh(cylZ(0.025,0.015,20), MAT.staal, V3(x,1.12,fz*0.84), g)); meter3d(g, V3(x,1.12,fz*0.849), fz, 0.022, () => HM[kant].pBrandstof * (window.ONDH ? (ONDH[kant].gas.f[i].staat==='weg' ? 0 : 1) : 1), 700); }   // drukmeters gasolie
+  ond(mesh(cylZ(0.045,0.02,24), MAT.staal, V3(1.75,1.05,fz*0.66), g)); meter3d(g, V3(1.75,1.05,fz*0.671), fz, 0.04, () => HM[kant].pOlie, 600);   // oliedrukmeter
   ond(mesh(cylY(0.022,0.07,16), D, V3(1.3,1.15,fz*0.74), g));                  // opvulpompje
   for (const x of [1.18,1.42]) { const q = groep();
     mesh(cylY(0.072,0.32,32), MAT.filterGeel, V3(x,0.86,fz*0.76), q); mesh(cylY(0.074,0.035,32), Z, V3(x,0.75,fz*0.76), q);
@@ -477,7 +508,7 @@ function hoofdmotor(zc, kant) {
   });
   staaf(V3(1.6,0.1,si*1.17), V3(2.3,0.1,si*1.17), 0.015, S, g, 8);
   staaf(V3(1.6,0.1,si*0.83), V3(2.3,0.1,si*0.83), 0.015, S, g, 8);
-  mesh(cylZ(0.04,0.02,24), MAT.staal, V3(2.33,0.16,si*1.17), g);              // manometer
+  mesh(cylZ(0.04,0.02,24), MAT.staal, V3(2.33,0.16,si*1.17), g); meter3d(g, V3(2.33,0.16,si*1.181), si, 0.035, () => HM[kant].pBrandstof*0.35, 400);   // manometer Racor
   // koelwaterleidingen voor: zwart met gele flenzen en rubberen compensatoren
   for (const zz of [-0.22,0.22]) {
     staaf(V3(2.95,0.15,zz), V3(2.95,1.25,zz), 0.055, MAT.zwart, g);
@@ -510,6 +541,7 @@ function hoofdmotor(zc, kant) {
   }
   label(V3(1.2,2.15,zc), `Hoofdmotor ${kant}<small>Caterpillar C32</small><span class=lvl data-t="${kant==="BB"?"CBB":"CSB"}" data-pre="carter "></span>`, "groot");
 }
+const TRIL = {}, METERS = [], KWGLAS = {};
 const OCCL = [], DEMPER = {}, ASSEN = {}, KASTSCHERM = {}, OND3 = {};
 const PICK = [];   // klikbare meshes   // grove kisten voor het verbergen van labels achter motoren
 hoofdmotor(-ZM, "BB");
@@ -645,6 +677,14 @@ const SCHAKELBORD = new THREE.Group(); scene.add(SCHAKELBORD);
     const bt = new THREE.CanvasTexture(bc); bt.encoding = THREE.sRGBEncoding;
     mesh(new THREE.PlaneGeometry(0.3, 0.047), new THREE.MeshStandardMaterial({map:bt, roughness:0.6}), V3(xc, 1.95, zf+0.004), SCHAKELBORD);
     mesh(new THREE.ConeGeometry(0.045,0.07,3).rotateZ(-Math.PI/2).rotateY(-Math.PI/2), MAT.geel, V3(xc, 1.78, zf+0.006), SCHAKELBORD);   // waarschuwing
+    if (i !== 1) { for (const dx of [-0.11, 0.11]) { mesh(box(0.13,0.13,0.02), MAT.zwart, V3(xc+dx, 1.55, zf+0.01), SCHAKELBORD);           // paneelmeters (V / A)
+        meter3d(SCHAKELBORD, V3(xc+dx, 1.55, zf+0.021), 1, 0.055, () => (window.BOORDNET && BOORDNET()) ? (dx<0 ? 400 : 120 + (HM.BB.rpm+HM.SB.rpm)/40) : 0, 500); }
+      for (let j=0;j<4;j++) { const lm = new THREE.MeshStandardMaterial({color:[0x2fd05a,0xff3030,0xffffff,0xffc020][j], emissive:[0x1fa040,0x400000,0x202020,0x403000][j], emissiveIntensity:0.6});
+        mesh(cylZ(0.016,0.02,16), lm, V3(xc-0.12+j*0.08, 1.36, zf+0.012), SCHAKELBORD); }
+      for (const dx of [-0.09, 0.09]) { mesh(cylZ(0.035,0.025,20), MAT.zwart, V3(xc+dx, 1.2, zf+0.013), SCHAKELBORD); mesh(box(0.012,0.06,0.02), MAT.staal, V3(xc+dx, 1.2, zf+0.03), SCHAKELBORD).rotation.z = 0.6; }
+    }
+    mesh(box(bw-0.12, 0.22, 0.006), std(0x8d9294,{r:0.6,m:0.3}), V3(xc, 0.4, zf+0.004), SCHAKELBORD);
+    for (let j=0;j<6;j++) mesh(box(bw-0.16, 0.012, 0.012), MAT.donker, V3(xc, 0.32+j*0.032, zf+0.01), SCHAKELBORD);
   }
   // EMS-paneel (Weintek) in deur 2: klikbaar
   const ec = document.createElement("canvas"); ec.width = 400; ec.height = 240; const ex = ec.getContext("2d");
@@ -863,6 +903,27 @@ pomp("CP","Carterpomp",[-3.4,0.3,-0.9],"-x",[-3.6,0.75,-0.9]);
 pomp("VB","Voorsmeerpomp BB",[0.4,0.65,-2.6],"-x",[0.15,0.98,-2.85]);
 pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
 
+/* ---------- overige installatie naar de foto's (aanname van plaats) ---------- */
+{ const zw = MAT.zwart;
+  for (const zc of [-ZM, ZM]) for (const zz of [-0.22,0.22]) {   // koelwaterleidingen van de motor naar het voorschot (boxkoeler)
+    const pad = bochtPad([[2.95,0.15,zc+zz],[KX1-0.25,0.15,zc+zz],[KX1-0.25,2.6,zc+zz]], 0.15);
+    const pm2 = new THREE.Mesh(new THREE.TubeGeometry(pad, 40, 0.055, 14, false), zw); pm2.castShadow = true; scene.add(pm2);
+    const fl = new THREE.Mesh(cylX(0.085,0.025,28), MAT.cat); fl.position.set(3.6,0.15,zc+zz); scene.add(fl); }
+  { const blauw = verf(0x1f4fa8,{r:0.45}), x = KX1-0.45, z = -KZ+0.55;   // blauwe gereedschapskast
+    mesh(box(0.7,1.05,0.9), blauw, V3(x,0.525,z));
+    for (let j=0;j<5;j++) { mesh(box(0.012,0.17,0.82), std(0xe9ebee,{r:0.6}), V3(x-0.356,0.16+j*0.2,z)); mesh(box(0.02,0.025,0.25), MAT.staal, V3(x-0.37,0.2+j*0.2,z)); }
+    mesh(box(0.74,0.04,0.94), std(0x7a7f85,{r:0.5,m:0.6}), V3(x,1.07,z)); }
+  { const kok = std(0xbfc5c9,{r:0.35,m:0.85,rm:RUIS}); const k = new THREE.Mesh(cylX(0.26, 2.6, 28), kok); k.position.set(KX0+1.3, 2.55, KZ-0.55); k.castShadow = true; scene.add(k);   // ventilatiekoker
+    for (let i=0;i<5;i++) { const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.262,0.01,6,28).rotateY(Math.PI/2), MAT.staal); r2.position.set(KX0+0.2+i*0.55, 2.55, KZ-0.55); scene.add(r2); }
+    const gc = document.createElement("canvas"); gc.width = gc.height = 128; const gx = gc.getContext("2d"); gx.fillStyle = "#222"; gx.fillRect(0,0,128,128); gx.strokeStyle = "#bbb"; gx.lineWidth = 2;
+    for (let i=0;i<=128;i+=10) { gx.beginPath(); gx.moveTo(i,0); gx.lineTo(i,128); gx.moveTo(0,i); gx.lineTo(128,i); gx.stroke(); }
+    const gt = new THREE.CanvasTexture(gc); const rooster = new THREE.Mesh(new THREE.CircleGeometry(0.25,28), new THREE.MeshStandardMaterial({map:gt, roughness:0.6, metalness:0.5}));
+    rooster.position.set(KX0+2.61, 2.55, KZ-0.55); rooster.rotation.y = Math.PI/2; scene.add(rooster); }
+  for (const zc of [-ZM, ZM]) { const so2 = Math.sign(zc), si2 = -so2;   // brandstofleiding Racor → duplexfilter
+    const pad = bochtPad([[2.3,0.1,zc+si2*0.83],[2.85,0.1,zc+si2*0.83],[2.85,0.1,zc+so2*0.95],[1.3,0.1,zc+so2*0.95],[1.3,0.7,zc+so2*0.95],[1.3,0.7,zc+so2*0.76]], 0.08);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(pad, 60, 0.012, 8, false), std(0x2b2b2b,{r:0.5}))); }
+}
+
 /* ---------- uitlaten: zilveren, gewatteerde isolatie (foto), van de turbo's omhoog en langs het dek naar achteren ---------- */
 window.UITLAAT = new THREE.Group(); scene.add(UITLAAT);
 { const quilt = canvasTex(128,128,(x,w,h)=>{ x.fillStyle="#808080"; x.fillRect(0,0,w,h);
@@ -905,7 +966,7 @@ const EFFECT = (() => {
   const rt = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
     const g = x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,"rgba(255,255,255,0.9)"); g.addColorStop(1,"rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0,0,64,64);
     return new THREE.CanvasTexture(c); })();
-  const ROOKPOS = {motBB:V3(1.2,1.9,-ZM), motSB:V3(1.2,1.9,ZM), kkBB:V3(-0.6,1.5,-ZM), kkSB:V3(-0.6,1.5,ZM), CP:V3(-3.6,0.5,-0.9)};
+  const ROOKPOS = {hitteBB:V3(0.18,3.0,-ZM), hitteSB:V3(0.18,3.0,ZM), motBB:V3(1.2,1.9,-ZM), motSB:V3(1.2,1.9,ZM), kkBB:V3(-0.6,1.5,-ZM), kkSB:V3(-0.6,1.5,ZM), CP:V3(-3.6,0.5,-0.9)};
   const rookDeel = [], rookAcc = {};
   // schadelabels
   const LBL = {};
@@ -924,11 +985,11 @@ const EFFECT = (() => {
       druppels[m].count = arr.length; druppels[m].instanceMatrix.needsUpdate = true; }
     for (const k in ROOKPOS) { const s = SCHADE.rook[k] || 0; rookAcc[k] = (rookAcc[k]||0) + (s > 0.05 ? Math.min(12, 3 + s*1.5)*dt : 0);
       while (rookAcc[k] >= 1) { rookAcc[k] -= 1;
-      const mat = new THREE.SpriteMaterial({map:rt, color: s > 3 ? 0x2b2b2b : 0x8a8a8a, transparent:true, opacity:0.55, depthWrite:false});
+      const hit = k.startsWith('hitte'); const mat = new THREE.SpriteMaterial({map:rt, color: hit ? 0xffffff : s > 3 ? 0x2b2b2b : 0x8a8a8a, transparent:true, opacity: hit ? 0.06 : 0.55, depthWrite:false}); mat.userData = {basis: hit ? 0.06 : 0.55};
       const sp = new THREE.Sprite(mat); sp.position.copy(ROOKPOS[k]).add(V3((Math.random()-0.5)*0.4, 0, (Math.random()-0.5)*0.4)); sp.scale.setScalar(0.25); scene.add(sp);
       rookDeel.push({sp, t:0, v:V3((Math.random()-0.5)*0.15, 0.5+Math.random()*0.3, (Math.random()-0.5)*0.15)}); } }
     for (let i=rookDeel.length-1;i>=0;i--) { const r = rookDeel[i]; r.t += dt; r.sp.position.addScaledVector(r.v, dt); r.sp.scale.setScalar(0.25 + r.t*0.6);
-      r.sp.material.opacity = Math.max(0, 0.55*(1 - r.t/3.5)); if (r.t > 3.5) { scene.remove(r.sp); r.sp.material.dispose(); rookDeel.splice(i,1); } }
+      r.sp.material.opacity = Math.max(0, (r.sp.material.userData.basis||0.55)*(1 - r.t/3.5)); if (r.t > 3.5) { scene.remove(r.sp); r.sp.material.dispose(); rookDeel.splice(i,1); } }
     for (const k of ["BB","SB"]) { LBL["mot"+k].el.style.visibility = HM[k].defect ? "" : "hidden"; LBL["kk"+k].el.style.visibility = HM[k].kkDefect ? "" : "hidden"; }
     LBL.CP.el.style.visibility = PUMPS.CP.defect ? "" : "hidden"; LBL.VOT.el.style.visibility = spuitAan("VOT") ? "" : "hidden";
   } };
@@ -1024,6 +1085,12 @@ VIEW.render = function(hints, dt) {
     if (window.GS3D) { GS3.power.material.emissiveIntensity = GS3D.power ? 1 : 0; GS3.power.material.color.set(GS3D.power ? 0x3fe05f : 0x1f5a2a); GS3.noodk.position.z = (GS3D.nood ? -0.008 : 0) + GS3.noodZ; } }
   EFFECT.update(dt);
   NOOD.update(dt);
+  for (const k of ["BB","SB"]) { const h = HM[k], g = TRIL[k]; if (!g) continue;
+    const a = h.toestand==="loopt" ? 0.0012 + h.rpm/1800*0.0018 + (h.droog>0 ? 0.01 : 0) : h.toestand==="start" ? 0.004 : 0;
+    g.position.x = (Math.random()-0.5)*a; g.position.y = (Math.random()-0.5)*a;
+    for (const kg of KWGLAS[k] || []) { const l = Math.max(0.02, h.koelwater) * 0.25; kg.scale.y = l; kg.position.y = 2.55 - 0.14 + l/2; }
+    if (h.tUit > 150 && !paused) SCHADE.rook["hitte"+k] = Math.max(SCHADE.rook["hitte"+k]||0, 0.12); }
+  for (const m of METERS) { m.v += ((Math.max(0, Math.min(m.max, m.waarde() || 0))/m.max) - m.v) * Math.min(1, dt*3); m.naald.rotation.z = (225 - 270*m.v) * Math.PI/180; }
   // hoofdmotoren: demper draait, schroefas draait als de keerkoppeling ingeschakeld is, scherm in de kast
   for (const k of ["BB","SB"]) { const h = HM[k];
     if (DEMPER[k]) DEMPER[k].rotation.x -= Math.min(h.rpm, 900)/60*2*Math.PI*dt*0.15;
@@ -1046,7 +1113,7 @@ VIEW.render = function(hints, dt) {
   if (camAnim) { camAnim.t = Math.min(1, camAnim.t + dt*1.8); const e = 1-Math.pow(1-camAnim.t,3);
     camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
     if (camAnim.t>=1) camAnim = null; }
-  controls.update();
+  if (LOOP.aan) LOOP.stap(dt); else controls.update();
   LAMPEN.visible = KAMER.visible && camera.position.y < RH - 0.1;
   UITLAAT.children.forEach(o => { if (o.userData.ophang) o.visible = LAMPEN.visible; });
   renderer.render(scene, camera);
@@ -1070,7 +1137,45 @@ const VIEWS = {
   sb:    [V3(-0.6,2.8,7.2), V3(-0.6,0.7,0)],
 };
 let camAnim = null;
+/* ---------- loopmodus (optie): rondlopen op ooghoogte, met botsen tegen motoren, kasten en wanden ---------- */
+const LOOP = (() => {
+  const L = { aan:false, yaw:0, pitch:-0.15, toets:new Set(), pad:new Set() };
+  const extra = [new THREE.Box3(V3(-1.15,0,-0.45), V3(-0.05,0.75,0.45))];   // vuile-olietank
+  const oog = () => PLATEN.visible ? 2.6 : 1.65;
+  const vrij = p => { if (p.x < KX0+0.3 || p.x > KX1-0.3 || Math.abs(p.z) > KZ-0.3) return false;
+    const q = V3(p.x, oog() - 0.9, p.z);
+    return ![...OCCL, ...extra].some(b => b.clone().expandByScalar(0.25).containsPoint(V3(q.x, Math.min(Math.max(q.y, b.min.y+0.01), b.max.y-0.01), q.z)) && (oog() - 1.5 < b.max.y)); };
+  L.zet = aan => { L.aan = aan; document.getElementById("chkLoop").checked = aan; document.getElementById("loopPad").classList.toggle("aan", aan);
+    controls.enabled = !aan; camAnim = null;
+    if (aan) { const t = controls.target, start = V3(Math.max(KX0+0.6, Math.min(KX1-0.6, -3.0)), oog(), 0.1);
+      camera.position.copy(start); L.yaw = Math.atan2(-(t.z - start.z), t.x - start.x); L.pitch = -0.15; richt(); }
+    else { controls.target.set(camera.position.x + Math.cos(L.yaw)*2, 0.8, camera.position.z - Math.sin(L.yaw)*2); } };
+  const richt = () => { const d = V3(Math.cos(L.yaw)*Math.cos(L.pitch), Math.sin(L.pitch), -Math.sin(L.yaw)*Math.cos(L.pitch)); camera.lookAt(camera.position.clone().add(d)); };
+  L.stap = dt => { const t = new Set([...L.toets, ...L.pad]); const v = (t.has("shift") ? 2.8 : 1.4) * dt;
+    let f = 0, r = 0; if (t.has("w")||t.has("arrowup")||t.has("v")) f += 1; if (t.has("s")||t.has("arrowdown")||t.has("a2")) f -= 1;
+    if (t.has("arrowleft")) L.yaw += 1.6*dt; if (t.has("arrowright")) L.yaw -= 1.6*dt;
+    if (t.has("a")||t.has("l")) r -= 1; if (t.has("d")||t.has("r")) r += 1;
+    const fx = Math.cos(L.yaw), fz = -Math.sin(L.yaw), rx = -fz, rz = fx;
+    const dx = (fx*f + rx*r)*v, dz = (fz*f + rz*r)*v, p = camera.position;
+    p.y = oog();
+    if (vrij(V3(p.x+dx, p.y, p.z))) p.x += dx; if (vrij(V3(p.x, p.y, p.z+dz))) p.z += dz;
+    richt(); };
+  document.getElementById("chkLoop").onchange = e => { L.zet(e.target.checked); e.target.blur(); };
+  addEventListener("keydown", e => { const ae = document.activeElement; if (!L.aan || (ae && (ae.tagName==="SELECT" || ae.tagName==="TEXTAREA" || (ae.tagName==="INPUT" && !/checkbox|radio|range/.test(ae.type))))) return; const k = e.key.toLowerCase();
+    if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift"].includes(k)) { L.toets.add(k); e.preventDefault(); } });
+  addEventListener("keyup", e => L.toets.delete(e.key.toLowerCase()));
+  addEventListener("blur", () => L.toets.clear());
+  document.querySelectorAll("#loopPad [data-l]").forEach(b => { const k = b.dataset.l === "a" ? "a2" : b.dataset.l;
+    b.addEventListener("pointerdown", e => { L.pad.add(k); e.preventDefault(); }); for (const ev of ["pointerup","pointerleave","pointercancel"]) b.addEventListener(ev, () => L.pad.delete(k)); });
+  let sleep = null;
+  canvas.addEventListener("pointerdown", e => { if (L.aan) sleep = [e.clientX, e.clientY]; });
+  addEventListener("pointerup", () => { sleep = null; });
+  canvas.addEventListener("pointermove", e => { if (!L.aan || !sleep) return;
+    L.yaw -= (e.clientX - sleep[0]) * 0.005; L.pitch = Math.max(-1.2, Math.min(1.0, L.pitch - (e.clientY - sleep[1]) * 0.004)); sleep = [e.clientX, e.clientY]; richt(); });
+  return L;
+})();
 function zetView(k, direct) {
+  if (LOOP.aan) LOOP.zet(false);
   const [p,t] = VIEWS[k];
   document.querySelectorAll("#views button").forEach(b=>b.classList.toggle("on", b.dataset.v===k));
   if (direct) { camera.position.copy(p); controls.target.copy(t); return; }
@@ -1136,14 +1241,16 @@ labelsEl.addEventListener("click", e => {
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;
     for (const k of Object.keys(g.attributes)) if (!["position","normal","uv"].includes(k)) g.deleteAttribute(k);
-    g.morphAttributes = {}; g.clearGroups(); g.applyMatrix4(o.matrixWorld);
-    const key = o.material.uuid + (o.castShadow?"s":"");
-    if (!groepen.has(key)) groepen.set(key, {mat:o.material, cast:o.castShadow, geos:[]});
+    let tg = null; for (let p=o.parent; p; p=p.parent) if (p.userData && p.userData.tril) { tg = p; break; }
+    const mtx = tg ? new THREE.Matrix4().copy(tg.matrixWorld).invert().multiply(o.matrixWorld) : o.matrixWorld;
+    g.morphAttributes = {}; g.clearGroups(); g.applyMatrix4(mtx);
+    const key = o.material.uuid + (o.castShadow?"s":"") + (tg ? tg.uuid : "");
+    if (!groepen.has(key)) groepen.set(key, {mat:o.material, cast:o.castShadow, geos:[], tg});
     groepen.get(key).geos.push(g); weg.push(o);
   });
   for (const o of weg) o.parent.remove(o);
-  for (const {mat,cast,geos} of groepen.values()) {
-    const m = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(geos), mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); }
+  for (const {mat,cast,geos,tg} of groepen.values()) {
+    const m = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(geos), mat); m.castShadow = cast; m.receiveShadow = true; (tg || scene).add(m); }
 })();
 scene.traverse(o=>{ if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = o.material.metalness>0.5 ? 0.9 : 0.45; });
 start();
