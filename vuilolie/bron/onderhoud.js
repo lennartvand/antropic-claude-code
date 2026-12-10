@@ -63,7 +63,7 @@ const ACT = {
     f.staat = "weg"; f.lucht = 1; f.vulling = 0; f.vent = false; f.nat = false;
     meld(O, `Gasoliefilter ${i+1} losgedraaid` + (draait(k) && DEEL[O.gas.schak]*(i?-1:1)+(i?1:0) > 0 ? " TERWIJL de motor erop draait!" : "."));
   },
-  gasPlaats(k, i, vulling, nat) { const O=ONDH[k], f=O.gas.f[i];
+  gasPlaats(k, i, vulling, nat) { const O=ONDH[k], f=O.gas.f[i]; if (i===0) O.vuilForceer = false;
     f.staat = "nieuw"; f.vulling = vulling; f.lucht = 1 - vulling; f.nat = nat;
     meld(O, nat ? `Gasoliefilter ${i+1} nagetrokken. Fout: alleen handvast!` : `Gasoliefilter ${i+1} handvast geplaatst (${vulling===0?"leeg":"half gevuld"}).`);
   },
@@ -80,6 +80,7 @@ const ACT = {
     if (r.voor || r.achter) return meld(O, `Eerst beide kogelkraantjes (voor én achter) van Racor-filter ${i+1} dicht!`);
     r.staat = "nieuw"; meld(O, `Racor-filter ${i+1}: element vervangen.`); },
   dampLos(k, i) { const d=ONDH[k].damp[i]; d.staat = "weg"; meld(ONDH[k], `Carterdampfilter ${d.naam} verwijderd.`); },
+  koelwater(k) { HM[k].koelwater = 1; meld(ONDH[k], "Koelwater bijgevuld tot het merk op het peilglas."); },
   dampPlaats(k, i, top) { const O=ONDH[k], d=O.damp[i]; d.staat = "nieuw"; d.top = top;
     meld(O, d.groot && !top ? `Fout: bij het grote filter moet "TOP" aan de bovenkant staan. Verwijderen en opnieuw plaatsen.` : `Carterdampfilter ${d.naam} geplaatst.`); },
 };
@@ -89,7 +90,7 @@ window.ONDERHOUD_ACT = ACT;
 EXTRA.tick.push((dt, dtReal) => {
   for (const k of ["BB","SB"]) { const O = ONDH[k], m = HM[k], T = CT(k), cid = k==="BB"?"CBB":"CSB";
     O.meldingT = Math.max(0, O.meldingT - dtReal);
-    DEBIET[cid] = O.vuldop ? 0.15 : 1;                         // vuldop dicht → vacuüm, pomp zuigt nauwelijks
+    DEBIET[cid] = (O.vuldop ? 0.15 : 1) * (0.7 + 0.6*Math.min(1, Math.max(0, (m.tOlie-22)/63)));   // warme olie is dunner en loopt sneller weg                         // vuldop dicht → vacuüm, pomp zuigt nauwelijks
     O.stil = m.toestand==="stop" && m.rpm===0 ? O.stil + dt : 0;
     // naloop: als het carter de eerste keer leeg is, loopt er in ±5 min nog olie na
     if (O.actief && !O.naloop.gestart && T.lvl <= 0.01) { O.naloop.gestart = true; O.naloop.rest = NALOOP_L; O.tekort += NALOOP_L; }
@@ -118,6 +119,11 @@ EXTRA.tick.push((dt, dtReal) => {
   }
 });
 const racorInGebruik = O => O.racor.filter(r => r.voor && r.achter).length;
+// vervuiling gasoliefilter: oud filter in gebruik en het interval verstreken (of instructeur zet "vuil filter")
+EXTRA.tick.push(() => { for (const k of ["BB","SB"]) { const O = ONDH[k], m = HM[k], us = urenSinds(k);
+  const oudInGebruik = O.gas.f[0].staat === "oud" && DEEL[O.gas.schak] > 0.5;
+  const doel = O.vuilForceer && oudInGebruik ? 1 : (oudInGebruik && us != null ? Math.max(0, Math.min(1, (us - GEGEVENS.verversinterval_uren)/200)) : 0);
+  m.filterVuil = doel; } });
 // verversinterval bijhouden
 function urenSinds(k) { const O = ONDH[k]; return O.laatste==null ? null : HM[k].uren - O.laatste; }
 
@@ -271,7 +277,7 @@ function teken(forceer) {
   const deel = [DEEL[O.gas.schak], 1-DEEL[O.gas.schak]];
   const druk = i => { const f = O.gas.f[i]; return m.toestand!=="loopt" || f.staat==="weg" ? 0 : P_GAS*(1 - Math.max(f.lucht, f.vent?0.5:0)) * (O.luchtIn > 0.35 && deel[i] > 0 && f.lucht > 0.2 ? 0.6 : 1); };
   // alleen opnieuw opbouwen als de toestand verandert (anders gaan klikken verloren)
-  const key = JSON.stringify([k, O.vuldop, O.olie, O.gas.schak, O.gas.f.map(f=>[f.staat,f.vent,f.vulling,f.nat,f.lucht<=0]), O.damp, O.racor, m.toestand, Math.round(peilPct(k)*100), Math.round(druk(0)/10), Math.round(druk(1)/10), O.meldingT>0?O.melding:"", Math.round(urenSinds(k)??-1)]);
+  const key = JSON.stringify([k, O.vuldop, O.olie, O.gas.schak, O.gas.f.map(f=>[f.staat,f.vent,f.vulling,f.nat,f.lucht<=0]), O.damp, O.racor, Math.round(m.koelwater*100), Math.round(m.tHT), m.toestand, Math.round(peilPct(k)*100), Math.round(druk(0)/10), Math.round(druk(1)/10), O.meldingT>0?O.melding:"", Math.round(urenSinds(k)??-1)]);
   if (!forceer && key === sleutel) return; sleutel = key;
   const us = urenSinds(k);
   paneel.innerHTML = `<button id="ondSluit" data-a="sluit">✕ Sluiten</button>
@@ -295,6 +301,9 @@ function teken(forceer) {
         ${O.gas.f.map((f,i)=>`<div class="ond" style="display:flex;gap:8px;align-items:center"><div>${drukmeter(druk(i), "filter "+(i+1))}</div><div>Filter ${i+1}: ${stGas(f)} · aandeel ${Math.round(deel[i]*100)}%<br>${f.staat==="weg"
           ? knop("gasPlaats","Nieuw plaatsen, NIET gevuld (handvast)",[i,0,false]) + knop("gasPlaats","Nieuw plaatsen, half gevuld (handvast)",[i,0.5,false]) + knop("gasPlaats","Plaatsen + natrekken",[i,0,true])
           : knop("gasLos","Losdraaien",[i]) + knop("vent",f.vent?"Ontluchting dicht":"Ontluchting open",[i]) + knop("primer","Opvulpompje (5 slagen)",[i])}</div></div>`).join("")}
+      </div>
+      <div class="kaart"><h4>Koelwater (expansietank)</h4>
+        <div class="ond">Niveau peilglas: <span class="st ${m.koelwater<0.5?"fout":"goed"}">${Math.round(m.koelwater*100)} %</span> · HT ${Math.round(m.tHT)} °C<br>${knop("koelwater","Bijvullen tot het merk")}</div>
       </div>
       <div class="kaart"><h4>Racor-voorfilters gasolie (tussen de motoren)</h4>
         ${O.racor.map((r,i)=>`<div class="ond">Element ${i+1}: <span class="st ${r.voor&&r.achter?"goed":r.voor||r.achter?"fout":"let"}">${r.voor&&r.achter?"in gebruik":r.voor||r.achter?"half open!":"standby (dicht)"}</span> · ${r.staat==="nieuw"?"nieuw element":"oud element"}<br>

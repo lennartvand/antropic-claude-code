@@ -37,7 +37,10 @@ EXTRA.msgs.push(() => {
   if ((SCHADE.plas.VOT || 0) > 0.5) r.push(["alarm", `Vuile-olietank overgelopen: ≈ ${Math.round(SCHADE.plas.VOT)} L vuile olie op de vloer.`]);
   return r;
 });
+window.storingZet = v => { const k = v.slice(2);
+  if (v.startsWith("kw")) HM[k].koelwater = 0.25; else if (v.startsWith("fv")) ONDH[k].vuilForceer = true; };
 window.schadeHerstellen = () => {
+  for (const k of ["BB","SB"]) { HM[k].koelwater = 1; if (window.ONDH) ONDH[k].vuilForceer = false; }
   HM.api.herstel(); PUMPS.CP.defect = false; SCHADE.cpDroog = 0;
   for (const k of ["plas","spuit","rook"]) SCHADE[k] = {};
 };

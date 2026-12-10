@@ -17,7 +17,7 @@ function nieuweMotor(k) {
   return { kant:k, toestand:"stop", rpm:0, crank:0, hendel:0, nood:false, noodcontrol:false,
     tOlie:22, tHT:40, tUit:31, tKK:9, pOlie:0, pKK:0, pTurbo:0, pBrandstof:0, last:0, verbruik:0,
     uren:(k==="BB"?GEGEVENS.draaiuren_bb:GEGEVENS.draaiuren_sb) || 0, m3:0, melding:"", meldingT:0, alarm:"",
-    defect:false, kkDefect:false, droog:0, kkDroog:0, opgebouwd:false };
+    defect:false, kkDefect:false, droog:0, kkDroog:0, opgebouwd:false, koelwater:1, koud:0, filterVuil:0 };
 }
 const HM = window.HM = { BB:nieuweMotor("BB"), SB:nieuweMotor("SB") };
 const carter = k => TANK[k==="BB"?"CBB":"CSB"].lvl, kkCarter = k => TANK[k==="BB"?"KBB":"KSB"].lvl;
@@ -45,7 +45,8 @@ EXTRA.tick.push((dt, dtReal) => {
     // toerental (echte tijd, zodat het natuurlijk aanvoelt)
     if (m.toestand === "start") { m.crank += dtReal; m.rpm = Math.min(180, m.rpm + 400*dtReal);
       if (m.crank > 1.8) { m.toestand = "loopt"; m.opgebouwd = false; m.droog = 0; meld(m, "Motor loopt."); } }
-    else if (loopt) { const doel = IDLE + gas(m)*(MAXR-IDLE); m.rpm += Math.sign(doel-m.rpm)*Math.min(Math.abs(doel-m.rpm), 350*dtReal); }
+    else if (loopt) { const maxR = MAXR - m.filterVuil*600;   // vuil gasoliefilter: haalt het volle toerental niet
+      const doel = IDLE + gas(m)*(maxR-IDLE); m.rpm += Math.sign(doel-m.rpm)*Math.min(Math.abs(doel-m.rpm), 350*dtReal); }
     else m.rpm = Math.max(0, m.rpm - 500*dtReal);
     const f = loopt ? (m.rpm-IDLE)/(MAXR-IDLE) : 0;           // 0 = stationair, 1 = vol
     m.last = loopt ? (stand(m)==="N" ? 4 : Math.round(8 + 90*f*f)) : 0;
@@ -55,12 +56,16 @@ EXTRA.tick.push((dt, dtReal) => {
     const pDoel = (m.rpm > 100 ? (250 + 200*Math.min(1,m.rpm/MAXR)) * olieFactor : 0) + (vsm && m.rpm < 100 ? 60 : 0);
     m.pOlie = naar(m.pOlie, pDoel, dtReal*3);
     m.pTurbo = naar(m.pTurbo, loopt ? 220*f*f : 0, dtReal*2);
-    m.pBrandstof = naar(m.pBrandstof, loopt ? 550 : 0, dtReal*3);
+    m.pBrandstof = naar(m.pBrandstof, loopt ? 550 - 260*m.filterVuil*(0.3+f) : 0, dtReal*3);
     m.verbruik = loopt ? 12 + 190*f*f : 0;                       // L/h, indicatief
     m.pKK = naar(m.pKK, loopt && stand(m)!=="N" && kkCarter(k) > 0.15 ? 20 : 0, dtReal*4);   // bar, indicatief
     // temperaturen (simulatietijd)
     m.tOlie = naar(m.tOlie, loopt ? 85 + 12*f : 22, dt/240);
-    m.tHT  = naar(m.tHT,  loopt ? 82 + 6*f : 40, dt/200);
+    const kwTekort = Math.max(0, 0.5 - m.koelwater) * 2;         // te weinig koelwater: temperatuur loopt op
+    m.tHT  = naar(m.tHT,  loopt ? 82 + 6*f + kwTekort*45*(0.4+f) : 40, dt/(kwTekort > 0 ? 60 : 200));
+    if (loopt && m.tHT > 104) stop(m, `Motor ${k} gestopt: KOELWATERTEMPERATUUR TE HOOG (${Math.round(m.tHT)} °C). Koelwater bijvullen.`);
+    // koude motor direct zwaar belasten: waarschuwing (opwarmen)
+    m.koud = loopt && m.tHT < 60 && f > 0.45 ? m.koud + dtReal : Math.max(0, m.koud - dtReal);
     m.tUit = naar(m.tUit, loopt ? 140 + 330*f : 31, dt/40);
     m.tKK  = naar(m.tKK,  loopt && stand(m)!=="N" ? 50 + 15*f : (loopt ? 35 : 9), dt/300);
     if (m.rpm > 100) { m.uren += dt/3600; m.m3 += m.verbruik*dt/3600/1000; }
@@ -87,6 +92,9 @@ EXTRA.msgs.push(() => {
     if (m.toestand==="loopt" && cr < 0.5) r.push(["alarm", `Lage oliedruk HM ${k}: het carter is ${Math.round(cr*100)} % vol.`]);
     if (m.toestand!=="stop" && FLOW.src.includes(k==="BB"?"KBB":"KSB")) r.push(["alarm", `Keerkoppeling ${k} wordt leeggepompt terwijl de motor draait!`]);
     if (m.toestand==="loopt" && stand(m)!=="N" && kkCarter(k) < 0.15) r.push(["alarm", `Lage keerkoppelingsdruk ${k}: te weinig olie in de keerkoppeling.`]);
+    if (m.koud > 1) r.push(["warn", `HM ${k} is nog koud (${Math.round(m.tHT)} °C) en wordt zwaar belast. Eerst stationair laten opwarmen tot ±60 °C.`]);
+    if (m.koelwater < 0.5) r.push([m.tHT > 95 ? "alarm" : "warn", `HM ${k}: koelwaterniveau te laag (expansietank ${Math.round(m.koelwater*100)} %). Bijvullen.`]);
+    if (m.filterVuil > 0.3 && m.toestand==="loopt") r.push(["warn", `HM ${k}: gasoliefilter vervuild, lage brandstofdruk (${Math.round(m.pBrandstof)} kPa). Filter wisselen.`]);
     if (m.alarm && !m.nood) r.push(["warn", `HM ${k}: ${m.alarm}`]);
   }
   return r;

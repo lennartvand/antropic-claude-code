@@ -44,6 +44,10 @@
       <button id="lvFull">Alles vol</button>
       <button id="lvVot">Vuile-olietank 20 %</button>
       <button onclick="TANK.CG3.lvl=1">Carter GS3 vullen (11 L)</button>
+      <button data-geluid="1">🔇 Geluid uit</button>
+      <select onchange="if(this.value){storingZet(this.value); this.value='';}" title="Instructeur: storing inzetten">
+        <option value="">Storing inzetten…</option><option value="kwBB">Koelwater HM BB laag</option><option value="kwSB">Koelwater HM SB laag</option>
+        <option value="fvBB">Gasoliefilter HM BB vuil</option><option value="fvSB">Gasoliefilter HM SB vuil</option></select>
       <button data-schade="1" title="Instructeur: defecten herstellen, plassen opruimen">Schade herstellen + opruimen</button>
     </div>
     <div class="btns" style="margin-top:8px;align-items:center">
