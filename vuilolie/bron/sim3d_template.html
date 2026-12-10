@@ -486,7 +486,7 @@ function hoofdmotor(zc, kant) {
   OD.racor = [];
   [1.75,1.95,2.15].forEach((x, i) => { const q = groep();
     mesh(cylY(0.072,0.52,32), MAT.filter2, V3(x,1.4,si*1.0), q);                         // Racor-huis (crème)
-    for (const y of [0.42,0.55,0.68]) mesh(new THREE.TorusGeometry(0.073,0.008,6,28).rotateX(Math.PI/2), MAT.filter2, V3(x,y,si*1.0), q);
+    for (const y of [1.32,1.45,1.58]) mesh(new THREE.TorusGeometry(0.073,0.008,6,28).rotateX(Math.PI/2), MAT.filter2, V3(x,y,si*1.0), q);
     mesh(cylY(0.082,0.05,32), MAT.filter2, V3(x,1.16,si*1.0), q);                          // kop "OUT"
     mesh(new THREE.SphereGeometry(0.068,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2), MAT.filter2, V3(x,1.14,si*1.0), q);   // kom onderaan
     mesh(cylY(0.08,0.02,32), Z, V3(x,1.67,si*1.0), q);                                     // zwart deksel
@@ -498,9 +498,9 @@ function hoofdmotor(zc, kant) {
     for (const [kant2, zz] of [["voor", si*1.17], ["achter", si*0.83]]) {
       staaf(V3(x,1.0,si*1.0), V3(x,1.0,zz), 0.014, S, g, 8);
       const kg = new THREE.Group(); kg.position.set(x,1.0,zz); g.add(kg);
-      mesh(new THREE.SphereGeometry(0.024,16,12), MAT.staal, V3(0,0.9,0), kg);
+      mesh(new THREE.SphereGeometry(0.024,16,12), MAT.staal, V3(0,0,0), kg);
       const hm = verf(0x1f55c8, {r:0.35}); const hd = new THREE.Group(); hd.position.y = 0.03; kg.add(hd);
-      mesh(box(0.012,0.012,0.08), hm, V3(0,0.9,0.03), hd);
+      mesh(box(0.012,0.012,0.08), hm, V3(0,0,0.03), hd);
       kg.traverse(o => { if (o.isMesh) { o.userData = {racor:[kant, i, kant2]}; PICK.push(o); } });
       kr[kant2] = {hd, hm};
     }
