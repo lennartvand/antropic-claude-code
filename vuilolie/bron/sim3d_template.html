@@ -610,6 +610,7 @@ keerkoppeling(ZM, "SB");
 
 /* ---------- GS3: Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas SB en de trap (±90 cm vrij naar de trap) ---------- */
 const GS3 = {};
+const MGDEUR = {};
 { const g = new THREE.Group(); scene.add(g); g.position.y = 1.0;   // staat op vloerplaatniveau
   const x0 = -4.5, x1 = -2.3, z0 = -0.35 + 0.9, z1 = z0 + 1.0, h = 1.35, xc = (x0+x1)/2, zc = (z0+z1)/2;
   const kist = verf(0xf2f3f1, {r:0.4}), rooster = MAT.donker;   // fluisterkist: wit
@@ -662,10 +663,10 @@ const GS3 = {};
   // stalen fundatie onder de vloerplaten
   for (const xx of [x0+0.1, xc, x1-0.1]) for (const zz of [z0+0.1, z1-0.1]) { const p = mesh(box(0.1, 1.0, 0.1), MAT.zwart, V3(xx, 0.5, zz)); }
   for (const zz of [z0+0.1, z1-0.1]) mesh(box(x1-x0, 0.12, 0.1), MAT.zwart, V3(xc, 0.94, zz));
-  // koelwater GS3 (in/uit) onder de platen naar de beunkoeler SB in de hoek
+  // koelwater GS3 (in/uit) onder de platen naar de beunkoeler BB in de hoek
   for (const [i, zz] of [[0, z0+0.35], [1, z0+0.6]]) {
     const xk = KX1-0.55+i*0.22, yk = 0.15+i*0.1;
-    const pad = bochtPad([[x1-0.1,1.1,zz],[x1+0.1,1.1,zz],[x1+0.1,yk,zz],[xk,yk,zz],[xk,yk,KZ-1.3]], 0.08);
+    const pad = bochtPad([[x1-0.1,1.1,zz],[x1+0.1,1.1,zz],[x1+0.1,yk,zz],[xk,yk,zz],[xk,yk,-(KZ-1.3)]], 0.08);
     const t = new THREE.Mesh(new THREE.TubeGeometry(pad, 60, 0.032, 10, false), MAT.zwart); t.castShadow = true; scene.add(t);
     mesh(new THREE.TorusGeometry(0.036,0.008,8,20).rotateY(Math.PI/2), i ? MAT.rood : MAT.slang, V3(x1+0.3, yk, zz)); }
 }
@@ -927,27 +928,56 @@ pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
     for (let i=0;i<6;i++) mesh(box(0.72, 0.02, 1.32), MAT.donker, V3(bx, 0.06+i*0.09, bz));
     const lc2 = document.createElement("canvas"); lc2.width = 256; lc2.height = 48; const lx2 = lc2.getContext("2d"); lx2.fillStyle = "#f4f4f4"; lx2.fillRect(0,0,256,48); lx2.fillStyle = "#222"; lx2.font = "bold 22px Arial"; lx2.fillText("Beunkoeler "+(sg<0?"BB":"SB"), 22, 32);
     const lt2 = new THREE.CanvasTexture(lc2); lt2.encoding = THREE.sRGBEncoding; const bl2 = new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.075), new THREE.MeshStandardMaterial({map:lt2})); bl2.position.set(bx-0.352, 0.45, bz); bl2.rotation.y = -Math.PI/2; scene.add(bl2);
-    label(V3(bx, 0.75, bz), "Beunkoeler "+(sg<0?"BB":"SB")+"<small>"+(sg<0?"HM BB":"HM SB · GS3 · microgrid")+"</small>");
+    label(V3(bx, 0.75, bz), "Beunkoeler "+(sg<0?"BB":"SB")+"<small>"+(sg<0?"HM BB · GS3 · microgrid":"HM SB")+"</small>");
     // 4 leidingen per hoofdmotor (HT in/uit, LT in/uit)
     [[-0.33,0.75],[-0.11,0.55],[0.11,0.55],[0.33,0.75]].forEach(([zz, yy], i) => {
       const z = zc+zz, k = sg > 0 ? i : 3-i, zt = sg*(BKZ-0.5+k*0.15), yr = 0.3;
       const pad = bochtPad([[2.95,yy,z],[3.08,yy,z],[3.08,yr,z],[3.25+k*0.05,yr,z],[3.25+k*0.05,yr,zt],[bx-0.36,yr,zt]], 0.07);
       const pm2 = new THREE.Mesh(new THREE.TubeGeometry(pad, 40, 0.05, 12, false), zw); pm2.castShadow = true; scene.add(pm2); });
   }
-  { // microgrid-kast net voor de beunkoeler SB, met een eigen koelsysteempje dat ook op de beun SB zit
-    const x0 = 2.75, x1 = BKX-0.4, z1 = KZ-0.05, z0 = z1-0.55, h = 1.9, xc = (x0+x1)/2, zc = (z0+z1)/2;
-    const kg = verf(0xd9dcdf,{r:0.45});
+  { // microgrid-kast (2 deuren) net voor de beunkoeler BB; links achter de deur de gelijkrichter, rechts de microgrid; eigen koelunit op de beun BB
+    const x0 = 2.75, x1 = BKX-0.4, z0 = -KZ+0.05, z1 = z0+0.55, h = 1.9, xc = (x0+x1)/2, zc = (z0+z1)/2, yb = 1.1;
+    const kg = verf(0xd9dcdf,{r:0.45}), bw = (x1-x0)/2;
     mesh(box(x1-x0, 0.1, z1-z0), MAT.zwart, V3(xc, 1.05, zc));
-    mesh(box(x1-x0, h, z1-z0), kg, V3(xc, 1.1+h/2, zc));
-    for (const xd of [-0.24, 0.24]) { mesh(box(0.46, h-0.1, 0.01), kg, V3(xc+xd, 1.1+h/2, z0-0.005)); mesh(box(0.02, 0.18, 0.03), MAT.zwart, V3(xc+xd+(xd<0?0.19:-0.19), 1.1+h*0.55, z0-0.02)); }
-    for (let i=0;i<8;i++) mesh(box(0.36, 0.012, 0.012), MAT.donker, V3(xc+0.24, 1.25+i*0.03, z0-0.012));   // rooster koelunit
-    const mc = document.createElement("canvas"); mc.width = 256; mc.height = 56; const mx = mc.getContext("2d"); mx.fillStyle = "#1e5aa8"; mx.fillRect(0,0,256,56); mx.fillStyle = "#fff"; mx.font = "bold 26px Arial"; mx.fillText("MICROGRID", 40, 37);
-    const mt = new THREE.CanvasTexture(mc); mt.encoding = THREE.sRGBEncoding; const ml = new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.08), new THREE.MeshStandardMaterial({map:mt})); ml.position.set(xc-0.24, 1.1+h-0.15, z0-0.012); ml.rotation.y = Math.PI; scene.add(ml);
-    const lamp = mesh(new THREE.SphereGeometry(0.025,12,8), new THREE.MeshStandardMaterial({color:0x39d36a, emissive:0x1fbf4f}), V3(xc-0.24, 1.1+h-0.3, z0-0.015));
-    label(V3(xc, 1.1+h+0.25, zc), "Microgrid<small>met koelunit op beunkoeler SB</small>");
-    OCCL.push(new THREE.Box3(V3(x0,1.0,z0), V3(x1,1.1+h,z1)));
-    for (const [i, zz] of [[0, z0+0.18], [1, z0+0.36]]) {   // koelwater microgrid → beun SB
-      const xx = x1-0.12, zt = BKZ+0.2+i*0.18;
+    // kastlijf: achterwand, zijwanden, boven/onder (open voorkant)
+    mesh(box(x1-x0, h, 0.02), kg, V3(xc, yb+h/2, z0+0.01));
+    for (const xe of [x0+0.01, x1-0.01]) mesh(box(0.02, h, z1-z0), kg, V3(xe, yb+h/2, zc));
+    for (const ye of [yb+0.01, yb+h-0.01]) mesh(box(x1-x0, 0.02, z1-z0), kg, V3(xc, ye, zc));
+    mesh(box(0.02, h, z1-z0-0.02), kg, V3(xc, yb+h/2, zc));   // tussenschot
+    const tekst = (t, sub, kleur) => { const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext("2d"); x.fillStyle = kleur; x.fillRect(0,0,256,64); x.fillStyle = "#fff"; x.font = "bold 24px Arial"; x.fillText(t, 14, 30); x.font = "15px Arial"; x.fillText(sub, 14, 52); const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; return new THREE.MeshStandardMaterial({map:tx, roughness:0.6}); };
+    const scherm = (regels) => { const c = document.createElement("canvas"); c.width = 192; c.height = 96; const x = c.getContext("2d"); x.fillStyle = "#0b1a12"; x.fillRect(0,0,192,96); x.fillStyle = "#4dff88"; x.font = "15px monospace"; regels.forEach((r,i)=>x.fillText(r, 8, 22+i*22)); const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; return new THREE.MeshStandardMaterial({map:tx, emissive:0xffffff, emissiveMap:tx, emissiveIntensity:0.5}); };
+    const zi = z0+0.03;   // inhoud tegen de achterwand
+    // links (gezien van voren, dus naar achteren = lage x): gelijkrichter
+    { const cx = xc-bw/2;
+      mesh(box(bw-0.12, 0.7, 0.3), verf(0x3d4247,{r:0.5}), V3(cx, yb+1.15, zi+0.16));
+      for (let i=0;i<9;i++) mesh(box(0.012, 0.5, 0.08), MAT.zink, V3(cx-0.15+i*0.037, yb+1.12, zi+0.35));      // koelribben
+      const sc = mesh(new THREE.PlaneGeometry(0.16,0.08), scherm(["DC 27.4 V","I  42 A","OK"]), V3(cx+0.08, yb+1.42, zi+0.312));
+      mesh(new THREE.PlaneGeometry(0.3,0.075), tekst("GELIJKRICHTER","AC 400 V → DC 24 V","#3d4247"), V3(cx, yb+1.62, zi+0.312));
+      for (let i=0;i<6;i++) mesh(box(0.025, 0.08, 0.07), i<4?MAT.zwart:verf(0x1e7a33), V3(cx-0.13+i*0.05, yb+0.55, zi+0.06));   // automaten
+      mesh(box(bw-0.1, 0.03, 0.04), MAT.zink, V3(cx, yb+0.55, zi+0.02)); }
+    // rechts: microgrid (omvormer + accumodules + koelunit onderin)
+    { const cx = xc+bw/2;
+      mesh(box(bw-0.12, 0.55, 0.28), verf(0x1e5aa8,{r:0.45}), V3(cx, yb+1.35, zi+0.15));
+      mesh(new THREE.PlaneGeometry(0.16,0.08), scherm(["SOC 86 %","P  3.2 kW","GRID OK"]), V3(cx, yb+1.45, zi+0.292));
+      mesh(new THREE.PlaneGeometry(0.3,0.075), tekst("MICROGRID","omvormer · accu","#1e5aa8"), V3(cx, yb+1.21, zi+0.292));
+      for (let i=0;i<3;i++) { mesh(box(bw-0.14, 0.16, 0.3), verf(0x2b2f33,{r:0.55}), V3(cx, yb+0.42+i*0.2, zi+0.16)); mesh(box(0.05,0.02,0.01), verf(0x39d36a), V3(cx+0.1, yb+0.42+i*0.2, zi+0.312)); }
+      mesh(box(bw-0.14, 0.18, 0.3), MAT.zink, V3(cx, yb+0.14, zi+0.16));   // koelunit
+      for (let i=0;i<6;i++) mesh(box(bw-0.18, 0.01, 0.01), MAT.donker, V3(cx, yb+0.08+i*0.025, zi+0.312)); }
+    // deuren: scharnier aan de buitenkant, klik = open/dicht
+    for (const [kant, sx] of [["links",-1],["rechts",1]]) {
+      const piv = new THREE.Group(); piv.position.set(xc+sx*bw, yb+h/2, z1); scene.add(piv);
+      const d = mesh(box(bw-0.01, h-0.02, 0.02), kg, V3(-sx*(bw/2), 0, 0.01), piv);
+      mesh(box(0.02, 0.18, 0.03), MAT.zwart, V3(-sx*(bw-0.06), 0.05, 0.035), piv);   // greep
+      if (kant === "rechts") for (let i=0;i<8;i++) mesh(box(0.3, 0.012, 0.012), MAT.donker, V3(-sx*bw/2, -h/2+0.15+i*0.03, 0.025), piv);   // rooster koelunit
+      mesh(new THREE.PlaneGeometry(0.3,0.075), tekst(kant==="links"?"GELIJKRICHTER":"MICROGRID", "", kant==="links"?"#3d4247":"#1e5aa8"), V3(-sx*bw/2, h/2-0.18, 0.022), piv);
+      if (kant === "rechts") mesh(new THREE.SphereGeometry(0.022,12,8), new THREE.MeshStandardMaterial({color:0x39d36a, emissive:0x1fbf4f}), V3(-sx*bw/2, h/2-0.3, 0.025), piv);
+      piv.traverse(o => { if (o.isMesh) { o.userData = {mgdeur:kant}; PICK.push(o); } });
+      MGDEUR[kant] = {piv, sx, open:false, hoek:0};
+    }
+    label(V3(xc, yb+h+0.25, zc), "Microgrid-kast<small>links gelijkrichter · rechts microgrid · klik op een deur</small>");
+    OCCL.push(new THREE.Box3(V3(x0,1.0,z0), V3(x1,yb+h,z1)));
+    for (const [i, zz] of [[0, z1-0.18], [1, z1-0.36]]) {   // koelwater microgrid → beun BB
+      const xx = x1-0.12, zt = -(BKZ+0.2+i*0.18);
       const pad = bochtPad([[xx,1.05,zz],[xx,0.4+i*0.08,zz],[xx,0.4+i*0.08,zt],[BKX-0.36,0.4+i*0.08,zt]], 0.06);
       const t = new THREE.Mesh(new THREE.TubeGeometry(pad, 30, 0.028, 10, false), MAT.zwart); t.castShadow = true; scene.add(t);
       mesh(new THREE.TorusGeometry(0.032,0.007,8,20).rotateX(Math.PI/2), MAT.slang, V3(xx, 0.8, zz)); }
@@ -1153,6 +1183,7 @@ VIEW.render = function(hints, dt) {
       K.tex.needsUpdate = true; }
   }
   // camera-overgang
+  for (const d of Object.values(MGDEUR)) { const doel = d.open ? 1.75 : 0; d.hoek += (doel-d.hoek)*Math.min(1, dt*5); d.piv.rotation.y = d.sx*d.hoek; }   // deuren microgrid-kast
   if (camAnim) { camAnim.t = Math.min(1, camAnim.t + dt*1.8); const e = 1-Math.pow(1-camAnim.t,3);
     camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
     if (camAnim.t>=1) camAnim = null; }
@@ -1243,6 +1274,7 @@ document.getElementById("chkDoor").onchange = e => {
 };
 
 /* ---------- klikken en aanwijzen ---------- */
+function deurMG(k) { const d = MGDEUR[k]; if (d) d.open = !d.open; }
 const ray = new THREE.Raycaster(), muis = new THREE.Vector2(), tip = document.getElementById("tip");
 function raak(ev) {
   const r = canvas.getBoundingClientRect();
@@ -1257,6 +1289,7 @@ canvas.addEventListener("pointerup", e => {
   if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
   const d = raak(e); if (!d) return;
   if (d.valve) bedienAfsluiter(d.valve); else if (d.pump) bedienPomp(d.pump);
+  else if (d.mgdeur) deurMG(d.mgdeur);
   else if (d.gs3p) openGS3();
   else if (d.gs3) openEMS("gen");
   else if (d.ems) openEMS();
@@ -1266,7 +1299,7 @@ canvas.addEventListener("pointerup", e => {
 canvas.addEventListener("pointermove", e => {
   const d = raak(e);
   canvas.style.cursor = d ? "pointer" : "";
-  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.gs3p ? "GS3 lokaal bedieningspaneel (DEIF) – klik om te openen" : d.gs3 ? "GS3 · Caterpillar C4.4 in fluisterkist – klik om het EMS (generatoren) te openen" : d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
+  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.mgdeur ? (d.mgdeur==="links" ? "Microgrid-kast, linkerdeur: gelijkrichter" : "Microgrid-kast, rechterdeur: microgrid") + " – klik = open/dicht" : d.gs3p ? "GS3 lokaal bedieningspaneel (DEIF) – klik om te openen" : d.gs3 ? "GS3 · Caterpillar C4.4 in fluisterkist – klik om het EMS (generatoren) te openen" : d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
     tip.style.left = (e.clientX-r.left+14)+"px"; tip.style.top = (e.clientY-r.top+14)+"px"; tip.style.opacity = 1; }
   else tip.style.opacity = 0;
 });
@@ -1279,7 +1312,7 @@ labelsEl.addEventListener("click", e => {
   const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || o.userData.gs3p || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
+    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || o.userData.gs3p || o.userData.mgdeur || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
     for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN || p===SCHAKELBORD || p===KAMER || p===UITLAAT) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;
