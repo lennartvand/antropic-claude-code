@@ -308,8 +308,8 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
     </section>
     <section class="sec" data-expert hidden>
       <h3>Expert · tanks en model</h3>
-      <div class="ctrl"><label for="xV">Volume per tank</label><input type="range" id="xV" min="50" max="600" step="10" value="250"><output id="o-xV"></output></div>
-      <div class="ctrl"><label for="xSteel">Staal per tank</label><input type="range" id="xSteel" min="10" max="150" step="5" value="50"><output id="o-xSteel"></output></div>
+      <div class="ctrl"><label for="xV">Volume per tank</label><input type="range" id="xV" min="50" max="800" step="10" value="430"><output id="o-xV"></output></div>
+      <div class="ctrl"><label for="xSteel">Staal per tank</label><input type="range" id="xSteel" min="10" max="200" step="5" value="85"><output id="o-xSteel"></output></div>
       <div class="ctrl"><label for="xTmin">Ontwerptemp.</label><input type="range" id="xTmin" min="-50" max="0" step="1" value="-10"><output id="o-xTmin"></output></div>
       <div class="ctrl"><label for="xRest">Rest deepwell</label><input type="range" id="xRest" min="0.1" max="3" step="0.1" value="0.5"><output id="o-xRest"></output></div>
       <div class="ctrl"><label for="xValve">Veiligheidsklep</label><input type="range" id="xValve" min="5" max="20" step="0.1" value="15.8"><output id="o-xValve"></output></div>
@@ -628,7 +628,7 @@ const hN=T=>(cvN+RsN)*T+RsN*273.15, hO=T=>(cvO+RsO)*T+RsO*273.15;
 
 /* ================= instellingen ================= */
 const N=6;
-const cfg={V:250,steel:50,Tmin:-10,rest:0.5,valve:15.8,tauC:10};
+const cfg={V:430,steel:85,Tmin:-10,rest:0.5,valve:15.8,tauC:10};
 const ctl={comp:false,cmpCap:300,suckTo:0.2,persTo:7,walZ:false,walP:false,walL:false,walI:false,laadpomp:false,laadCap:200,losCap:80,tLaad:15,pWal:5,tWal:15,
   spoel:false,spoelGas:'N2',pSpoel:5,vent:false,env:'dek',Tamb:15};
 const init={fill:85,T:15,Tmode:'vast'};
