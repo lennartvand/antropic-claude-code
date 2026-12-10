@@ -309,7 +309,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
     <section class="sec" data-expert hidden>
       <h3>Expert · tanks en model</h3>
       <div class="ctrl"><label for="xV">Volume per tank</label><input type="range" id="xV" min="50" max="800" step="10" value="430"><output id="o-xV"></output></div>
-      <div class="ctrl"><label for="xSteel">Staal per tank</label><input type="range" id="xSteel" min="10" max="200" step="5" value="85"><output id="o-xSteel"></output></div>
+      <div class="ctrl"><label for="xSteel">Staal per tank</label><input type="range" id="xSteel" min="10" max="200" step="5" value="60"><output id="o-xSteel"></output></div>
       <div class="ctrl"><label for="xTmin">Ontwerptemp.</label><input type="range" id="xTmin" min="-50" max="0" step="1" value="-10"><output id="o-xTmin"></output></div>
       <div class="ctrl"><label for="xRest">Rest deepwell</label><input type="range" id="xRest" min="0.1" max="3" step="0.1" value="0.5"><output id="o-xRest"></output></div>
       <div class="ctrl"><label for="xValve">Veiligheidsklep</label><input type="range" id="xValve" min="5" max="20" step="0.1" value="15.8"><output id="o-xValve"></output></div>
@@ -434,7 +434,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
       </div></details>
       <details data-expert hidden><summary>9. Het rekenmodel (expert)</summary><div class="tx">
         <p>Per tank houdt het model bij: massa vloeistof, massa ladingdamp, (in de zes-tanksversie ook stikstof en zuurstof), de energie-inhoud van de lading, en apart de temperatuur van het staal van de tank. Elke gesimuleerde seconde worden de stromen opgeteld: pompen, compressor, dampleidingen, veiligheidsklep en warmte.</p>
-        <div class="formule">1. Ideale gaswet en Dalton:   p = (n<sub>lading</sub> + n<sub>N₂</sub> + n<sub>O₂</sub>) · R · T / V<sub>damp</sub><br>2. Dampspanning:   p<sub>damp</sub>(T) uit tabellen per 10 °C, logaritmisch geïnterpoleerd (Clausius-Clapeyron)<br>3. Verdampen of condenseren:   de ladingdamp gaat naar p<sub>lading</sub> = p<sub>damp</sub>(T<sub>vloeistof</sub>), maar verdampen is begrensd door het vloeistofoppervlak:<br>   ṁ<sub>verdamp</sub> ≤ A<sub>oppervlak</sub> · h<sub>koken</sub> · (T<sub>vloeistof</sub> − T<sub>kook</sub>(p)) / L,  h<sub>koken</sub> = 200·(1 + ΔT/4) W/m²K; condenseren instelbaar<br>4. Energiebalans (eerste hoofdwet):   dU/dt = Σ ṁ·h<sub>in</sub> − Σ ṁ·h<sub>uit</sub> + Q<sub>wand→lading</sub><br>5. Verdampingswarmte:   L(T) = h<sub>damp</sub>(T) − h<sub>vloeistof</sub>(T), lineair in T (wet van Kirchhoff)<br>6. Warmte door de wand (wet van Newton):   Q<sub>buiten→wand</sub> = UA·(T<sub>buiten</sub> − T<sub>wand</sub>) + zon<br>   Q<sub>wand→lading</sub> = (h<sub>nat</sub>·A<sub>nat</sub> + h<sub>droog</sub>·A<sub>droog</sub>)·(T<sub>wand</sub> − T<sub>lading</sub>),  h<sub>nat</sub> ≈ 300 W/m²K, h<sub>droog</sub> ≈ 8 W/m²K, A<sub>nat</sub> bij een kleine rest ≈ 1,5 m² + 6 m² per m³<br>7. Compressor:   vast aangezogen volume per uur; de massastroom is volume × dichtheid aan de zuigzijde. Persgas warmt op met (p<sub>pers</sub>/p<sub>zuig</sub>)^0,23<br>8. Leidingen:   stroom tussen tank en leiding evenredig met het drukverschil</div>
+        <div class="formule">1. Ideale gaswet en Dalton:   p = (n<sub>lading</sub> + n<sub>N₂</sub> + n<sub>O₂</sub>) · R · T / V<sub>damp</sub><br>2. Dampspanning:   p<sub>damp</sub>(T) uit tabellen per 10 °C, logaritmisch geïnterpoleerd (Clausius-Clapeyron)<br>3. Verdampen of condenseren:   de ladingdamp gaat naar p<sub>lading</sub> = p<sub>damp</sub>(T<sub>vloeistof</sub>), maar verdampen is begrensd door het vloeistofoppervlak:<br>   ṁ<sub>verdamp</sub> ≤ A<sub>oppervlak</sub> · h<sub>koken</sub> · (T<sub>vloeistof</sub> − T<sub>kook</sub>(p)) / L,  h<sub>koken</sub> = 600·(1 + ΔT/3) W/m²K; condenseren instelbaar<br>4. Energiebalans (eerste hoofdwet):   dU/dt = Σ ṁ·h<sub>in</sub> − Σ ṁ·h<sub>uit</sub> + Q<sub>wand→lading</sub><br>5. Verdampingswarmte:   L(T) = h<sub>damp</sub>(T) − h<sub>vloeistof</sub>(T), lineair in T (wet van Kirchhoff)<br>6. Warmte door de wand (wet van Newton):   Q<sub>buiten→wand</sub> = UA·(T<sub>buiten</sub> − T<sub>wand</sub>) + zon<br>   Q<sub>wand→lading</sub> = (h<sub>nat</sub>·A<sub>nat</sub> + h<sub>droog</sub>·A<sub>droog</sub>)·(T<sub>wand</sub> − T<sub>lading</sub>),  h<sub>nat</sub> ≈ 60 W/m²K (de plaat onder de vloeistof koelt zelf mee af), h<sub>droog</sub> ≈ 8 W/m²K, A<sub>nat</sub> bij een kleine rest ≈ 1,5 m² + 6 m² per m³<br>7. Compressor:   vast aangezogen volume per uur; de massastroom is volume × dichtheid aan de zuigzijde. Persgas warmt op met (p<sub>pers</sub>/p<sub>zuig</sub>)^0,23<br>8. Leidingen:   stroom tussen tank en leiding evenredig met het drukverschil</div>
         <p>Punt 6 is belangrijk voor afzuigen. Een kleine rest vloeistof ligt in de pompput en op de laagste punten en raakt maar een paar m² wand (in het model 1,5 m² plus 6 m² per m³ rest). Die rest kan dus maar langzaam warmte uit het staal halen, koelt sterk af, en de druk zakt mee met de dampspanning. Daarbij kan de vloeistof niet onbeperkt snel verdampen: dat gaat alleen via het oppervlak. Zuigt de compressor sneller dan er opdampt, dan zakt de druk onder de dampspanning en wordt de vloeistof oververhit; hoe groter dat verschil, hoe harder hij kookt. Een kleine rest heeft weinig oppervlak, dus daar zakt de druk snel. Is de vloeistof weg, dan haalt de compressor echt gas weg en zakt de druk volgens de gaswet: p(t) = p₀ · e^(−compressor × t / dampvolume). Zuigen meerdere tanks op één compressor, dan telt het hele dampvolume samen en gaat het navenant langzamer.</p>
         <p>Aannames: damp als ideaal gas (bij ammoniak onderschat dat de dichtheid met ongeveer 8 %), lading en damp in een tank op één temperatuur, gas volledig gemengd, tank als liggende cilinder met lengte 5 × diameter. Bedoeld om te begrijpen, niet om een operatie te plannen.</p>
       </div></details>
@@ -628,12 +628,12 @@ const hN=T=>(cvN+RsN)*T+RsN*273.15, hO=T=>(cvO+RsO)*T+RsO*273.15;
 
 /* ================= instellingen ================= */
 const N=6;
-const cfg={V:430,steel:85,Tmin:-10,rest:0.5,valve:15.8,tauC:10};
+const cfg={V:430,steel:60,Tmin:-10,rest:0.5,valve:15.8,tauC:10};
 const ctl={comp:false,cmpCap:300,suckTo:0.2,persTo:7,walZ:false,walP:false,walL:false,walI:false,laadpomp:false,laadCap:200,losCap:80,tLaad:15,pWal:5,tWal:15,
   spoel:false,spoelGas:'N2',pSpoel:5,vent:false,env:'dek',Tamb:15};
 const init={fill:85,T:15,Tmode:'vast'};
 const UA=()=>ctl.env==='iso'?0.25:2.0, SUN=()=>ctl.env==='zon'?28:0;
-const TAU_B=60,KN=0.05,TRIP=0.975,H_LIQ=300,H_VAP=8; // W/m²K: wand↔vloeistof (koken), wand↔gas
+const TAU_B=60,KN=0.05,TRIP=0.975,H_LIQ=60,H_VAP=8; // W/m²K: wand↔vloeistof (koken), wand↔gas
 const areaOf=V=>{const D=Math.cbrt(4*V/(5*Math.PI));return Math.PI*D*5*D+Math.PI/2*D*D}; // cilinder L = 5·D
 let simT=0,warp=300,paused=false,expert=false,gasId='ammoniak',timeMode='P';
 let tanks=[];
@@ -731,7 +731,7 @@ function stepAll(h){
 function evapMax(tk,g){ // verdampen gaat via het vloeistofoppervlak en is begrensd (kg/s)
   const s=tk.st,D=Math.cbrt(4*tk.V/(5*Math.PI)),hD=levelFrac(s.fill),Ageo=2*Math.sqrt(Math.max(0,hD*(1-hD)))*D*5*D,As=Math.max(0.5,Math.min(Ageo,1+5*s.Vl));
   const Pc=s.Pc??s.P,dT=tk.T-tsat(g,Math.max(0.02,Pc));if(dT<=0)return 0;
-  const he=Math.min(3000,200*(1+dT/4)); // W/m²K, neemt toe met de oververhitting (koken)
+  const he=Math.min(6000,600*(1+dT/3)); // W/m²K, neemt toe met de oververhitting (koken)
   return As*he*dT/1000/Math.max(50,Lh(g,tk.T));
 }
 function tankStep(tk,h,a,g){
@@ -1016,7 +1016,7 @@ const PRESETS=[
  {id:'tanktank',name:'Tank naar tank: damp uit 4–6 drukt 1–3 op',fill:F85,tv:{Z:[3,4,5],P:[0,1,2],L:[0,1,2],dw:[0,1,2]},c:{walL:true,comp:true,persTo:8},warp:300,
   txt:'De compressor zuigt damp uit tank 4, 5 en 6 en perst die in tank 1, 2 en 3, die gelost worden. Tank 4 t/m 6 koken en koelen af, tank 1 t/m 3 krijgen extra druk.'},
  {id:'rest1',name:'Restvloeistof afzuigen uit één tank',fill:[0.5,0.5,0.5,0.5,0.5,0.5],tv:{Z:[0]},c:{walP:true,comp:true,suckTo:0.2},warp:1200,
-  txt:'In alle tanks staat nog 0,5 % rest. Alleen tank 1 wordt afgezogen: de compressor (300 m³/u) zuigt via de zuigklep en perst naar de wal. De rest kookt, koelt af en de druk zakt in een paar uur naar 0,2 bar, terwijl er nog vloeistof in de pompput ligt. Die laatste rest kookt daarna langzaam weg, want er komt maar weinig warmte uit de wand bij.'},
+  txt:'In alle tanks staat nog 0,5 % rest. Alleen tank 1 wordt afgezogen: de compressor (300 m³/u) zuigt via de zuigklep en perst naar de wal. De rest kookt, koelt af en de druk zakt in een paar uur naar 0,2 bar, terwijl er nog vloeistof in de pompput ligt. Die laatste rest kookt daarna langzaam weg, want er komt maar weinig warmte uit de wand bij. Let op: de rest volgt het kookpunt bij de druk. Kijk vooruit en zet Afzuigen tot zo hoog dat de lading niet onder de ontwerptemperatuur van −10 °C schiet (bij ammoniak rond 1,9 bar).'},
  {id:'rest',name:'Restvloeistof afzuigen uit alle tanks tegelijk',fill:[0.5,0.5,0.5,0.5,0.5,0.5],tv:{Z:ALL},c:{walP:true,comp:true,suckTo:0.2},warp:1200,
   txt:'In alle tanks staat nog 0,5 % rest. Alle zuigkleppen open, de compressor perst naar de wal. Eén compressor van 300 m³/u op zes tanks: per tank maar 50 m³/u. De damp in de tanks zelf (bij 6 bar ruim een ton per tank) moet er ook uit, dus de druk zakt maar zo\'n 0,6 bar per uur. Vergelijk met één tank tegelijk, of zet de compressorcapaciteit hoger.'},
  {id:'laden',name:'Laden van alle tanks met dampretour',fill:[10,10,10,10,10,10],tv:{I:ALL,Z:ALL},c:{laadpomp:true,walI:true,walZ:true,pWal:5.8,laadCap:300},warp:600,
