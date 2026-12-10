@@ -405,8 +405,8 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
       </div></details>
       <details data-expert hidden><summary>8. Het rekenmodel (expert)</summary><div class="tx">
         <p>Per tank houdt het model bij: massa vloeistof, massa ladingdamp, (in de zes-tanksversie ook stikstof en zuurstof), de energie-inhoud van de lading, en apart de temperatuur van het staal van de tank. Elke gesimuleerde seconde worden de stromen opgeteld: pompen, compressor, dampleidingen, veiligheidsklep en warmte.</p>
-        <div class="formule">1. Ideale gaswet en Dalton:   p = (n<sub>lading</sub> + n<sub>N₂</sub> + n<sub>O₂</sub>) · R · T / V<sub>damp</sub><br>2. Dampspanning:   p<sub>damp</sub>(T) uit tabellen per 10 °C, logaritmisch geïnterpoleerd (Clausius-Clapeyron)<br>3. Verdampen of condenseren:   de ladingdamp gaat naar p<sub>lading</sub> = p<sub>damp</sub>(T<sub>vloeistof</sub>); koken met tijdconstante 1 min, condenseren instelbaar<br>4. Energiebalans (eerste hoofdwet):   dU/dt = Σ ṁ·h<sub>in</sub> − Σ ṁ·h<sub>uit</sub> + Q<sub>wand→lading</sub><br>5. Verdampingswarmte:   L(T) = h<sub>damp</sub>(T) − h<sub>vloeistof</sub>(T), lineair in T (wet van Kirchhoff)<br>6. Warmte door de wand (wet van Newton):   Q<sub>buiten→wand</sub> = UA·(T<sub>buiten</sub> − T<sub>wand</sub>) + zon<br>   Q<sub>wand→lading</sub> = (h<sub>nat</sub>·A<sub>nat</sub> + h<sub>droog</sub>·A<sub>droog</sub>)·(T<sub>wand</sub> − T<sub>lading</sub>),  h<sub>nat</sub> ≈ 300 W/m²K, h<sub>droog</sub> ≈ 8 W/m²K, A<sub>nat</sub> bij een kleine rest ≈ 1,5 m² + 6 m² per m³<br>7. Compressor:   vast aangezogen volume per uur; de massastroom is volume × dichtheid aan de zuigzijde. Persgas warmt op met (p<sub>pers</sub>/p<sub>zuig</sub>)^0,23<br>8. Leidingen:   stroom tussen tank en leiding evenredig met het drukverschil</div>
-        <p>Punt 6 is belangrijk voor afzuigen. Een kleine rest vloeistof ligt in de pompput en op de laagste punten en raakt maar een paar m² wand (in het model 1,5 m² plus 6 m² per m³ rest). Die rest kan dus maar langzaam warmte uit het staal halen, koelt sterk af, en de druk zakt mee met de dampspanning. Is de vloeistof weg, dan haalt de compressor echt gas weg en zakt de druk volgens de gaswet: p(t) = p₀ · e^(−compressor × t / dampvolume). Zuigen meerdere tanks op één compressor, dan telt het hele dampvolume samen en gaat het navenant langzamer.</p>
+        <div class="formule">1. Ideale gaswet en Dalton:   p = (n<sub>lading</sub> + n<sub>N₂</sub> + n<sub>O₂</sub>) · R · T / V<sub>damp</sub><br>2. Dampspanning:   p<sub>damp</sub>(T) uit tabellen per 10 °C, logaritmisch geïnterpoleerd (Clausius-Clapeyron)<br>3. Verdampen of condenseren:   de ladingdamp gaat naar p<sub>lading</sub> = p<sub>damp</sub>(T<sub>vloeistof</sub>), maar verdampen is begrensd door het vloeistofoppervlak:<br>   ṁ<sub>verdamp</sub> ≤ A<sub>oppervlak</sub> · h<sub>koken</sub> · (T<sub>vloeistof</sub> − T<sub>kook</sub>(p)) / L,  h<sub>koken</sub> = 200·(1 + ΔT/4) W/m²K; condenseren instelbaar<br>4. Energiebalans (eerste hoofdwet):   dU/dt = Σ ṁ·h<sub>in</sub> − Σ ṁ·h<sub>uit</sub> + Q<sub>wand→lading</sub><br>5. Verdampingswarmte:   L(T) = h<sub>damp</sub>(T) − h<sub>vloeistof</sub>(T), lineair in T (wet van Kirchhoff)<br>6. Warmte door de wand (wet van Newton):   Q<sub>buiten→wand</sub> = UA·(T<sub>buiten</sub> − T<sub>wand</sub>) + zon<br>   Q<sub>wand→lading</sub> = (h<sub>nat</sub>·A<sub>nat</sub> + h<sub>droog</sub>·A<sub>droog</sub>)·(T<sub>wand</sub> − T<sub>lading</sub>),  h<sub>nat</sub> ≈ 300 W/m²K, h<sub>droog</sub> ≈ 8 W/m²K, A<sub>nat</sub> bij een kleine rest ≈ 1,5 m² + 6 m² per m³<br>7. Compressor:   vast aangezogen volume per uur; de massastroom is volume × dichtheid aan de zuigzijde. Persgas warmt op met (p<sub>pers</sub>/p<sub>zuig</sub>)^0,23<br>8. Leidingen:   stroom tussen tank en leiding evenredig met het drukverschil</div>
+        <p>Punt 6 is belangrijk voor afzuigen. Een kleine rest vloeistof ligt in de pompput en op de laagste punten en raakt maar een paar m² wand (in het model 1,5 m² plus 6 m² per m³ rest). Die rest kan dus maar langzaam warmte uit het staal halen, koelt sterk af, en de druk zakt mee met de dampspanning. Daarbij kan de vloeistof niet onbeperkt snel verdampen: dat gaat alleen via het oppervlak. Zuigt de compressor sneller dan er opdampt, dan zakt de druk onder de dampspanning en wordt de vloeistof oververhit; hoe groter dat verschil, hoe harder hij kookt. Een kleine rest heeft weinig oppervlak, dus daar zakt de druk snel. Is de vloeistof weg, dan haalt de compressor echt gas weg en zakt de druk volgens de gaswet: p(t) = p₀ · e^(−compressor × t / dampvolume). Zuigen meerdere tanks op één compressor, dan telt het hele dampvolume samen en gaat het navenant langzamer.</p>
         <p>Aannames: damp als ideaal gas (bij ammoniak onderschat dat de dichtheid met ongeveer 8 %), lading en damp in een tank op één temperatuur, gas volledig gemengd, tank als liggende cilinder met lengte 5 × diameter. Bedoeld om te begrijpen, niet om een operatie te plannen.</p>
       </div></details>
     </article>
@@ -475,6 +475,12 @@ function makeTank(gid,side){
   return tk;
 }
 const vapPath=()=>ctl.VT&&ctl.VW;
+function evapMax(tk,g){ // verdampen gaat via het vloeistofoppervlak en is begrensd (kg/s)
+  const s=tk.st,D=Math.cbrt(4*tk.V/(5*Math.PI)),hD=levelFrac(s.fill),Ageo=2*Math.sqrt(Math.max(0,hD*(1-hD)))*D*5*D,As=Math.max(0.5,Math.min(Ageo,1+5*s.Vl));
+  const Pc=s.Pc??s.P,dT=tk.T-tsat(g,Math.max(0.02,Pc));if(dT<=0)return 0;
+  const he=Math.min(3000,200*(1+dT/4)); // W/m²K, neemt toe met de oververhitting (koken)
+  return As*he*dT/1000/Math.max(50,Lh(g,tk.T));
+}
 function step(tk,h){
   const g=tk.g,s=tk.st,T=tk.T,P=s.P,r={vOut:0,vIn:0,lOut:0,lIn:0,vent:0,abs:0,q:0,cmp:0,ret:0};
   let dL=0,dV=0,dU=0;
@@ -506,7 +512,7 @@ function step(tk,h){
   // verdampen of condenseren richting evenwicht
   const s2=tk.st,meq=rhoVsat(g,tk.T)*(s2.ph==='vol'?0:s2.Vv);
   let tr=0;
-  if(tk.mV<meq&&tk.mL>0)tr=Math.min(tk.mL,(meq-tk.mV)*(1-Math.exp(-h/TAU_B)));
+  if(tk.mV<meq&&tk.mL>0)tr=Math.min(tk.mL,(meq-tk.mV)*(1-Math.exp(-h/TAU_B)),evapMax(tk,g)*h);
   else if(tk.mV>meq)tr=-(tk.mV-meq)*(1-Math.exp(-h/(s2.ph==='vol'?5:cfg.tauC*60)));
   tk.mL-=tr;tk.mV+=tr;if(tk.mL<1e-6)tk.mL=0;derive(tk);
   if(tr>0)tk.tot.evap+=tr;else tk.tot.cond-=tr;
