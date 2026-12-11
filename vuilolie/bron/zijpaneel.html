@@ -48,6 +48,8 @@
       <select onchange="if(this.value){storingZet(this.value); this.value='';}" title="Instructeur: storing inzetten">
         <option value="">Storing inzetten…</option><option value="kwBB">Koelwater HM BB laag</option><option value="kwSB">Koelwater HM SB laag</option>
         <option value="fvBB">Gasoliefilter HM BB vuil</option><option value="fvSB">Gasoliefilter HM SB vuil</option></select>
+      <select onchange="ventSeizoen(this.value)" title="Buitenluchttemperatuur (voor de machinekamerventilatie)">
+        <option value="5">Winter (5 °C)</option><option value="18" selected>Voorjaar (18 °C)</option><option value="30">Zomer (30 °C)</option><option value="35">Hittegolf (35 °C)</option></select>
       <button data-schade="1" title="Instructeur: defecten herstellen, plassen opruimen">Schade herstellen + opruimen</button>
     </div>
     <div class="btns" style="margin-top:8px;align-items:center">

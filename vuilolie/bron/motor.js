@@ -45,7 +45,7 @@ EXTRA.tick.push((dt, dtReal) => {
     // toerental (echte tijd, zodat het natuurlijk aanvoelt)
     if (m.toestand === "start") { m.crank += dtReal; m.rpm = Math.min(180, m.rpm + 400*dtReal);
       if (m.crank > 1.8) { m.toestand = "loopt"; m.opgebouwd = false; m.droog = 0; meld(m, "Motor loopt."); } }
-    else if (loopt) { const maxR = MAXR - m.filterVuil*600;   // vuil gasoliefilter: haalt het volle toerental niet
+    else if (loopt) { const maxR = MAXR - m.filterVuil*600 - Math.max(0, ((window.VENT||{}).T||0) - 50)*20;   // vuil gasoliefilter / te warme machinekamer: haalt het volle toerental niet
       const doel = IDLE + gas(m)*(maxR-IDLE); m.rpm += Math.sign(doel-m.rpm)*Math.min(Math.abs(doel-m.rpm), 350*dtReal); }
     else m.rpm = Math.max(0, m.rpm - 500*dtReal);
     const f = loopt ? (m.rpm-IDLE)/(MAXR-IDLE) : 0;           // 0 = stationair, 1 = vol
@@ -165,7 +165,7 @@ const PAGINAS = [
       + vak(210, 160, 90, f0(gas(m)*100), "% PRIM", "TROTTLE") + vak(360, 160, 90, 0, "% SEC", "TROTTLE")
       + vak(60, 245, 90, f0(j(m,m.rpm,0)), "TOERENTAL", "J1939") + vak(210, 245, 90, f0(m.toestand==="loopt" ? IDLE+gas(m)*(MAXR-IDLE) : 0), "DESIRED", "TOERENTAL")
       + vak(60, 325, 90, f0(m.rpm), "TOERENTAL")
-      + vak(510, 75, 90, f0(j(m, 32+8*m.last/100, -40)), "LUCHTINLAAT", "TEMP J1939") + vak(660, 75, 90, f0(j(m, m.tUit+40, -273)), "TEMP VOOR", "TURBO L")
+      + vak(510, 75, 90, f0(j(m, ((window.VENT||{}).T||24)+8+8*m.last/100, -40)), "LUCHTINLAAT", "TEMP J1939") + vak(660, 75, 90, f0(j(m, m.tUit+40, -273)), "TEMP VOOR", "TURBO L")
       + vak(510, 160, 90, f0(j(m,m.pTurbo,0)), "TURBO DRUK", "J1939") + vak(660, 160, 90, f0(j(m, m.tUit+35, -273)), "TEMP VOOR", "TURBO R");
   },
   m => { // Motordata 2
@@ -264,7 +264,7 @@ let tSch = 0;
 EXTRA.tick.push((dt, dtReal) => {
   tSch += dtReal; if (tSch > 0.2) { tSch = 0; tekenScherm();
     const st = document.getElementById("hmStatus");
-    if (st) st.innerHTML = ["BB","SB"].map(k => { const m = HM[k]; return `HM ${k}: <b>${m.nood?"NOODSTOP":m.toestand==="loopt"?f0(m.rpm)+" rpm, "+stand(m):m.toestand==="start"?"start…":"stop"}</b>`; }).join(" · ");
+    if (st) st.innerHTML = ["BB","SB"].map(k => { const m = HM[k]; return `HM ${k}: <b>${m.nood?"NOODSTOP":m.toestand==="loopt"?f0(m.rpm)+" rpm, "+stand(m):m.toestand==="start"?"start…":"stop"}</b>`; }).join(" · ") + (window.VENT ? ` · MK: <b style="color:${VENT.T>=55?"#c0392b":VENT.T>=45?"#b7791f":"inherit"}">${VENT.T.toFixed(0)} °C</b>` : "");
   }
 });
 HM.api = { start, stop, noodstop, reset, stand, gas, IDLE, MAXR };

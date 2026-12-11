@@ -161,6 +161,8 @@
       <select onchange="if(this.value){storingZet(this.value); this.value='';}" title="Instructeur: storing inzetten">
         <option value="">Storing inzetten…</option><option value="kwBB">Koelwater HM BB laag</option><option value="kwSB">Koelwater HM SB laag</option>
         <option value="fvBB">Gasoliefilter HM BB vuil</option><option value="fvSB">Gasoliefilter HM SB vuil</option></select>
+      <select onchange="ventSeizoen(this.value)" title="Buitenluchttemperatuur (voor de machinekamerventilatie)">
+        <option value="5">Winter (5 °C)</option><option value="18" selected>Voorjaar (18 °C)</option><option value="30">Zomer (30 °C)</option><option value="35">Hittegolf (35 °C)</option></select>
       <button data-schade="1" title="Instructeur: defecten herstellen, plassen opruimen">Schade herstellen + opruimen</button>
     </div>
     <div class="btns" style="margin-top:8px;align-items:center">
@@ -3045,7 +3047,7 @@ EXTRA.tick.push((dt, dtReal) => {
     // toerental (echte tijd, zodat het natuurlijk aanvoelt)
     if (m.toestand === "start") { m.crank += dtReal; m.rpm = Math.min(180, m.rpm + 400*dtReal);
       if (m.crank > 1.8) { m.toestand = "loopt"; m.opgebouwd = false; m.droog = 0; meld(m, "Motor loopt."); } }
-    else if (loopt) { const maxR = MAXR - m.filterVuil*600;   // vuil gasoliefilter: haalt het volle toerental niet
+    else if (loopt) { const maxR = MAXR - m.filterVuil*600 - Math.max(0, ((window.VENT||{}).T||0) - 50)*20;   // vuil gasoliefilter / te warme machinekamer: haalt het volle toerental niet
       const doel = IDLE + gas(m)*(maxR-IDLE); m.rpm += Math.sign(doel-m.rpm)*Math.min(Math.abs(doel-m.rpm), 350*dtReal); }
     else m.rpm = Math.max(0, m.rpm - 500*dtReal);
     const f = loopt ? (m.rpm-IDLE)/(MAXR-IDLE) : 0;           // 0 = stationair, 1 = vol
@@ -3165,7 +3167,7 @@ const PAGINAS = [
       + vak(210, 160, 90, f0(gas(m)*100), "% PRIM", "TROTTLE") + vak(360, 160, 90, 0, "% SEC", "TROTTLE")
       + vak(60, 245, 90, f0(j(m,m.rpm,0)), "TOERENTAL", "J1939") + vak(210, 245, 90, f0(m.toestand==="loopt" ? IDLE+gas(m)*(MAXR-IDLE) : 0), "DESIRED", "TOERENTAL")
       + vak(60, 325, 90, f0(m.rpm), "TOERENTAL")
-      + vak(510, 75, 90, f0(j(m, 32+8*m.last/100, -40)), "LUCHTINLAAT", "TEMP J1939") + vak(660, 75, 90, f0(j(m, m.tUit+40, -273)), "TEMP VOOR", "TURBO L")
+      + vak(510, 75, 90, f0(j(m, ((window.VENT||{}).T||24)+8+8*m.last/100, -40)), "LUCHTINLAAT", "TEMP J1939") + vak(660, 75, 90, f0(j(m, m.tUit+40, -273)), "TEMP VOOR", "TURBO L")
       + vak(510, 160, 90, f0(j(m,m.pTurbo,0)), "TURBO DRUK", "J1939") + vak(660, 160, 90, f0(j(m, m.tUit+35, -273)), "TEMP VOOR", "TURBO R");
   },
   m => { // Motordata 2
@@ -3264,7 +3266,7 @@ let tSch = 0;
 EXTRA.tick.push((dt, dtReal) => {
   tSch += dtReal; if (tSch > 0.2) { tSch = 0; tekenScherm();
     const st = document.getElementById("hmStatus");
-    if (st) st.innerHTML = ["BB","SB"].map(k => { const m = HM[k]; return `HM ${k}: <b>${m.nood?"NOODSTOP":m.toestand==="loopt"?f0(m.rpm)+" rpm, "+stand(m):m.toestand==="start"?"start…":"stop"}</b>`; }).join(" · ");
+    if (st) st.innerHTML = ["BB","SB"].map(k => { const m = HM[k]; return `HM ${k}: <b>${m.nood?"NOODSTOP":m.toestand==="loopt"?f0(m.rpm)+" rpm, "+stand(m):m.toestand==="start"?"start…":"stop"}</b>`; }).join(" · ") + (window.VENT ? ` · MK: <b style="color:${VENT.T>=55?"#c0392b":VENT.T>=45?"#b7791f":"inherit"}">${VENT.T.toFixed(0)} °C</b>` : "");
   }
 });
 HM.api = { start, stop, noodstop, reset, stand, gas, IDLE, MAXR };
@@ -3621,6 +3623,38 @@ const tijd = d => `${d2(d.getHours())}:${d2(d.getMinutes())}:${d2(d.getSeconds()
 EXTRA.tick.push(dt => { window.SIMTIJD = (window.SIMTIJD||0) + dt;
   if (vuilPomp) { const T = TANK.VOT, dv = Math.min(T.lvl*T.vol, 40/60*dt); T.lvl -= dv/T.vol; if (T.lvl <= 0.001) vuilPomp = false; } });
 
+/* ---------- ventilatie machinekamer achter (EMS Machinekamer AS 5-5) ----------
+   Ventilator ACHTER blaast via de inlaat boven GS3 (3 aftakkingen: BB, SB, voor). Ventilator VOOR: plaats nog onbekend.
+   Temperatuurmodel is indicatief (aanname): warmte van draaiende motoren en GS3, afvoer via luchtstroom. */
+const VENT = window.VENT = { T:24, buiten:18,
+  voor:{on:true, rpm:600, set:600, auto:false, open:1, dicht:false}, achter:{on:true, rpm:600, set:600, auto:false, open:1, dicht:false},
+  od:{on:true, rpm:1500, set:1500, heater:false} };
+function ventKlik(a) { const [, k, c] = a.split(":"), f = VENT[k], max = k==="od" ? 2000 : 1000;
+  if (c==="start") { if (!fed()) return; f.on = true; if (k!=="od") systems.vent = true; }
+  else if (c==="stop") { f.on = false; if (k!=="od" && !VENT.voor.on && !VENT.achter.on) { ventStopped = true; systems.vent = false; } }
+  else if (c==="plus") { f.auto = false; f.set = Math.min(max, f.set + 100); }
+  else if (c==="min") { f.auto = false; f.set = Math.max(k==="od" ? 500 : 200, f.set - 100); }
+  else if (c==="auto") f.auto = !f.auto;
+  else if (c==="hAan") f.heater = true; else if (c==="hUit") f.heater = false; }
+window.ventSeizoen = v => { VENT.buiten = +v; };
+EXTRA.tick.push((dt, dtReal) => { const V = VENT, spanning = fed();
+  for (const k of ["voor","achter","od"]) { const f = V[k];
+    if (!spanning) f.on = false;                                    // drives vallen af bij black-out en starten niet vanzelf
+    if (f.auto && f.on) f.set = Math.round(Math.max(300, Math.min(1000, 300 + (V.T - 28)*60))/10)*10;   // aanname: regelt op MK-temperatuur
+    f.rpm += Math.sign((f.on ? f.set : 0) - f.rpm) * Math.min(Math.abs((f.on ? f.set : 0) - f.rpm), (f.on ? 120 : 80)*dtReal);
+    if (k !== "od") { f.dicht = !f.on; f.open = Math.max(0, Math.min(1, f.open + (f.on ? 1 : -1)*dt/20)); } }   // luchtrooster: ±20 s open/dicht
+  const g = window.GENSTAT ? GENSTAT() : {};
+  let q = 3 + (g.g3 ? 12 : 0);
+  for (const k of ["BB","SB"]) { const m = HM[k]; if (m.toestand === "loopt") q += 15 + 0.6*m.last; else q += Math.max(0, m.tHT - 40)*0.08; }
+  const lucht = (V.voor.rpm/1000)*Math.min(1, V.voor.open*1.5) + (V.achter.rpm/1000)*Math.min(1, V.achter.open*1.5);
+  const k = 0.5 + 4.5*lucht;
+  V.T += (q - k*(V.T - V.buiten)) * dt / 600; });
+EXTRA.msgs.push(() => { const V = VENT, r = [], hm = ["BB","SB"].filter(k=>HM[k].toestand==="loopt");
+  if (V.T >= 55) r.push(["alarm", `Machinekamer temperatuur hoog: ${V.T.toFixed(0)} °C`]);
+  else if (V.T >= 45) r.push(["warn", `Machinekamer wordt warm (${V.T.toFixed(0)} °C). Ventilatie bijzetten of toeren omhoog (EMS Machinekamer AS 5-5).`]);
+  if (hm.length && V.voor.rpm < 50 && V.achter.rpm < 50) r.push(["warn", "Hoofdmotor draait zonder ventilatie: luchttekort en onderdruk in de machinekamer. Ventilatoren starten (EMS Machinekamer AS 5-5)."]);
+  return r; });
+
 // ---------- tekenhulpjes (EMS-stijl) ----------
 const t = (x, y, s, sz=13, a="middle", kl="#fff", w="bold") => `<text x="${x}" y="${y}" font-size="${sz}" text-anchor="${a}" fill="${kl}" font-weight="${w}">${s}</text>`;
 const regels = (x, y, s, sz, kl="#fff", lh) => s.split("|").map((r,i,a)=>t(x, y + (i-(a.length-1)/2)*(lh||sz*1.15) + sz*0.35, r, sz, "middle", kl)).join("");
@@ -3697,8 +3731,8 @@ function microStart() { if (!["g1","g2","shaft"].some(alive)) { infoTekst = "Mic
   S.micro = true; note("Microgrid handmatig gestart/herstart."); }
 function repair(k) {
   if (!fed() && k!=="gps" && k!=="ventStop") return note("Herstelactie niet geregistreerd: eerst boordnetvoeding herstellen (modelvoorwaarde, geen gevalideerde beveiliging).");
-  if (k==="ventStop") { ventStopped = true; systems.vent = false; note("Ventilatie STOP geregistreerd (p.6)."); }
-  else if (k==="vent") { if (!ventStopped) return note("Ventilatie eerst stoppen en dan starten: kleppen sluiten bij black-out (p.6)."); systems.vent = true; note("Ventilatie START / automaat geregistreerd (p.4,6)."); }
+  if (k==="ventStop") { ventStopped = true; systems.vent = false; VENT.voor.on = VENT.achter.on = false; note("Ventilatie STOP geregistreerd (p.6)."); }
+  else if (k==="vent") { if (!ventStopped) return note("Ventilatie eerst stoppen en dan starten: kleppen sluiten bij black-out (p.6)."); systems.vent = true; VENT.voor.on = VENT.achter.on = true; note("Ventilatie START / automaat geregistreerd (p.4,6)."); }
   else if (k==="redOff") { redGroups = false; redResetStage = 1; note("Rode groepen UIT. P.6: laden uit/in, lossen in/uit; eindstand bij lossen is onduidelijk."); }
   else if (k==="redOn") { redGroups = true; redResetStage = 2; note("Rode groepen ACTIEF (p.5). Niet automatisch gelijkgesteld aan herstel ladingpompen."); }
   else if (k==="gps") { checks.gps = true; note("GPS-kompascontrole geregistreerd. Exacte herstartbediening niet beschreven; GPS-uitval wordt niet fictief gewist."); }
@@ -3844,11 +3878,17 @@ const MKAS = {
      + vak(395,65,90,44,"VUILOLIE|POMP",11) + pomp(440,150,vuilPomp) + knop(397,205,85,70,"START","vpStart",13,vuilPomp) + knop(397,285,85,70,"STOP","vpStop")
      + vak(530,65,90,50,"HYDRAULIEK|POMP|STUURHUIS",10) + pomp(575,150,false)
      + vak(660,65,90,44,"VETSMEER|POMP",11) + pomp(705,150,false),
-  5: () => [["MACHINEKAMER|VENTILATOR VOOR",20,999,1000,"LUCHT|ROOSTER|VOOR"],["MACHINEKAMER|VENTILATOR ACHTER",275,984,1000,"LUCHT|ROOSTER|ACHTER"],["OVERDRUK|VENTILATOR   VERWARMING",530,1927,2000,"BEDRIJF"]].map(([n,x,r1,r2,z])=>
-       vak(x,60,240,48,n,11) + pomp(x+38,150,true) + status(x+85,118,75,"READY","#4cb82f") + status(x+85,143,75,`${r1}  RPM`) + status(x+85,168,75,`${r2}  RPM`)
-       + vak(x+165,125,72,55,z,9) + (z!=="BEDRIJF"?status(x+165,185,72,"OPENEN","#c8c42a"):"")
-       + knop(x,215,75,65,x===530?"AAN":"START","x") + knop(x+82,215,75,65,"RPM|PLUS","x") + knop(x,288,75,65,x===530?"UIT":"STOP","x") + knop(x+82,288,75,65,"RPM|MIN","x")
-       + (x===530 ? knop(x+165,215,72,65,"AAN","x")+knop(x+165,288,72,65,"UIT","x") : knop(x+165,288,72,65,"AUTO","x"))).join(""),
+  5: () => { const V = VENT, kl = V.T >= 55 ? "#e0402a" : V.T >= 45 ? "#d9a21b" : "#4cb82f";
+    const rst = r => r.open >= 1 ? ["OPEN","#4cb82f"] : r.open <= 0 ? ["DICHT",null] : [r.dicht ? "SLUITEN" : "OPENEN","#c8c42a"];
+    return [["voor","MACHINEKAMER|VENTILATOR VOOR",20,"LUCHT|ROOSTER|VOOR"],["achter","MACHINEKAMER|VENTILATOR ACHTER",275,"LUCHT|ROOSTER|ACHTER"],["od","OVERDRUK|VENTILATOR   VERWARMING",530,"VERWARMING"]].map(([k,n,x,z])=>{ const f = V[k], od = k==="od";
+       const [rs, rk] = od ? (f.heater ? ["AAN","#4cb82f"] : ["UIT",null]) : rst(f);
+       return vak(x,60,240,48,n,11) + pomp(x+38,150,f.rpm > 30) + status(x+85,118,75, !fed() ? "GEEN SPANNING" : f.on ? "BEDRIJF" : "READY", !fed() ? "#c0392b" : "#4cb82f")
+       + status(x+85,143,75,`${Math.round(f.rpm)}  RPM`) + status(x+85,168,75,`${f.set}  RPM`)
+       + vak(x+165,125,72,55,z,9) + status(x+165,185,72,rs,rk)
+       + knop(x,215,75,65,od?"AAN":"START","v:"+k+":start",13,f.on) + knop(x+82,215,75,65,"RPM|PLUS","v:"+k+":plus") + knop(x,288,75,65,od?"UIT":"STOP","v:"+k+":stop") + knop(x+82,288,75,65,"RPM|MIN","v:"+k+":min")
+       + (od ? knop(x+165,215,72,65,"AAN","v:od:hAan",13,f.heater)+knop(x+165,288,72,65,"UIT","v:od:hUit") : knop(x+165,288,72,65,"AUTO","v:"+k+":auto",13,f.auto)); }).join("")
+     + `<rect x="20" y="360" width="500" height="24" rx="3" fill="${kl}" stroke="#2b6fd8"/>` + t(270,377,`TEMPERATUUR MACHINEKAMER AS   ${V.T.toFixed(1)} °C`,13)
+     + `<rect x="530" y="360" width="240" height="24" rx="3" fill="url(#emsLicht)" stroke="#2b6fd8"/>` + t(650,377,`BUITENLUCHT   ${V.buiten} °C`,13,"middle","#123"); },
 };
 const DEKL = { voor:[["LED|STRALER|MAST SB","LEDSTRALER|TRUNKDEK|SB","TL|TRUNKDEK|SB"],["LED'S|DEK","PL|MACHINE|KAMER"],["LED|STRALER|MAST BB","LEDSTRALER|TRUNKDEK|BB","TL|TRUNKDEK|BB"]],
   achter:[["LED|STRALER|STUURHUIS|SB","LED'S|DEUR","LED'S|INGANG|MACHINE|KAMER","LED'S|DEK","LED|STRALER|ACHTERDEK|SB"],[null,"TL|KOLOM",null,"LED|STRALER|MAST","TL|VLEUGEL"],["LED|STRALER|STUURHUIS|BB","LED'S|ONDER|STUURHUIS","PL|WONING",null,"LED|STRALER|ACHTERDEK|BB"]] };
@@ -3915,7 +3955,7 @@ bg.innerHTML = `<div id="emsKast" role="dialog" aria-label="EMS-scherm"><button 
     <g id="emsPag" transform="translate(0,20)"></g><g id="emsTabs"></g></svg></div>
   <div id="emsMerk">WEINTEK</div>
   <div id="emsScen"></div>
-  <div id="emsNoot">Simulatie. Werkend: GENERATOREN (black-outscenario's), carterpomp en vuiloliepomp (Machinekamer AS 4-5), alarmen, dekverlichting. Overige waarden zijn voorbeeldwaarden van de foto's.</div></div>`;
+  <div id="emsNoot">Simulatie. Werkend: GENERATOREN (black-outscenario's), carterpomp en vuiloliepomp (Machinekamer AS 4-5), ventilatie (AS 5-5), alarmen, dekverlichting. Overige waarden zijn voorbeeldwaarden van de foto's.</div></div>`;
 document.body.appendChild(bg);
 const sluit = () => { open = false; bg.classList.remove("open"); };
 window.openEMS = (p, n) => { open = true; if (p) pagina = p; if (n) mkas = n; bg.classList.add("open"); teken(); };
@@ -3927,6 +3967,7 @@ bg.addEventListener("click", e => { if (e.target === bg) return sluit();
   else if (a==="vpStart") vuilPomp = TANK.VOT.lvl > 0.001 && fed(); else if (a==="vpStop") vuilPomp = false;
   else if (a==="licht") licht[g.dataset.n] = !licht[g.dataset.n]; else if (a==="licht0") licht["VAAR"] = !licht["VAAR"];
   else if (a.startsWith("gen:")) genKlik(a);
+  else if (a.startsWith("v:")) ventKlik(a);
   else if (a==="reset") { for (let i=log.length-1;i>=0;i--) if (!log[i].actief) log.splice(i,1); }
   teken(); });
 document.addEventListener("keydown", e => { if (e.key==="Escape" && open) sluit(); });
@@ -4681,6 +4722,7 @@ keerkoppeling(ZM, "SB");
 /* ---------- GS3: Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas SB en de trap (±90 cm vrij naar de trap) ---------- */
 const GS3 = {};
 const MGDEUR = {};
+const VENTKANAAL = new THREE.Group(); scene.add(VENTKANAAL);
 { const g = new THREE.Group(); scene.add(g); g.position.y = 1.0;   // staat op vloerplaatniveau
   const x0 = -4.5, x1 = -2.3, z0 = -0.35 + 0.9, z1 = z0 + 1.0, h = 1.35, xc = (x0+x1)/2, zc = (z0+z1)/2;
   const kist = verf(0xf2f3f1, {r:0.4}), rooster = MAT.donker;   // fluisterkist: wit
@@ -5056,12 +5098,32 @@ pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
     mesh(box(0.7,1.05,0.9), blauw, V3(x,1.525,z));
     for (let j=0;j<5;j++) { mesh(box(0.012,0.17,0.82), std(0xe9ebee,{r:0.6}), V3(x-0.356,1.16+j*0.2,z)); mesh(box(0.02,0.025,0.25), MAT.staal, V3(x-0.37,1.2+j*0.2,z)); }
     mesh(box(0.74,0.04,0.94), std(0x7a7f85,{r:0.5,m:0.6}), V3(x,2.07,z)); }
-  { const kok = std(0xbfc5c9,{r:0.35,m:0.85,rm:RUIS}); const k = new THREE.Mesh(cylX(0.26, 2.6, 28), kok); k.position.set(KX0+1.3, 2.55, KZ-0.55); k.castShadow = true; scene.add(k);   // ventilatiekoker
-    for (let i=0;i<5;i++) { const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.262,0.01,6,28).rotateY(Math.PI/2), MAT.staal); r2.position.set(KX0+0.2+i*0.55, 2.55, KZ-0.55); scene.add(r2); }
-    const gc = document.createElement("canvas"); gc.width = gc.height = 128; const gx = gc.getContext("2d"); gx.fillStyle = "#222"; gx.fillRect(0,0,128,128); gx.strokeStyle = "#bbb"; gx.lineWidth = 2;
-    for (let i=0;i<=128;i+=10) { gx.beginPath(); gx.moveTo(i,0); gx.lineTo(i,128); gx.moveTo(0,i); gx.lineTo(128,i); gx.stroke(); }
-    const gt = new THREE.CanvasTexture(gc); const rooster = new THREE.Mesh(new THREE.CircleGeometry(0.25,28), new THREE.MeshStandardMaterial({map:gt, roughness:0.6, metalness:0.5}));
-    rooster.position.set(KX0+2.61, 2.55, KZ-0.55); rooster.rotation.y = Math.PI/2; scene.add(rooster); }
+  { // ventilatie-inlaat (ventilator ACHTER, EMS Machinekamer AS 5-5): komt door het dek boven GS3 binnen, aftakkingen naar voren, BB en SB;
+    // het kanaal naar voren loopt langs de DEIF-kast en het koelwatertankje van GS3. Maten en loop: aanname naar de beschrijving.
+    const kok = std(0xbfc5c9,{r:0.35,m:0.85,rm:RUIS}), naad = MAT.staal, yk = 3.0, hk = 0.25, wk = 0.4, xp = -4.05, zp = 1.15, xt = -1.9;
+    const G = VENTKANAAL;
+    const kanaal = (x0,x1,z0,z1) => { const k = mesh(box(Math.abs(x1-x0)||wk, hk, Math.abs(z1-z0)||wk), kok, V3((x0+x1)/2, yk, (z0+z1)/2), G);
+      const lang = Math.abs(x1-x0) > Math.abs(z1-z0), L = Math.max(Math.abs(x1-x0), Math.abs(z1-z0));
+      for (let i=0.5;i<L;i+=1.0) mesh(lang ? box(0.03, hk+0.02, wk+0.02) : box(wk+0.02, hk+0.02, 0.03), naad, V3(lang ? Math.min(x0,x1)+i : (x0+x1)/2, yk, lang ? (z0+z1)/2 : Math.min(z0,z1)+i), G); };
+    mesh(box(0.56, 0.3, 0.56), kok, V3(xp, RH-0.15, zp), G);                       // plenum met de ventilator, tegen het dek
+    mesh(box(0.72, 0.02, 0.72), naad, V3(xp, RH-0.01, zp), G);                     // dekdoorvoer
+    mesh(cylY(0.2, 0.06, 28), MAT.donker, V3(xp, RH-0.32, zp), G);                  // ventilatorhuis onderkant
+    const rotor = new THREE.Group(); rotor.position.set(xp, RH-0.36, zp); G.add(rotor);
+    for (let i=0;i<6;i++) { const bl = mesh(box(0.16, 0.008, 0.05), MAT.zink, V3(0,0,0), rotor); bl.rotation.y = i*Math.PI/3; bl.position.set(Math.cos(i*Math.PI/3)*0.09, 0, -Math.sin(i*Math.PI/3)*0.09); bl.rotation.x = 0.4; }
+    mesh(cylY(0.03, 0.04, 12), MAT.zwart, V3(0,0,0), rotor);
+    const rk = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.008, 6, 28).rotateX(Math.PI/2), naad); rk.position.set(xp, RH-0.37, zp); G.add(rk);
+    for (let i=-3;i<=3;i++) mesh(box(0.4, 0.006, 0.006), naad, V3(xp, RH-0.375, zp+i*0.055), G);   // beschermrooster
+    VENTKANAAL.userData.rotor = rotor;
+    kanaal(xp+0.28, -1.15, zp, zp);                                               // naar voren, langs DEIF-kast en koelwatertank GS3
+    kanaal(xp, xp, zp+0.28, 1.95);                                                // naar SB
+    kanaal(xt, xt, zp-0.2, -1.95);                                                // naar BB (aftakking voor de trap langs)
+    const gc = document.createElement("canvas"); gc.width = gc.height = 64; const gx = gc.getContext("2d"); gx.fillStyle = "#2a2d31"; gx.fillRect(0,0,64,64); gx.fillStyle = "#c9ced3";
+    for (let i=2;i<64;i+=8) gx.fillRect(0,i,64,4);
+    const gm = new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(gc), roughness:0.5, metalness:0.6});
+    for (const [x,z,ry] of [[-1.15+0.002,zp,Math.PI/2],[xp,1.95+0.002,0],[xt,-1.95-0.002,Math.PI]]) { const r = mesh(new THREE.PlaneGeometry(wk-0.04, hk-0.04), gm, V3(x,yk,z), G); r.rotation.y = ry; }   // uitblaasroosters
+    G.traverse(o => { if (o.isMesh) { o.userData.vent = true; PICK.push(o); } });
+    label(V3(xp, RH-0.55, zp+0.45), "Ventilatie-inlaat<small>ventilator achter · EMS Machinekamer AS 5-5</small>");
+  }
   for (const zc of [-ZM, ZM]) { const so2 = Math.sign(zc), si2 = -so2;   // brandstofleiding Racor → duplexfilter
     const pad = bochtPad([[2.3,1.0,zc+si2*0.83],[2.4,1.0,zc+si2*0.83],[2.4,0.5,zc+si2*0.83],[2.85,0.5,zc+si2*0.83],[2.85,0.5,zc+so2*0.95],[1.3,0.5,zc+so2*0.95],[1.3,0.7,zc+so2*0.95],[1.3,0.7,zc+so2*0.76]], 0.08);
     scene.add(new THREE.Mesh(new THREE.TubeGeometry(pad, 60, 0.012, 8, false), std(0x2b2b2b,{r:0.5}))); }
@@ -5253,6 +5315,7 @@ VIEW.render = function(hints, dt) {
       K.tex.needsUpdate = true; }
   }
   // camera-overgang
+  if (VENTKANAAL.userData.rotor && window.VENT) VENTKANAAL.userData.rotor.rotation.y += dt * VENT.achter.rpm / 60 * Math.PI * 2 * 0.25;   // zichtbaar trager dan echt
   for (const d of Object.values(MGDEUR)) { const doel = d.open ? 1.75 : 0; d.hoek += (doel-d.hoek)*Math.min(1, dt*5); d.piv.rotation.y = d.sx*d.hoek; }   // deuren microgrid-kast
   if (camAnim) { camAnim.t = Math.min(1, camAnim.t + dt*1.8); const e = 1-Math.pow(1-camAnim.t,3);
     camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
@@ -5360,6 +5423,7 @@ canvas.addEventListener("pointerup", e => {
   const d = raak(e); if (!d) return;
   if (d.valve) bedienAfsluiter(d.valve); else if (d.pump) bedienPomp(d.pump);
   else if (d.mgdeur) deurMG(d.mgdeur);
+  else if (d.vent) openEMS("mkas", 5);
   else if (d.gs3p) openGS3();
   else if (d.gs3) openEMS("gen");
   else if (d.ems) openEMS();
@@ -5369,7 +5433,7 @@ canvas.addEventListener("pointerup", e => {
 canvas.addEventListener("pointermove", e => {
   const d = raak(e);
   canvas.style.cursor = d ? "pointer" : "";
-  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.mgdeur ? (d.mgdeur==="links" ? "Microgrid-kast, linkerdeur: gelijkrichter" : "Microgrid-kast, rechterdeur: microgrid") + " – klik = open/dicht" : d.gs3p ? "GS3 lokaal bedieningspaneel (DEIF) – klik om te openen" : d.gs3 ? "GS3 · Caterpillar C4.4 in fluisterkist – klik om het EMS (generatoren) te openen" : d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
+  if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.vent ? `Ventilatie-inlaat (ventilator achter, ${Math.round(VENT.achter.rpm)} rpm) – klik voor het EMS (Machinekamer AS 5-5)` : d.mgdeur ? (d.mgdeur==="links" ? "Microgrid-kast, linkerdeur: gelijkrichter" : "Microgrid-kast, rechterdeur: microgrid") + " – klik = open/dicht" : d.gs3p ? "GS3 lokaal bedieningspaneel (DEIF) – klik om te openen" : d.gs3 ? "GS3 · Caterpillar C4.4 in fluisterkist – klik om het EMS (generatoren) te openen" : d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
     tip.style.left = (e.clientX-r.left+14)+"px"; tip.style.top = (e.clientY-r.top+14)+"px"; tip.style.opacity = 1; }
   else tip.style.opacity = 0;
 });
@@ -5383,7 +5447,7 @@ labelsEl.addEventListener("click", e => {
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || o.userData.gs3p || o.userData.mgdeur || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
-    for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN || p===SCHAKELBORD || p===KAMER || p===UITLAAT) return;
+    for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN || p===SCHAKELBORD || p===KAMER || p===UITLAAT || p===VENTKANAAL) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     if (!g.attributes.uv || !g.attributes.normal) return;
     for (const k of Object.keys(g.attributes)) if (!["position","normal","uv"].includes(k)) g.deleteAttribute(k);
