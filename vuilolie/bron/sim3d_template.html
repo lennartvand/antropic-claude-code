@@ -983,10 +983,6 @@ pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
       const t = new THREE.Mesh(new THREE.TubeGeometry(pad, 30, 0.028, 10, false), MAT.zwart); t.castShadow = true; scene.add(t);
       mesh(new THREE.TorusGeometry(0.032,0.007,8,20).rotateX(Math.PI/2), MAT.slang, V3(xx, 0.8, zz)); }
   }
-  { const blauw = verf(0x1f4fa8,{r:0.45}), x = KX1-0.45, z = -1.1;   // blauwe gereedschapskast (op de vloerplaten, tussen de motoren)
-    mesh(box(0.7,1.05,0.9), blauw, V3(x,1.525,z));
-    for (let j=0;j<5;j++) { mesh(box(0.012,0.17,0.82), std(0xe9ebee,{r:0.6}), V3(x-0.356,1.16+j*0.2,z)); mesh(box(0.02,0.025,0.25), MAT.staal, V3(x-0.37,1.2+j*0.2,z)); }
-    mesh(box(0.74,0.04,0.94), std(0x7a7f85,{r:0.5,m:0.6}), V3(x,2.07,z)); }
   { // ventilatie-inlaat (ventilator ACHTER, EMS Machinekamer AS 5-5): komt door het dek boven GS3 binnen, aftakkingen naar voren, BB en SB;
     // het kanaal naar voren loopt langs de DEIF-kast en het koelwatertankje van GS3. Maten en loop: aanname naar de beschrijving.
     const kok = std(0xbfc5c9,{r:0.35,m:0.85,rm:RUIS}), naad = MAT.staal, yk = 3.0, hk = 0.25, wk = 0.4, xp = -4.05, zp = 1.15, xt = -1.9;
