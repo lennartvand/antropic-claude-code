@@ -1,15 +1,20 @@
 # Vuile olie MK-achter – interactief schema (2D en 3D)
 
+Trainingssimulator vuile olie, hoofdmotoren en boordnet voor de **MTS Sumatra**.
+Gemaakt door **Lennart van Dijkum** · **versie 1.0** · december 2026.
+
+In beide simulators staat bovenaan het zijpaneel de naam van de maker en de versie, met de knop **ℹ Over**. Die opent de pagina *Over & updates*: wat het programma is, dat het een trainingsmiddel is (instructies aan boord gaan altijd voor) en alle updates per datum. Een overzicht voor rederij en kantoor staat in `Vuilolie_simulator_overzicht.pdf` (bron: `docs/overzicht.html`).
+
 Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 
 | Bestand | Wat |
 |---|---|
 | `vuilolie_simulator.html` | 2D-schema, naar Illustrator-tekening `vuil olie mk achter 0.2` (22-03-2026). |
-| `vuilolie_3d.html` | 3D-machinekamer met dezelfde bediening: 2× Caterpillar C32 (oker-geel zoals op de foto's, met luchtfilter, waterafscheiders, koelwaterleidingen en bedieningskast; zonder uitlaatsysteem), 2× keerkoppeling Masson MMW 4250, carterpomp, lekbak, vuile-olietank, voorsmeerpompen en leidingen. Three.js zit in het bestand (geen internet nodig). |
+| `vuilolie_3d.html` | 3D-machinekamer met dezelfde bediening: 2× Caterpillar C32 (oker-geel zoals op de foto's, met luchtfilter, waterafscheiders, koelwaterleidingen, bedieningskast en geïsoleerde uitlaten), 2× keerkoppeling Masson MMW 4250, carterpomp, lekbak, vuile-olietank, voorsmeerpompen en leidingen, GS3, hoofdschakelbord met EMS, microgridkast, beunkoelers en ventilatie. Three.js zit in het bestand (geen internet nodig). |
 
 **Bediening (beide):** klik op een afsluiter om hem open/dicht te zetten. Afsluiter **1** (BB en SB) is een driewegkraan: *voorsmeren* (carter → voorsmeerpomp) of *vuile olie* (carter → carterpomp). Klik op een pomp om hem aan/uit te zetten. In 3D kan ook op de labels geklikt worden; slepen = draaien, rechts slepen = schuiven, scrollen = zoomen. Knoppen voor standaardaanzichten, vloerplaten en doorzichtige motoren.
 
-**Taken:** carter HM BB, carter HM SB, keerkoppeling BB, keerkoppeling SB, lekbak, of vrij oefenen. Met stappenplan, oranje hints, "Zet alles in doelstand" en "Ruststand".
+**Taken (8 + vrij oefenen):** carter HM BB leeg, carter HM SB leeg, keerkoppeling BB leeg, keerkoppeling SB leeg, lekbak leeg, carter GS3 leeg, verversen HM BB, verversen HM SB, of vrij oefenen. Met stappenplan, oranje hints, "Zet alles in doelstand" en "Ruststand".
 
 **Meldingen:** pomp gestart voordat alles klaarstaat, carterpomp droog, voorsmeerpomp droog of tegen dichte afsluiter, vuile-olietank (bijna) vol, lekbak leeg (open zuigeind).
 
@@ -74,7 +79,8 @@ Taken **Verversen HM BB / SB**, naar de gebruiksaanwijzing "C32 HOMO Verversen" 
 Knop "EMS-scherm" in het zijpaneel. Naar de foto's: tabbladen INFO, GENERATOREN, MACHINEKAMER VS 1-2 (nog geen foto), MACHINEKAMER AS 1-5 (opnieuw klikken = volgende pagina), DEKVERLICHTING, ALARM, COMMUNICATIE.
 - Werkend: **carterpomp START/STOP** (MK AS 4-5), **vuiloliepomp** (aanname: pompt de vuile-olietank leeg voor afgifte, indicatief 40 L/min), alarmpagina met de alarmen uit de simulatie (tijd van eerste melding, RESET ALARM wist de opgeloste), dekverlichting aan/uit.
 - **GENERATOREN** werkt: het black-outmodel uit `EMS_SCHERP_scenarios_Lennart.html` (Lennart van Dijkum; bron SI Blackout gecorrigeerd v2.pdf, rev. 1) is overgenomen in de opmaak van het EMS-paneel. START/STOP voor GS3, microgrid, asgenerator, GS1, GS2; synchronisatie en generatorovername AAN/UIT; groene/zwarte railen en schakelaars; STORING/COMAP rood. Onder het scherm: 11 scenario's (vaart, laden, lossen), Volgende stap, Herstelchecklist, Storingen, Open punten. Black-out en storingen komen in de alarmlijst. De **asgenerator zit op de BB-hoofdmotor**: alleen beschikbaar als HM BB draait; stopt HM BB terwijl de asgenerator het boordnet voedt → black-out → GS3 automatisch (p.2). Scenario 'Vaart' start HM BB. Startsituatie van de simulator: 'Haven • stilliggend op GS3' (aanname, niet uit de instructie). In 3D staat de asgenerator (grijze elektromotor met traanplaat afscherming) op de BB-keerkoppeling. Instructiemodel, geen gevalideerde PLC-logica.
-- Overige waarden (diepgang, tanks, ventilatoren) zijn **voorbeeldwaarden van de foto's**, geen simulatie.
+- **Ventilatie** (MK AS 5-5) werkt: zie het hoofdstuk Ventilatie machinekamer.
+- Overige waarden (diepgang, tanks) zijn **voorbeeldwaarden van de foto's**, geen simulatie.
 
 ## Gegevens
 In `bron/gegevens.js` (één plek voor 2D en 3D):
@@ -85,7 +91,7 @@ In `bron/gegevens.js` (één plek voor 2D en 3D):
 - `hm_stationair_rpm`, `hm_max_rpm`, `kk_reductie`, `draaiuren_bb`, `draaiuren_sb` (1975, van de foto): voor de bedieningskast.
 - Bij `null` rekent de simulator met een indicatieve waarde (keerkoppeling 40 L, lekbak 30 L, vuile-olietank 1000 L, pomp 20 L/min) en toont hij alleen %.
 
-**3D:** realistische weergave (omgevingslicht met reflecties, filmische belichting, afgeronde randen, verf- en traanplaattexturen, op een rustige lichte ondergrond zonder wanden). Afsluiters zijn echte kleppen met handwiel: groen = open, rood = dicht; bij de driewegkraan wijst de hendel naar de open uitgang. Vaste onderdelen worden bij het laden samengevoegd, zodat het ook op een eenvoudige pc vlot draait. Maten en plaatsing zijn **schematisch**, afgeleid van de 2D-tekening, niet opgemeten. De kleur van de keerkoppelingen (grijsblauw) is een aanname.
+**3D:** realistische weergave (omgevingslicht met reflecties, filmische belichting, afgeronde randen, verf- en traanplaattexturen, in een machinekamer met wanden, plafond en TL-verlichting naar de foto's). Afsluiters zijn echte kleppen met handwiel: groen = open, rood = dicht; bij de driewegkraan wijst de hendel naar de open uitgang. Vaste onderdelen worden bij het laden samengevoegd, zodat het ook op een eenvoudige pc vlot draait. Maten en plaatsing zijn **schematisch**, afgeleid van de 2D-tekening, niet opgemeten. De kleur van de keerkoppelingen (grijsblauw) is een aanname.
 
 **Aannames en open vragen** staan in het zijpaneel (BB/SB-volgorde, standen van afsluiter 1, ruststand, 2 en 3 BB in serie, persafsluiter voorsmeerpomp, voorsmeerpomp SB, aansluiting lekbak).
 
@@ -104,7 +110,7 @@ python3 vuilolie/bron/build.py
 | `schade.js` | Gedeeld: gevolgen van fouten (schade, plassen, rook). |
 | `geluid.js` | Gedeeld: geluid (Web Audio). |
 | `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
-| `zijpaneel.html` | Gedeeld zijpaneel. |
+| `zijpaneel.html` | Gedeeld zijpaneel, met naam/versie en de pagina *Over & updates* (lijst `UPD`: bij elke nieuwe versie aanvullen). |
 | `sim_template.html` | 2D-weergave (SVG). |
 | `sim3d_template.html` | 3D-weergave (three.js r147). |
 | `*.b64` | Pompplaatjes voor 2D, geknipt uit de tekening. |
@@ -116,3 +122,35 @@ python3 vuilolie/bron/build.py
 - Gevolgen: vanaf 45 °C een waarschuwing, vanaf 55 °C alarm (ook op de alarmpagina). Boven 50 °C haalt een hoofdmotor het volle toerental niet meer, en de luchtinlaattemperatuur op de bedieningskast loopt mee. Hoofdmotor draaien zonder ventilatie geeft een melding over luchttekort.
 - Bij een black-out vallen de ventilatoren uit en starten ze niet vanzelf. De herstelstappen "Ventilatie STOP" en "Ventilatie START" in het black-outmodel bedienen de ventilatoren ook.
 - 3D: de ventilatie-inlaat komt door het dek boven GS3 binnen (ventilator met draaiende rotor, toerental van ventilator achter). Er zijn drie aftakkingen: naar voren langs de DEIF-kast en het koelwatertankje van GS3, naar SB, en naar BB (voor de trap langs). Klik op het kanaal om het EMS op tabblad 5 te openen. De plaats van ventilator voor is nog onbekend; maten en loop van het kanaal zijn een aanname.
+
+## Updates
+Dezelfde lijst staat in het programma onder **ℹ Over**.
+
+**15 december 2026 · versie 1.0**
+- Naam van de maker, versie en de pagina *Over & updates* in het programma.
+- Overzichtsdocument (PDF) voor rederij en kantoor: wat het programma kan en oplevert, met ADN en CDNI.
+
+**11 december 2026**
+- Ventilatie machinekamer werkt (EMS MK AS 5-5): start, stop, toeren, automaat, rooster.
+- Machinekamertemperatuur met seizoenen; te warm geeft alarm en minder vermogen van de hoofdmotoren.
+- 3D: ventilatie-inlaat boven GS3 met aftakkingen naar BB, SB en voren.
+
+**10 december 2026**
+- 3D-machinekamer naar de foto's (wanden, plafond, TL, leidingen, geïsoleerde uitlaten, motordetails).
+- Geluid, opwarmen, koelwaterniveau, warme olie loopt sneller weg, vuil gasoliefilter, instructeur-storingen.
+- Trillende motoren, meters met wijzers, warmte boven de uitlaat, vuil en stickers, half doorzichtige vloerplaten, loopmodus (optie).
+- Hoofdschakelbord op vloerplaatniveau met kabels eronder en EMS-scherm op ooghoogte; Racor-filters hoger.
+- HT/LT-koelwater onder de platen naar de beunkoelers in de hoeken; GS3 op vloerplaatniveau met koelwater naar beunkoeler BB.
+- Microgridkast aan BB met twee deuren (gelijkrichter links, microgrid rechts) en eigen koelunit.
+- Correctie: ringen en kogelkraantjes van de Racor-filters op de juiste hoogte.
+
+**28 november 2026 · eerste versie**
+- Interactief schema met werkende afsluiters en pompen; carter hoofdmotor 138 L.
+- 3D-versie met C32-hoofdmotoren en Masson-keerkoppelingen; 2D en 3D delen de logica.
+- Werkende bedieningskast hoofdmotoren.
+- Verversen volgens C32 HOMO Verversen, onderhoudspaneel, vuile-olietank 1,3 m³.
+- Racor-voorfilters met kogelkraantjes; filters HM BB aan de buitenkant.
+- EMS-scherm (Weintek) met carterpomp en tabblad GENERATOREN met het black-outmodel; asgenerator op HM BB.
+- GS3 (Cat C4.4, fluisterkist) met lokaal DEIF-paneel; carter GS3 (11 L) leegpompen.
+- Fouten hebben zichtbare gevolgen (olie spuit, plassen, rook, schade).
+- Noodverlichting bij black-out.
