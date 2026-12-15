@@ -3,7 +3,7 @@
 Trainingssimulator vuile olie, hoofdmotoren en boordnet voor de **MTS Sumatra**.
 Gemaakt door **Lennart van Dijkum** · **versie 1.0** · december 2026.
 
-In beide simulators staat bovenaan het zijpaneel de naam van de maker en de versie, met de knop **ℹ Over**. Die opent de pagina *Over & updates*: wat het programma is, dat het een trainingsmiddel is (instructies aan boord gaan altijd voor) en alle updates per datum. Een overzicht voor rederij en kantoor staat in `Vuilolie_simulator_overzicht.pdf` (bron: `docs/overzicht.html`).
+In beide simulators staat bovenaan het zijpaneel klein "MTS Sumatra · versie 1.0" met de knop **ℹ Over**. Die opent de pagina *Over & updates*: wat het programma is, wie het gemaakt heeft (de naam staat alleen daar), dat het een trainingsmiddel is (instructies aan boord gaan altijd voor) en alle updates per datum. Een overzicht voor rederij en kantoor staat in `Vuilolie_simulator_overzicht.pdf` (bron: `docs/overzicht.html`).
 
 Twee losse HTML-bestanden, offline te openen in Chrome, Edge of Firefox:
 
@@ -110,7 +110,7 @@ python3 vuilolie/bron/build.py
 | `schade.js` | Gedeeld: gevolgen van fouten (schade, plassen, rook). |
 | `geluid.js` | Gedeeld: geluid (Web Audio). |
 | `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
-| `zijpaneel.html` | Gedeeld zijpaneel, met naam/versie en de pagina *Over & updates* (lijst `UPD`: bij elke nieuwe versie aanvullen). |
+| `zijpaneel.html` | Gedeeld zijpaneel, met versie en de pagina *Over & updates* (lijst `UPD`: bij elke nieuwe versie aanvullen). |
 | `sim_template.html` | 2D-weergave (SVG). |
 | `sim3d_template.html` | 3D-weergave (three.js r147). |
 | `*.b64` | Pompplaatjes voor 2D, geknipt uit de tekening. |
@@ -127,7 +127,7 @@ python3 vuilolie/bron/build.py
 Dezelfde lijst staat in het programma onder **ℹ Over**.
 
 **15 december 2026 · versie 1.0**
-- Naam van de maker, versie en de pagina *Over & updates* in het programma.
+- Pagina *Over & updates* in het programma (knop ℹ Over), met de naam van de maker.
 - Overzichtsdocument (PDF) voor rederij en kantoor: wat het programma kan en oplevert, met ADN en CDNI.
 
 **11 december 2026**

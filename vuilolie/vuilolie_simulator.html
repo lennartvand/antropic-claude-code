@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vuile olie MK-achter · Lennart van Dijkum</title>
+<title>Vuile olie MK-achter</title>
 <style>
   :root { --blue:#2e3192; --grn:#39b54a; --red:#ed1c24; --ink:#231f20; --panel:#f4f5f7; }
   * { box-sizing: border-box; }
@@ -75,10 +75,7 @@
     .pump:hover .phit { fill:rgba(46,49,146,.08); }
   </style></svg></div>
   <aside>
-    <div id="maker" style="display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:13px;line-height:1.3;padding:6px 8px;margin-bottom:6px;border:1px solid rgba(128,128,128,.35);border-radius:6px">
-      <span><b>MTS Sumatra</b> · vuile olie MK-achter<br>Gemaakt door <b>Lennart van Dijkum</b> · versie 1.0</span>
-      <button onclick="overOpen()" title="Over dit programma en alle updates">ℹ Over</button>
-    </div>
+    <div id="maker" style="display:flex;justify-content:flex-end;font-size:12px;opacity:.75;margin-bottom:4px"><span>MTS Sumatra · versie 1.0 · <button onclick="overOpen()" title="Over dit programma en alle updates" style="font-size:12px;padding:1px 6px">ℹ Over</button></span></div>
     <h2>Situatie</h2>
     <div class="btns" id="scnBtns">
       <button class="big" data-scn="cbb">Carter HM BB leeg</button>
@@ -158,12 +155,11 @@
       <li><b>Racor-voorfilters:</b> 3 per motor, tussen de motoren, 2 in gebruik + 1 standby. Werkwijze vervangen (aanname): beide kogelkraantjes dicht, element vervangen, kraantjes open. Moet het element eerst gevuld of ontlucht worden? Bij stilstaande of draaiende motor?</li>
       <li><b>Lekbak:</b> de zuigleiding eindigt open in de lekbak, zonder afsluiter. Trekt de pomp lucht als de lekbak leeg is?</li>
     </ul>
-    <div class="note" style="text-align:center;margin-top:10px">Gemaakt door <b>Lennart van Dijkum</b> · MTS Sumatra · versie 1.0 · <a href="#" onclick="overOpen();return false">Over &amp; updates</a></div>
     <script>
     (function(){
       var UPD=[
         ["15 december 2026 · versie 1.0",[
-          "Naam van de maker en deze pagina <b>Over &amp; updates</b> in het programma.",
+          "Pagina <b>Over &amp; updates</b> in het programma (knop ℹ Over bovenaan het zijpaneel).",
           "Overzichtsdocument (PDF) voor rederij en kantoor: wat het programma kan en wat het oplevert, met ADN en CDNI."]],
         ["11 december 2026",[
           "<b>Ventilatie machinekamer</b> werkt: EMS Machinekamer AS tabblad 5 met start, stop, toeren regelen, automaat en rooster.",
