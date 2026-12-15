@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Trainingssimulator Machinekamer Achter – MTS Sumatra</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#d7dde4; --accent:#1f4f8f; --accent2:#e3a400; --soft:#f1f5fa; --ok:#2f7d32; --warn:#9a5b00; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 10.4pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h2 { font-size: 17pt; color: var(--accent); margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: 2px solid var(--accent2); }
+  h3 { font-size: 11.5pt; margin: 4mm 0 1.5mm; }
+  p { margin: 0 0 2.5mm; }
+  ul { margin: 0 0 2.5mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  .pagina { page-break-after: always; }
+  .pagina:last-child { page-break-after: auto; }
+  .muted { color: var(--muted); }
+  .klein { font-size: 9pt; }
+
+  /* omslag */
+  .omslag { height: 263mm; display: flex; flex-direction: column; }
+  .omslag .band { background: var(--accent); color: #fff; padding: 12mm 12mm 10mm; border-radius: 3mm; }
+  .omslag .label { font-size: 9.5pt; letter-spacing: .12em; text-transform: uppercase; color: #ffd769; font-weight: 600; }
+  .omslag h1 { font-size: 27pt; margin: 3mm 0 3mm; }
+  .omslag .sub { font-size: 12.5pt; color: #dfe8f5; max-width: 150mm; }
+  .omslag img { width: 100%; border-radius: 3mm; margin-top: 7mm; border: 1px solid var(--line); }
+  .omslag .voet { margin-top: auto; display: flex; justify-content: space-between; color: var(--muted); font-size: 9.5pt; border-top: 1px solid var(--line); padding-top: 3mm; }
+
+  .kern { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0 5mm; }
+  .kern div { background: var(--soft); border-radius: 2mm; padding: 3mm; border-left: 3px solid var(--accent); }
+  .kern b { display: block; font-size: 15pt; color: var(--accent); line-height: 1.1; }
+  .kern span { font-size: 8.8pt; color: var(--muted); }
+
+  .kader { background: var(--soft); border-radius: 2mm; padding: 4mm 5mm; margin: 3mm 0 4mm; }
+  .kader.geel { background: #fff7e0; border-left: 3px solid var(--accent2); }
+
+  .waarde { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+  .waarde div { border: 1px solid var(--line); border-radius: 2mm; padding: 3mm 4mm; break-inside: avoid; }
+  .waarde h3 { margin-top: 0; color: var(--accent); }
+  .waarde p { margin: 0; font-size: 9.8pt; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9.1pt; line-height: 1.4; margin: 2mm 0 3mm; }
+  th { text-align: left; background: var(--accent); color: #fff; padding: 2mm 2.5mm; font-weight: 600; }
+  td { padding: 1.5mm 2.5mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  td:first-child { font-weight: 600; width: 34%; }
+
+  figure { margin: 0 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 2mm; display: block; }
+  figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 1.5mm; }
+  .twee { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: start; }
+
+  .stappen { counter-reset: s; list-style: none; padding: 0; }
+  .stappen li { counter-increment: s; position: relative; padding-left: 9mm; margin-bottom: 1.4mm; }
+  .stappen li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 6mm; height: 6mm; border-radius: 50%; background: var(--accent); color: #fff; font-size: 8.5pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .tag { display: inline-block; font-size: 8pt; padding: .3mm 2mm; border-radius: 3mm; font-weight: 600; }
+  .tag.ok { background: #e3f2e4; color: var(--ok); }
+  .tag.aan { background: #fff1d6; color: var(--warn); }
+</style>
+</head>
+<body>
+
+<!-- 1. OMSLAG -->
+<section class="pagina omslag">
+  <div class="band">
+    <div class="label">MTS Sumatra · Machinekamer achter</div>
+    <h1>Trainingssimulator<br>vuile olie, hoofdmotoren en boordnet</h1>
+    <div class="sub">Een interactieve 2D- en 3D-machinekamer waarin bemanning veilig kan oefenen met afsluiters, pompen, motoren, generatoren en storingen, zonder risico voor schip, mens of milieu.</div>
+  </div>
+  <img src="img/3d_overzicht.jpg" alt="3D-overzicht van de machinekamer achter">
+  <div class="voet"><span>Informatie voor beleidsmakers en belanghebbenden</span><span>December 2026 · concept</span></div>
+</section>
+
+<!-- 2. SAMENVATTING -->
+<section class="pagina">
+  <h2>In één oogopslag</h2>
+  <p>De simulator is een werkend model van de machinekamer achter van de MTS Sumatra. Het programma is opgebouwd vanuit de eigen tekening van het vuile-oliesysteem, foto's van de bedieningspanelen aan boord, de verversinstructie van de Caterpillar C32 en de eigen black-outinstructie. Je bedient alles zoals aan boord: je zet afsluiters om, start pompen, start en stopt motoren, ververst olie en vangt een black-out op. Het programma reageert daar realistisch op, ook als je een fout maakt.</p>
+
+  <div class="kern">
+    <div><b>2D + 3D</b><span>schema en driedimensionale machinekamer, dezelfde bediening</span></div>
+    <div><b>9</b><span>oefensituaties met stappenplan, plus vrij oefenen</span></div>
+    <div><b>12</b><span>scenario's voor generatoren en black-out</span></div>
+    <div><b>0</b><span>installatie, licenties of internet nodig</span></div>
+  </div>
+
+  <h3>Waarom dit waardevol is</h3>
+  <ul>
+    <li><b>Veiliger leren.</b> Fouten die aan boord schade, olielekkage of motorschade geven, maak je hier zonder gevolgen. Je ziet wel meteen wat er zou gebeuren.</li>
+    <li><b>Sneller inwerken.</b> Nieuwe bemanning leert de machinekamer en de procedures kennen voordat ze aan boord zijn, en weet daardoor sneller "waar staat wat".</li>
+    <li><b>Kennis vastleggen.</b> De werkwijze die nu in de hoofden van ervaren collega's zit, staat vast in een stappenplan dat iedereen op dezelfde manier oefent.</li>
+    <li><b>Voorbereid op noodsituaties.</b> Een black-out of uitvallende generator kun je oefenen wanneer je wilt, en niet pas als het echt gebeurt.</li>
+    <li><b>Lage drempel, lage kosten.</b> Eén bestand dat op elke laptop of tablet werkt. Het programma verstuurt geen gegevens en heeft geen abonnement nodig.</li>
+  </ul>
+
+  <div class="kader geel">
+    <b>Status.</b> Het programma is een werkend concept, gemaakt aan boord en getoetst aan foto's en instructies van het schip. Een deel van de maten, inhouden en waarden is nog geschat. Daarom is het nu geschikt om mee te oefenen en procedures te leren, maar het vervangt geen officiële instructies, fabrieksvoorschriften of certificering. Op de laatste pagina staat wat nodig is om het verder te brengen.
+  </div>
+</section>
+
+<!-- 3. WAARDE -->
+<section class="pagina">
+  <h2>Wat het oplevert</h2>
+  <p>De waarde zit niet in het programma zelf, maar in wat het voorkomt en wat het mogelijk maakt. Hieronder staat per onderwerp wat de simulator kan betekenen.</p>
+  <div class="waarde">
+    <div><h3>Veiligheid van mensen</h3><p>Oefenen met hete olie, draaiende motoren en drukleidingen gebeurt eerst op het scherm. Bij een verkeerde handeling ziet de cursist de olienevel, rook of de motor die vastloopt, zonder dat iemand gevaar loopt.</p></div>
+    <div><h3>Voorkomen van motorschade</h3><p>Starten zonder olie, droog draaien, een vergeten vuldop of een vervuild filter: de simulator laat de gevolgen zien. Dit zijn juist de fouten die aan boord tot dure reparaties en stilstand leiden.</p></div>
+    <div><h3>Milieu en ADR</h3><p>Het vuile-oliesysteem gaat over het veilig afvoeren van afgewerkte olie. Wie het systeem begrijpt, zet afsluiters goed en voorkomt overlopen, lekken en olie in de bilge.</p></div>
+    <div><h3>Bedrijfszekerheid</h3><p>De black-outscenario's volgen de eigen instructie van het schip. Bemanning leert in welke volgorde generatoren, microgrid, ventilatie en andere systemen weer bijkomen, zodat herstel na een storing sneller en zonder fouten gaat.</p></div>
+    <div><h3>Inwerken en opleiden</h3><p>Een nieuwe collega kan zelfstandig rondkijken in 3D, de panelen leren kennen en de stappenplannen doorlopen. Dat bespaart begeleidingstijd van ervaren collega's aan boord.</p></div>
+    <div><h3>Eenduidige werkwijze</h3><p>Iedereen oefent hetzelfde stappenplan. Dat maakt het makkelijker om werkwijzen af te stemmen, te toetsen en bij te werken als er iets verandert.</p></div>
+    <div><h3>Kennisborging</h3><p>Praktijkkennis van de bemanning (waar zit wat, wat is de juiste stand, wat zijn de valkuilen) wordt vastgelegd in een hulpmiddel dat blijft bestaan als mensen wisselen.</p></div>
+    <div><h3>Communicatie met de wal</h3><p>Ook voor kantoor, technische dienst, verzekeraar of inspectie is het een helder middel om te laten zien hoe het systeem werkt en hoe de bemanning wordt voorbereid.</p></div>
+  </div>
+</section>
+
+<!-- 4. MOGELIJKHEDEN -->
+<section class="pagina">
+  <h2>Wat het programma kan</h2>
+  <p>Alle onderdelen zijn interactief: je klikt op een afsluiter, pomp, kast of scherm en bedient het. Het 2D-schema en de 3D-machinekamer gebruiken dezelfde rekenlogica.</p>
+  <table>
+    <tr><th>Onderdeel</th><th>Wat je ermee doet</th></tr>
+    <tr><td>Vuile-oliesysteem</td><td>Carters van de hoofdmotoren, keerkoppelingen, lekbak en de carter van GS3 leegpompen via de carterpomp naar de vuile-olietank (1,3 m³). De olie stroomt zichtbaar door de leidingen, de tanks lopen leeg en vol.</td></tr>
+    <tr><td>Oefensituaties met stappenplan</td><td>9 situaties, waaronder carter BB/SB leeg, keerkoppeling BB/SB leeg, lekbak leeg, carter GS3 leeg en verversen HM BB/SB. Het programma geeft aan wat nog moet veranderen en controleert elke stap.</td></tr>
+    <tr><td>Hoofdmotoren (Caterpillar C32)</td><td>Bedieningskast zoals aan boord (5 schermpagina's), starten, stoppen, noodstop, brughendel. Oliedruk, temperaturen, toerental en belasting reageren op wat je doet.</td></tr>
+    <tr><td>Onderhoud en verversen</td><td>Verversprocedure volgens de C32-instructie: vuldop, peilstok, oliefilters, gasoliefilters, carterdampfilters, bijvullen. Interval van 1000 draaiuren, met de draaiuren per motor.</td></tr>
+    <tr><td>Racor-voorfilters</td><td>3 filters per motor (2 in gebruik, 1 standby), elk met kogelkraantjes. Verkeerde stand of een vervuild filter geeft brandstoftekort en minder toeren.</td></tr>
+    <tr><td>EMS-scherm (Weintek)</td><td>Zeven tabbladen naar de foto's aan boord. Werkend: generatoren, carterpomp en vuiloliepomp, ventilatie, alarmen met reset en dekverlichting.</td></tr>
+    <tr><td>Generatoren en black-out</td><td>12 scenario's volgens de eigen black-outinstructie: haven, vaart, laden en lossen, met uitval van GS1, GS2, GS3 en de asgenerator. Inclusief herstelchecklist en storingen.</td></tr>
+    <tr><td>GS3 (Caterpillar C4.4)</td><td>Fluisterkist met eigen DEIF-paneel: AUTO, handbediening, start, stop, noodstop en alarm-reset.</td></tr>
+    <tr><td>Noodverlichting</td><td>Zonder boordnetbron wordt de machinekamer schemerig en branden alleen de noodlampen. Je ziet wat op de accu blijft werken en wat uitvalt.</td></tr>
+    <tr><td>Ventilatie en temperatuur</td><td>Ventilatoren starten, stoppen en in toeren regelen. De machinekamer warmt op door de motoren, en in de zomer zonder goede ventilatie wordt het te warm. Dan volgen een alarm en vermogensverlies.</td></tr>
+    <tr><td>Schade en storingen</td><td>Olienevel bij een ontbrekend filter, rook en motorschade bij droog draaien, olieplassen. De instructeur kan storingen inzetten, zoals te weinig koelwater of een vuil filter.</td></tr>
+    <tr><td>Machinekamer in 3D</td><td>Motoren, keerkoppelingen, schakelbord met EMS, beunkoelers, microgridkast met deuren die open kunnen, ventilatiekanalen, vloerplaten, trap en uitlaten. Optioneel met geluid en een loopmodus op ooghoogte.</td></tr>
+  </table>
+</section>
+
+<!-- 5. BEELDEN -->
+<section class="pagina">
+  <h2>Zo ziet het eruit</h2>
+  <figure><img src="img/3d_motor.jpg" alt=""><figcaption>3D: hoofdmotor met bedieningskast, het hoofdschakelbord met het EMS-scherm en de Racor-filters. Alles waar je op kunt klikken is te bedienen.</figcaption></figure>
+  <div class="twee">
+    <figure><img src="img/2d_schema.jpg" alt=""><figcaption>2D-schema van het vuile-oliesysteem, naar de eigen tekening, met het stappenplan rechts.</figcaption></figure>
+    <figure><img src="img/kast.jpg" alt=""><figcaption>Bedieningskast van de hoofdmotor, nagemaakt naar foto's van het scherm aan boord.</figcaption></figure>
+  </div>
+</section>
+
+<section class="pagina">
+  <h2>Zo ziet het eruit (vervolg)</h2>
+  <div class="twee">
+    <figure><img src="img/ems_gen.jpg" alt=""><figcaption>EMS, tabblad Generatoren: black-outscenario's volgens de instructie van het schip.</figcaption></figure>
+    <figure><img src="img/ems_vent.jpg" alt=""><figcaption>EMS, tabblad Machinekamer AS 5-5: ventilatoren starten en regelen, met de temperatuur van de machinekamer.</figcaption></figure>
+    <figure><img src="img/onderhoud.jpg" alt=""><figcaption>Onderhoudspaneel van de hoofdmotor: filters, peilstok, vuldop, koelwater en Racor.</figcaption></figure>
+    <figure><img src="img/gs3.jpg" alt=""><figcaption>Lokaal DEIF-paneel van GS3, nagemaakt naar foto's.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 6. GEBRUIK -->
+<section class="pagina">
+  <h2>Hoe een oefening werkt</h2>
+  <p>Een voorbeeld: <b>de carter van hoofdmotor BB leegpompen</b>.</p>
+  <ol class="stappen">
+    <li>De cursist kiest de situatie. Het programma begint in de ruststand en laat in oranje zien wat er moet veranderen.</li>
+    <li>Het stappenplan vraagt eerst te controleren dat de motor stilstaat en de voorsmeerpomp uit is.</li>
+    <li>De cursist haalt de vuldop eraf. Wordt dat vergeten, dan ontstaat er vacuüm en zuigt de pomp nauwelijks. Het programma meldt dat.</li>
+    <li>De afsluiters gaan in de juiste stand. Staat er een te veel open, dan zuigt de pomp uit meerdere plekken tegelijk. Ook dat wordt gemeld.</li>
+    <li>De carterpomp wordt gestart via de knop of via het EMS-scherm. De olie stroomt zichtbaar naar de vuile-olietank.</li>
+    <li>Is de carter leeg, dan meldt het programma dat de pomp droog draait. De cursist stopt de pomp en zet alles terug in de ruststand.</li>
+    <li>Het programma bevestigt dat de taak klaar is en laat zien hoeveel liter is verpompt.</li>
+  </ol>
+
+  <h3>Toepassingen</h3>
+  <table>
+    <tr><th>Waar</th><th>Hoe</th></tr>
+    <tr><td>Inwerken nieuwe bemanning</td><td>Zelfstandig de machinekamer verkennen en de vaste handelingen oefenen voor de eerste reis.</td></tr>
+    <tr><td>Periodiek oefenen aan boord</td><td>Black-out- en storingsscenario's oefenen zonder het schip te verstoren, bijvoorbeeld bij een wachtwissel of in een rustig moment.</td></tr>
+    <tr><td>Instructie en toetsing</td><td>De instructeur zet storingen in en kijkt of de cursist ze herkent en goed oplost.</td></tr>
+    <tr><td>Kantoor en de wal</td><td>Uitleg aan technische dienst, beleidsmakers, verzekeraar of inspectie, met het echte schip als voorbeeld.</td></tr>
+    <tr><td>Andere schepen</td><td>Dezelfde opzet is te gebruiken voor andere systemen en schepen. Eerder is op dezelfde manier een ballastsimulator gemaakt.</td></tr>
+  </table>
+</section>
+
+<!-- 7. TECHNIEK, STATUS, VERVOLG -->
+<section class="pagina">
+  <h2>Techniek, status en vervolg</h2>
+  <h3>Techniek en beheer</h3>
+  <ul>
+    <li>Twee losse HTML-bestanden: een 2D-versie (ongeveer 0,2 MB) en een 3D-versie (ongeveer 0,9 MB). Ze openen in een gewone webbrowser op laptop, pc of tablet.</li>
+    <li>Er is geen installatie nodig en geen internetverbinding. Het programma verstuurt geen gegevens en gebruikt geen accounts.</li>
+    <li>Er zijn geen licentiekosten. De 3D-weergave gebruikt de open-source bibliotheek three.js.</li>
+    <li>Broncode in versiebeheer (git); inhouden en intervallen staan in één gegevensblok en zijn eenvoudig aan te passen.</li>
+  </ul>
+
+  <h3>Wat al klopt en wat nog geschat is</h3>
+  <table>
+    <tr><th>Onderwerp</th><th>Stand</th></tr>
+    <tr><td>Indeling vuile-oliesysteem</td><td><span class="tag ok">volgens tekening</span> naar de eigen tekening van het schip</td></tr>
+    <tr><td>Bedieningskast, EMS, DEIF-paneel</td><td><span class="tag ok">volgens foto's</span> nagemaakt naar foto's aan boord</td></tr>
+    <tr><td>Verversen C32 en black-outprocedure</td><td><span class="tag ok">volgens instructie</span> op basis van de eigen instructies</td></tr>
+    <tr><td>Carterinhoud HM, vuile-olietank, interval</td><td><span class="tag ok">opgegeven</span> 138 L, 1,3 m³ en 1000 uur</td></tr>
+    <tr><td>Inhoud keerkoppelingen en lekbak, pompcapaciteit</td><td><span class="tag aan">aanname</span> nog op te zoeken</td></tr>
+    <tr><td>Maten van de machinekamer en plaats van sommige onderdelen</td><td><span class="tag aan">aanname</span> deels opgegeven door de bemanning, rest geschat</td></tr>
+    <tr><td>Meetwaarden, temperaturen en tempo</td><td><span class="tag aan">indicatief</span> realistisch gedrag, maar geen gemeten gegevens</td></tr>
+  </table>
+
+  <div class="kader geel"><b>Belangrijk.</b> De simulator is een leer- en oefenmiddel. De waarden zijn indicatief en het model is niet gevalideerd door de fabrikant of een klassebureau. Aan boord gelden altijd de officiële instructies en de voorschriften van de fabrikant.</div>
+
+  <h3>Voorgestelde vervolgstappen</h3>
+  <ol class="stappen">
+    <li><b>Validatie:</b> een hoofdwerktuigkundige loopt de stappenplannen en scenario's na en geeft akkoord.</li>
+    <li><b>Gegevens aanvullen:</b> echte maten, inhouden en de plaats van de afsluiters, met foto's of de bouwtekening.</li>
+    <li><b>Pilot:</b> een paar nieuwe en ervaren bemanningsleden laten oefenen en hun bevindingen verzamelen.</li>
+    <li><b>Inbedden:</b> opnemen in het inwerkprogramma en in de periodieke oefeningen aan boord.</li>
+    <li><b>Uitbreiden:</b> dezelfde aanpak voor andere systemen (ballast, brandstof, koelwater) en voor andere schepen van de vloot.</li>
+  </ol>
+</section>
+
+</body>
+</html>
