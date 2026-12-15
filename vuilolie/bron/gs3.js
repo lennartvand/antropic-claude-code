@@ -4,9 +4,9 @@
    Werkend: 3 schermpagina's (pijltjes), START/STOP (in MAN), AUTO/MAN,
    POWER ON/OFF, NOODSTOP, ALARM RESET. Gekoppeld aan GS3 in het EMS.
    Waarden zijn een simulatie (stilstandwaarden van de foto's).
-   Bevestigd: draaikolkje = AUTOMAAT (groen ledje). Aannames: in AUTO ("REMOTE") wordt GS3 vanuit het EMS bediend, in MAN
+   Bevestigd: draaikolkje = AUTOMAAT (groen ledje), ⇄ = handbediening (MAN), POWER OFF stopt GS3. Aanname: in AUTO ("REMOTE") wordt GS3 vanuit het EMS bediend, in MAN
    met de knoppen op het paneel; het sleutelschakelaartje is het slot
-   van de kast (bevestigd); POWER OFF zet de regelaar uit en stopt GS3.
+   van de kast (bevestigd).
    ===================================================================== */
 (function () {
 const D = window.GS3D = { power:true, auto:true, nood:false, latch:false, pagina:0, rpm:0, pOil:0, tCool:46, tFuel:41, tIn:45, boost:0, fuel:0,
