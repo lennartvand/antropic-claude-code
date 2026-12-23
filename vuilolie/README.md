@@ -31,6 +31,13 @@ Naar de foto's: grijs geverfde bodem, witte wanden en plafond met verstijvingen,
 - **Loopmodus** (optie, vinkje in de bovenbalk): rondlopen op ooghoogte met W/A/S/D of pijltjes (Shift = sneller, slepen = rondkijken, knoppen voor touch); je botst tegen motoren, kasten en wanden. Een standaardaanzicht kiezen zet de loopmodus uit.
 - **Gedrag**: koude motor zwaar belasten → waarschuwing (eerst opwarmen tot ±60 °C); koelwaterniveau (onderhoudspaneel) te laag → temperatuur loopt op, stop bij 104 °C; warme olie is dunner en wordt sneller weggepompt; vervuild gasoliefilter (oud filter na het interval, of instructeur) → lage brandstofdruk, haalt het volle toerental niet. Instructeur-menu "Storing inzetten…" in het zijpaneel.
 
+## Beeldkwaliteit en snelheid (3D)
+Alles staat in `bron/beeld.js`.
+- **Keuze "Beeld"** in de bovenbalk: *Automatisch* (standaard) verlaagt eerst de scherpte en dan de effecten als het beeld onder ±48 per seconde zakt, en probeert later weer hoger; *Maximaal* houdt alles aan; *Snel* is voor een trage computer.
+- **Beeld:** spiegelingen van de machinekamer zelf (TL-buizen, wanden, platen), contactschaduw in hoeken en onder onderdelen (AO), zachte schaduw van 4096 × 4096, slijtage en stof in verf en metaal, lichte gloed rond lampen en 4× randverzachting. Zonder WebGL2 valt het terug op gewoon tekenen.
+- **Snelheid:** vaste onderdelen zijn per bewegend deel samengevoegd (klikbare onderdelen blijven onzichtbaar bestaan op laag 1), eerst wordt alleen de diepte getekend, de schaduw wordt alleen vernieuwd als er iets verandert, en noodlampen die uit zijn kosten geen rekentijd.
+- **Let op bij uitbreiden:** iets dat beweegt, verdwijnt of van kleur verandert, moet in de lijsten `W` (bewegend deel), `los` of `vm` (materiaal) bij de aanroep van `samenvoegen` in `sim3d_template.html`. Werpt het schaduw, zet het dan ook in de functie bij `maakBeeld`.
+
 ## GS3 (3D)
 Caterpillar C4.4 (64,4 kVA) in een fluisterkist, tussen de schroefas van HM SB en de trap, met ±90 cm vrije ruimte naar de trap. Statuslampjes volgen het EMS (groen = in bedrijf, rood = storing); klik op GS3 opent het EMS op GENERATOREN. De lekbak staat nu onder de trap. Kist wit. Maten (2,2 × 1,0 × 1,35 m) zijn aannames.
 
@@ -110,6 +117,7 @@ python3 vuilolie/bron/build.py
 | `schade.js` | Gedeeld: gevolgen van fouten (schade, plassen, rook). |
 | `geluid.js` | Gedeeld: geluid (Web Audio). |
 | `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
+| `beeld.js` | Alleen 3D: beeldkwaliteit, samenvoegen, automatische kwaliteit. |
 | `zijpaneel.html` | Gedeeld zijpaneel, met versie en de pagina *Over & updates* (lijst `UPD`: bij elke nieuwe versie aanvullen). |
 | `sim_template.html` | 2D-weergave (SVG). |
 | `sim3d_template.html` | 3D-weergave (three.js r147). |
@@ -125,6 +133,10 @@ python3 vuilolie/bron/build.py
 
 ## Updates
 Dezelfde lijst staat in het programma onder **ℹ Over**.
+
+**23 december 2026**
+- 3D-beeld vernieuwd (spiegelingen, contactschaduw, scherpere schaduwen, contrast, slijtage) en ongeveer 80 % minder tekenopdrachten per beeld.
+- Keuze "Beeld" in de bovenbalk: Automatisch, Maximaal of Snel.
 
 **15 december 2026 · versie 1.0**
 - Pagina *Over & updates* in het programma (knop ℹ Over), met de naam van de maker.

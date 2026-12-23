@@ -104,6 +104,7 @@
       <label title="Geïsoleerde uitlaten boven de motoren"><input type="checkbox" id="chkUitlaat" checked> Uitlaten</label>
       <label title="Carters en vuile-olietank doorzichtig, zodat je het oliepeil ziet"><input type="checkbox" id="chkPeil" checked> Peilen zien</label>
       <label><input type="checkbox" id="chkLabels" checked> Namen</label>
+      <label title="Automatisch: zo mooi als kan terwijl het vloeiend blijft. Maximaal: altijd alles aan. Snel: voor een trage computer.">Beeld <select id="selBeeld" style="padding:0 2px;font-size:13px"><option value="auto">Automatisch</option><option value="max">Maximaal</option><option value="snel">Snel</option></select></label>
     </div>
     <div id="titel3d"><b>Vuile olie MK-achter · 3D</b><br>Slepen = draaien · rechts slepen = schuiven · scrollen = zoomen<br>Klik op een afsluiter of pomp om te bedienen. Maten en plaatsing zijn schematisch.</div>
     <div id="tip"></div>
@@ -116,7 +117,6 @@ __ZIJPANEEL__
 
 <script>__THREE__</script>
 <script>__ORBIT__</script>
-<script>__ROOMENV__</script>
 <script>__RBOX__</script>
 <script>__BGU__</script>
 <script id="gegevens">
@@ -144,23 +144,25 @@ __GS3__
 __GELUID__
 </script>
 <script>
+__BEELD__
+</script>
+<script>
 /* =====================================================================
    3D-WEERGAVE. Assen: x = vooruit (motoren voor, keerkoppelingen achter),
    y = omhoog, z = naar SB. Maten in meters, schematisch.
    ===================================================================== */
 const stage = document.getElementById("stage"), canvas = document.getElementById("c");
 let renderer;
-try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); }
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:!window.WebGL2RenderingContext, powerPreference:"high-performance"}); }
 catch (e) { document.getElementById("geenWebgl").style.display="flex"; throw e; }
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.9;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xdfe4ea);
-{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture; pm.dispose(); }
+scene.environment = omgeving(renderer);
 const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.12;
@@ -169,7 +171,7 @@ controls.maxPolarAngle = Math.PI*0.495; controls.minDistance = 1.5; controls.max
 const hemi = new THREE.HemisphereLight(0xfff6e8, 0x5d6670, 0.2); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.1);      // als de TL-verlichting boven in de machinekamer
 sun.position.set(2.5, 9, 3.5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(Math.min(4096, renderer.capabilities.maxTextureSize), Math.min(4096, renderer.capabilities.maxTextureSize)); sun.shadow.radius = 2.2;   // wordt alleen bij verandering opnieuw getekend
 Object.assign(sun.shadow.camera, {left:-7,right:7,top:6,bottom:-6,near:1,far:25});
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0xdde6ff, 0.35); fill.position.set(-6,4,-5); scene.add(fill);
@@ -178,7 +180,7 @@ const fill = new THREE.DirectionalLight(0xdde6ff, 0.35); fill.position.set(-6,4,
 function canvasTex(w, h, draw, rep=[1,1], srgb=true) {
   const c = document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d"), w, h);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep);
-  if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+  if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); return t;
 }
 function ruis(x, w, h, basis, n, amp, rmin, rmax) {   // zachte vlekken
   x.fillStyle = basis; x.fillRect(0,0,w,h);
@@ -186,9 +188,9 @@ function ruis(x, w, h, basis, n, amp, rmin, rmax) {   // zachte vlekken
     const g = x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,`rgba(${v},${v},${v},${amp})`); g.addColorStop(1,`rgba(${v},${v},${v},0)`);
     x.fillStyle = g; x.fillRect(px-r,py-r,2*r,2*r); }
 }
-const RUIS = canvasTex(256,256,(x,w,h)=>ruis(x,w,h,"#8a8a8a",500,0.12,4,30),[2,2],false);
+const RUIS = canvasTex(512,512,(x,w,h)=>ruis(x,w,h,"#8a8a8a",1400,0.12,4,46),[2,2],false);
 const KORREL = canvasTex(128,128,(x,w,h)=>{ const id=x.createImageData(w,h); for (let i=0;i<w*h;i++){ const v=118+Math.random()*20|0; id.data.set([v,v,v,255],i*4);} x.putImageData(id,0,0); },[4,4],false);
-const TRAAN = canvasTex(128,128,(x,w,h)=>{      // traanplaat (bump)
+const TRAAN = canvasTex(512,512,(x,w,h)=>{ x.scale(w/128,h/128); w=h=128;     // traanplaat (bump)
   x.fillStyle="#808080"; x.fillRect(0,0,w,h);
   for (let i=0;i<4;i++) for (let j=0;j<4;j++) { x.save(); x.translate(i*32+16,j*32+16); x.rotate(((i+j)%2?1:-1)*Math.PI/4);
     const g=x.createLinearGradient(-12,0,12,0); g.addColorStop(0,"#9a9a9a"); g.addColorStop(0.5,"#e0e0e0"); g.addColorStop(1,"#9a9a9a");
@@ -299,9 +301,11 @@ window.LAMPEN = new THREE.Group(); scene.add(LAMPEN);     // alles tegen het dek
   }
   window.PLATEN = g; g.visible = true;
 }
+const TRAPMAT = [];
 { // trap van de vloerplaten naar boven; de carterpomp en de lekbak zitten eronder
   const g = new THREE.Group(); scene.add(g);
   const m = new THREE.MeshStandardMaterial({color:0x9aa1a8, roughness:0.4, metalness:0.8, roughnessMap:RUIS, transparent:true, opacity:0.55, depthWrite:false});
+  TRAPMAT.push(m);
   const x0=-2.5, x1=-4.3, y0=1.0, y1=3.2, z0=-1.25, z1=-0.35, n=10;
   const len = Math.hypot(x1-x0,y1-y0), ang = Math.atan2(y1-y0, x1-x0);
   for (const z of [z0,z1]) { const s = mesh(box(len,0.16,0.03), m, V3((x0+x1)/2,(y0+y1)/2,z), g); s.rotation.z = ang; }
@@ -990,7 +994,7 @@ pomp("VS","Voorsmeerpomp SB",[0.95,0.3,2.6],"+x",[1.2,0.62,2.75]);
     const kanaal = (x0,x1,z0,z1) => { const k = mesh(box(Math.abs(x1-x0)||wk, hk, Math.abs(z1-z0)||wk), kok, V3((x0+x1)/2, yk, (z0+z1)/2), G);
       const lang = Math.abs(x1-x0) > Math.abs(z1-z0), L = Math.max(Math.abs(x1-x0), Math.abs(z1-z0));
       for (let i=0.5;i<L;i+=1.0) mesh(lang ? box(0.03, hk+0.02, wk+0.02) : box(wk+0.02, hk+0.02, 0.03), naad, V3(lang ? Math.min(x0,x1)+i : (x0+x1)/2, yk, lang ? (z0+z1)/2 : Math.min(z0,z1)+i), G); };
-    mesh(box(0.56, 0.3, 0.56), kok, V3(xp, RH-0.15, zp), G);                       // plenum met de ventilator, tegen het dek
+    mesh(box(0.56, 0.275, 0.56), kok, V3(xp, RH-0.1625, zp), G);                       // plenum met de ventilator, tegen het dek
     mesh(box(0.72, 0.02, 0.72), naad, V3(xp, RH-0.01, zp), G);                     // dekdoorvoer
     mesh(cylY(0.2, 0.06, 28), MAT.donker, V3(xp, RH-0.32, zp), G);                  // ventilatorhuis onderkant
     const rotor = new THREE.Group(); rotor.position.set(xp, RH-0.36, zp); G.add(rotor);
@@ -1095,7 +1099,7 @@ const NOOD = (() => {
     [V3(-3.9, 2.9, 1.9), false],   // bij GS3 / carterpomp
   ];
   const kap = std(0xf2f2ee, {r:0.5, m:0.1});
-  const lamp = []; const uit = new THREE.Color(0xdcdcd4), aan = new THREE.Color(0xfff6d8);
+  const delen = [], lamp = []; const uit = new THREE.Color(0xdcdcd4), aan = new THREE.Color(0xfff6d8);
   const bord = (() => { const c = document.createElement("canvas"); c.width = 256; c.height = 96; const x = c.getContext("2d");
     x.fillStyle = "#119a3c"; x.fillRect(0,0,256,96); x.fillStyle = "#fff"; x.font = "bold 40px Arial"; x.fillText("⇧ UITGANG", 18, 62);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })();
@@ -1110,11 +1114,11 @@ const NOOD = (() => {
       const b2 = b.clone(); b2.position.x = -0.18; b2.rotation.y = -Math.PI/2; g.add(b2); }
     const L = new THREE.PointLight(0xffefc8, 0, 3.2, 2); L.position.set(p.x, p.y - 0.15, p.z); scene.add(L);
     g.traverse(o => { if (o.isMesh) o.userData.dyn = true; });
-    lamp.push({glas, L, bm});
+    lamp.push({glas, L, bm}); g.traverse(o => { if (o.isMesh) delen.push(o); });
   }
   let mats = null, f = 1;   // f = 1: normaal licht, 0.15: noodverlichting
   const achter = new THREE.Color(0xdfe4ea), donker = new THREE.Color(0x1b1f26);
-  return { update(dt) {
+  return { delen, update(dt) {
     if (!mats) { mats = []; scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && !m._nood) { m._nood = true; mats.push([m, m.envMapIntensity]); } }); }
     const doel = (window.BOORDNET && !BOORDNET()) ? 0.04 : 1;
     f += (doel - f) * Math.min(1, dt * 2.5);
@@ -1122,6 +1126,7 @@ const NOOD = (() => {
     for (const [m, e] of mats) m.envMapIntensity = e * (0.02 + 0.98 * f);
     renderer.toneMappingExposure = 0.9 * (0.45 + 0.55 * f);
     scene.background.copy(achter).lerp(donker, 1 - f);
+    BEELD.donker = 1 - f;
     TLMAT.emissiveIntensity = 1.3 * Math.max(0, (f - 0.04) / 0.96);
     const n = Math.max(0, (1 - f) / 0.96);
     for (const l of lamp) { l.L.intensity = 1.1 * n; l.glas.emissiveIntensity = 1.4 * n; if (l.bm) l.bm.emissiveIntensity = 0.25 + 0.9 * n; }
@@ -1208,7 +1213,7 @@ VIEW.render = function(hints, dt) {
   if (LOOP.aan) LOOP.stap(dt); else controls.update();
   LAMPEN.visible = KAMER.visible && camera.position.y < RH - 0.1;
   UITLAAT.children.forEach(o => { if (o.userData.ophang) o.visible = LAMPEN.visible; });
-  renderer.render(scene, camera);
+  BEELD.teken();
   // labels plaatsen
   const w = stage.clientWidth, h = stage.clientHeight, v = new THREE.Vector3();
   if ((frameNr++ % 3) === 0) for (const L of LABELS) {          // label achter een motor? dan vager
@@ -1229,6 +1234,12 @@ const VIEWS = {
   sb:    [V3(-0.6,2.8,7.2), V3(-0.6,0.7,0)],
 };
 let camAnim = null;
+const BEELD = maakBeeld(renderer, scene, camera, () => {   // verandert dit, dan wordt de schaduw opnieuw getekend
+  let s = `${KAMER.visible}${LAMPEN.visible}${SCHAKELBORD.visible}${UITLAAT.visible}${ENGINE_MATS[0].transparent}${PEIL_MATS[0].transparent}`;
+  for (const k of ["BB","SB"]) { const D = OND3[k]; for (const q of [...D.olie, ...D.gas, ...D.damp, D.vuldop]) s += q.visible ? 1 : 0; s += D.schak.rotation.z.toFixed(1); for (const r of D.racor) s += r.voor.hd.rotation.y.toFixed(1) + r.achter.hd.rotation.y.toFixed(1); }
+  for (const v of Object.values(VALVES)) s += v.pos || ""; for (const d of Object.values(MGDEUR)) s += d.hoek.toFixed(2);
+  return s; });
+document.getElementById("selBeeld").onchange = e => { BEELD.kies(e.target.value); e.target.blur(); };
 /* ---------- loopmodus (optie): rondlopen op ooghoogte, met botsen tegen motoren, kasten en wanden ---------- */
 const LOOP = (() => {
   const L = { aan:false, yaw:0, pitch:-0.15, toets:new Set(), pad:new Set() };
@@ -1275,7 +1286,7 @@ function zetView(k, direct) {
 }
 document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>zetView(b.dataset.v));
 zetView("over", true);
-function resize() { const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+function resize() { const w=stage.clientWidth, h=stage.clientHeight; BEELD.zetMaat(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(stage); resize();
 
 /* ---------- schakelaars ---------- */
@@ -1293,7 +1304,8 @@ document.getElementById("chkDoor").onchange = e => {
 
 /* ---------- klikken en aanwijzen ---------- */
 function deurMG(k) { const d = MGDEUR[k]; if (d) d.open = !d.open; }
-const ray = new THREE.Raycaster(), muis = new THREE.Vector2(), tip = document.getElementById("tip");
+const ray = new THREE.Raycaster(); ray.layers.enable(1);   // laag 1: klikbaar, samengevoegd getekend
+const muis = new THREE.Vector2(), tip = document.getElementById("tip");
 function raak(ev) {
   const r = canvas.getBoundingClientRect();
   muis.set(((ev.clientX-r.left)/r.width)*2-1, -((ev.clientY-r.top)/r.height)*2+1);
@@ -1315,38 +1327,36 @@ canvas.addEventListener("pointerup", e => {
   else if (d.racor) ONDERHOUD_ACT.racorKraan(...d.racor);
   else if (d.ond) openOnderhoud(d.ond); else if (d.kast) openKast(d.kast); else if (d.noodstop) { HM.api.noodstop(HM[d.noodstop]); openKast(d.noodstop); }
 });
-canvas.addEventListener("pointermove", e => {
-  const d = raak(e);
+let wijsE = null;
+canvas.addEventListener("pointermove", e => { if (!wijsE) requestAnimationFrame(() => { const q = wijsE; wijsE = null; wijsAan(q); }); wijsE = e; });
+function wijsAan(e) {   // hooguit één keer per beeld, niet tijdens het draaien
+  const d = e.buttons ? null : raak(e);
   canvas.style.cursor = d ? "pointer" : "";
   if (d) { const r = stage.getBoundingClientRect(); tip.textContent = d.vent ? `Ventilatie-inlaat (ventilator achter, ${Math.round(VENT.achter.rpm)} rpm) – klik voor het EMS (Machinekamer AS 5-5)` : d.mgdeur ? (d.mgdeur==="links" ? "Microgrid-kast, linkerdeur: gelijkrichter" : "Microgrid-kast, rechterdeur: microgrid") + " – klik = open/dicht" : d.gs3p ? "GS3 lokaal bedieningspaneel (DEIF) – klik om te openen" : d.gs3 ? "GS3 · Caterpillar C4.4 in fluisterkist – klik om het EMS (generatoren) te openen" : d.ems ? "EMS-paneel (Weintek) – klik om te openen" : d.valve ? VALVES[d.valve].naam : d.pump ? PUMPS[d.pump].naam+" – klik om aan/uit te zetten" : d.racor ? `Racor-filter ${d.racor[1]+1} HM ${d.racor[0]}: kogelkraantje ${d.racor[2]} – klik = open/dicht` : d.ond ? "Onderhoud HM "+d.ond+" (filters, vuldop, peilstok) – klik om te openen" : d.kast ? "Bedieningskast "+d.kast+" hoofdmotor – klik om te openen" : "Noodstop HM "+d.noodstop+" – klik = indrukken / ontgrendelen";
     tip.style.left = (e.clientX-r.left+14)+"px"; tip.style.top = (e.clientY-r.top+14)+"px"; tip.style.opacity = 1; }
   else tip.style.opacity = 0;
-});
+}
 labelsEl.addEventListener("click", e => {
   const l = e.target.closest(".lbl"); if (!l) return;
   if (l.dataset.valve) bedienAfsluiter(l.dataset.valve); else if (l.dataset.pump) bedienPomp(l.dataset.pump); else if (l.dataset.kast) openKast(l.dataset.kast);
 });
 
-(function samenvoegen() {   // vaste onderdelen per materiaal samenvoegen: veel minder tekenwerk voor de videokaart
-  const groepen = new Map(), weg = [], dyn = new Set(Object.values(TANKMESH).map(t=>t.mesh));
-  scene.updateMatrixWorld(true);
-  scene.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || o.material.transparent || o.userData.valve || o.userData.pump || o.userData.kast || o.userData.noodstop || o.userData.dyn || o.userData.ond || o.userData.racor || o.userData.ems || o.userData.gs3 || o.userData.gs3p || o.userData.mgdeur || dyn.has(o) || !o.material.isMeshStandardMaterial) return;
-    for (let p=o.parent; p; p=p.parent) if (p===PLATEN || p===LAMPEN || p===SCHAKELBORD || p===KAMER || p===UITLAAT || p===VENTKANAAL) return;
-    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    if (!g.attributes.uv || !g.attributes.normal) return;
-    for (const k of Object.keys(g.attributes)) if (!["position","normal","uv"].includes(k)) g.deleteAttribute(k);
-    let tg = null; for (let p=o.parent; p; p=p.parent) if (p.userData && p.userData.tril) { tg = p; break; }
-    const mtx = tg ? new THREE.Matrix4().copy(tg.matrixWorld).invert().multiply(o.matrixWorld) : o.matrixWorld;
-    g.morphAttributes = {}; g.clearGroups(); g.applyMatrix4(mtx);
-    const key = o.material.uuid + (o.castShadow?"s":"") + (tg ? tg.uuid : "");
-    if (!groepen.has(key)) groepen.set(key, {mat:o.material, cast:o.castShadow, geos:[], tg});
-    groepen.get(key).geos.push(g); weg.push(o);
-  });
-  for (const o of weg) o.parent.remove(o);
-  for (const {mat,cast,geos,tg} of groepen.values()) {
-    const m = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(geos), mat); m.castShadow = cast; m.receiveShadow = true; (tg || scene).add(m); }
-})();
+{ // wat beweegt of van kleur verandert blijft apart; de rest wordt samengevoegd (beeld.js)
+  const W = [PLATEN, LAMPEN, SCHAKELBORD, KAMER, UITLAAT, VENTKANAAL, VENTKANAAL.userData.rotor], los = [], vm = [...ENGINE_MATS, ...PEIL_MATS, TLMAT, ...TRAPMAT];
+  for (const k of ["BB","SB"]) { const D = OND3[k], K = KASTSCHERM[k];
+    W.push(TRIL[k], DEMPER[k], ASSEN[k], ...D.olie, ...D.gas, ...D.damp, D.vuldop, D.schak); for (const r of D.racor) W.push(r.voor.hd, r.achter.hd);
+    los.push(K.lamp, K.nood, ...(KWGLAS[k]||[])); }
+  for (const d of Object.values(MGDEUR)) W.push(d.piv);
+  for (const v of Object.values(VALVES)) { if (v.hendel) W.push(v.hendel); vm.push(...Object.values(v.mats)); los.push(v.hint); }
+  for (const p of Object.values(PUMPS)) { W.push(p.ring); los.push(p.lamp, p.hint); }
+  for (const m of METERS) los.push(m.naald);
+  for (const e of Object.values(E3)) los.push(e.flow);
+  for (const t of Object.values(TANKMESH)) los.push(t.mesh);
+  los.push(GS3.lamp, GS3.storing, GS3.power, GS3.noodk, ...NOOD.delen, ...UITLAAT.children.filter(o => o.userData.ophang));
+  PLATEN.traverse(o => { if (o.isMesh) vm.push(o.material); });
+  // een filter kan zelf een mesh zijn: dan is hij zijn eigen bewegende deel
+  samenvoegen({scene, wortels:W.filter(Boolean), los:los.filter(Boolean), vasteMat:new Set(vm), pick:PICK});
+}
 scene.traverse(o=>{ if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = o.material.metalness>0.5 ? 0.9 : 0.45; });
 start();
 </script>
