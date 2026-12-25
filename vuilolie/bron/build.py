@@ -15,7 +15,7 @@ gedeeld = {
     "__SCHADE__": rd("schade.js").strip(),
     "__GS3__": rd("gs3.js").strip(),
     "__GELUID__": rd("geluid.js").strip(),
-    "__BEELD__": rd("beeld.js").strip(),
+    "__BEELD__": rd("beeld.js").strip().replace("__LICHT__", rd("licht.b64").strip() if (here / "licht.b64").exists() else ""),
     "__ZIJPANEEL__": rd("zijpaneel.html").rstrip(),
     "__IMG_CARTER__": rd("carter.b64").strip(),
     "__IMG_VSMBB__": rd("vsmBB.b64").strip(),

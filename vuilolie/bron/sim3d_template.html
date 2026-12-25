@@ -169,12 +169,12 @@ controls.enableDamping = true; controls.dampingFactor = 0.12;
 controls.maxPolarAngle = Math.PI*0.495; controls.minDistance = 1.5; controls.maxDistance = 25;
 
 const hemi = new THREE.HemisphereLight(0xfff6e8, 0x5d6670, 0.2); scene.add(hemi);
+const tlLicht = new THREE.AmbientLight(0xfffaf0, 1); scene.add(tlLicht);   // sterkte van het vooraf berekende TL-licht (beeld.js)
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.1);      // als de TL-verlichting boven in de machinekamer
 sun.position.set(2.5, 9, 3.5); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
 sun.shadow.mapSize.set(Math.min(4096, renderer.capabilities.maxTextureSize), Math.min(4096, renderer.capabilities.maxTextureSize)); sun.shadow.radius = 2.2;   // wordt alleen bij verandering opnieuw getekend
 Object.assign(sun.shadow.camera, {left:-7,right:7,top:6,bottom:-6,near:1,far:25});
 scene.add(sun);
-const fill = new THREE.DirectionalLight(0xdde6ff, 0.35); fill.position.set(-6,4,-5); scene.add(fill);
 
 /* ---------- texturen (in de browser getekend, geen bestanden nodig) ---------- */
 function canvasTex(w, h, draw, rep=[1,1], srgb=true) {
@@ -238,7 +238,7 @@ function mesh(geo, mat, pos, parent=scene, rot) {
   m.castShadow = !mat.transparent; m.receiveShadow = true;
   parent.add(m); return m;
 }
-const box = (w,h,d) => { const r = Math.min(0.02, Math.min(w,h,d)*0.2); return r>0.002 ? new THREE.RoundedBoxGeometry(w,h,d,2,r) : new THREE.BoxGeometry(w,h,d); };
+const box = (w,h,d) => { const r = Math.min(0.02, Math.min(w,h,d)*0.2); return r>0.0065 ? new THREE.RoundedBoxGeometry(w,h,d,r>0.015?2:1,r) : new THREE.BoxGeometry(w,h,d); };
 const cylX = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s).rotateZ(Math.PI/2);   // as langs x
 const cylY = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s);
 const cylZ = (r,l,s=32) => new THREE.CylinderGeometry(r,r,l,s).rotateX(Math.PI/2);
@@ -802,7 +802,7 @@ function streepTex(kleur) {
 }
 const E3 = {};
 for (const id in P3) {
-  const path = bochtPad(P3[id]), len = path.getLength(), seg = Math.max(12, Math.round(len*30));
+  const path = bochtPad(P3[id]), len = path.getLength(), seg = Math.max(12, Math.round(len*14));
   const lube = LUBE.has(id), r = lube ? RB : RR;
   mesh(new THREE.TubeGeometry(path, seg, r, 12, false), lube ? MAT.zwart : MAT.rood);
   for (const p of [P3[id][0], P3[id][P3[id].length-1]]) mesh(new THREE.SphereGeometry(r*1.05,16,12), lube?MAT.zwart:MAT.rood, V3(...p));
@@ -1122,7 +1122,8 @@ const NOOD = (() => {
     if (!mats) { mats = []; scene.traverse(o => { const m = o.material; if (m && m.isMeshStandardMaterial && !m._nood) { m._nood = true; mats.push([m, m.envMapIntensity]); } }); }
     const doel = (window.BOORDNET && !BOORDNET()) ? 0.04 : 1;
     f += (doel - f) * Math.min(1, dt * 2.5);
-    sun.intensity = 1.1 * f; fill.intensity = 0.35 * f; hemi.intensity = 0.015 + 0.185 * f;
+    const op = KAMER.visible ? THREE.MathUtils.smoothstep(camera.position.y, RH-0.1, RH+1.6) : 1;   // van boven gezien is het dek weg: dan licht van boven erbij
+    sun.intensity = (0.42 + 0.33*op) * f; hemi.intensity = 0.015 + (0.03 + 0.33*op) * f; tlLicht.intensity = 0.78 * f;   // het meeste licht komt van de TL-armaturen (vooraf berekend)
     for (const [m, e] of mats) m.envMapIntensity = e * (0.02 + 0.98 * f);
     renderer.toneMappingExposure = 0.9 * (0.45 + 0.55 * f);
     scene.background.copy(achter).lerp(donker, 1 - f);
@@ -1356,6 +1357,7 @@ labelsEl.addEventListener("click", e => {
   PLATEN.traverse(o => { if (o.isMesh) vm.push(o.material); });
   // een filter kan zelf een mesh zijn: dan is hij zijn eigen bewegende deel
   samenvoegen({scene, wortels:W.filter(Boolean), los:los.filter(Boolean), vasteMat:new Set(vm), pick:PICK});
+  window.LICHT_OK = zetLicht();
 }
 scene.traverse(o=>{ if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = o.material.metalness>0.5 ? 0.9 : 0.45; });
 start();

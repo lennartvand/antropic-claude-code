@@ -4,7 +4,9 @@
    - omgeving():     spiegelingen van de machinekamer zelf (TL-buizen, wanden, platen)
    - samenvoegen():  vaste onderdelen samenvoegen tot weinig tekenopdrachten
    - BEELD:          schaduw alleen bij verandering, contactschaduw (AO), gloed, automatische kwaliteit
+   - licht:          vooraf berekend licht van de TL-armaturen (licht.b64, gemaakt met bak_licht.js)
    ===================================================================== */
+const LICHT_B64 = "__LICHT__";
 (function wapenShaders() {   // vóór het eerste materiaal gecompileerd wordt
   const L = THREE.ShaderLib.physical, C = THREE.ShaderChunk;
   // een puntlamp met sterkte 0 (noodlamp uit) of buiten bereik overslaan
@@ -26,6 +28,33 @@
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30,0.28,0.25), stof); roughnessFactor = mix(roughnessFactor, 0.9, stof);
       diffuseColor.rgb *= mix(0.80 + 0.12*n, 1.0, smoothstep(0.0, 0.95, wp.y)); }                // onder de platen vuiler en donkerder
     #endif`);
+  // vooraf berekend licht per hoekpunt: vervangt het vlakke omgevingslicht en dempt spiegelingen in donkere hoeken
+  f = f.replace("getAmbientLightIrradiance( ambientLightColor )", "getAmbientLightIrradiance( ambientLightColor ) * LICHT")
+       .replace("#include <common>", `#include <common>
+    #ifdef GEBAKKEN
+      varying vec3 vLicht;
+      #define LICHT vLicht
+    #else
+      #define LICHT vec3(0.42)
+    #endif`)
+       .replace("#include <lights_fragment_maps>", C.lights_fragment_maps + `
+    #ifdef GEBAKKEN
+      { float dim = clamp(dot(vLicht, vec3(0.333))*2.2, 0.32, 1.0);
+        #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+          radiance *= dim;
+          #ifdef USE_CLEARCOAT
+            clearcoatRadiance *= dim;
+          #endif
+        #endif
+        iblIrradiance *= dim; }
+    #endif`);
+  L.vertexShader = L.vertexShader.replace("#include <common>", `#include <common>
+    #ifdef GEBAKKEN
+      attribute vec3 licht; varying vec3 vLicht;
+    #endif`).replace("#include <begin_vertex>", `#include <begin_vertex>
+    #ifdef GEBAKKEN
+      vLicht = licht * licht * 2.0;
+    #endif`);
   L.fragmentShader = f;
   // dieptebeeld en kleurbeeld moeten op de bit gelijk uitkomen
   for (const k of ["physical","basic"]) THREE.ShaderLib[k].vertexShader = "invariant gl_Position;\n" + THREE.ShaderLib[k].vertexShader;
@@ -45,6 +74,26 @@ function omgeving(renderer) {   // eenmalig bij het laden; kost per beeld niets
   const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, 0.012, 0.05, 30).texture; pm.dispose(); return t;
 }
 
+/* Grote driehoeken opdelen, zodat het berekende licht er vloeiend over kan verlopen. Een rand wordt altijd in het midden
+   gedeeld, dus buren sluiten zonder kieren aan. */
+function verfijn(g, mw, max) {
+  const A = {}, namen = Object.keys(g.attributes); for (const k of namen) A[k] = Array.from(g.attributes[k].array);
+  let idx = Array.from(g.index.array), e = mw.elements;
+  const W = []; const wp = i => { const x=A.position[3*i], y=A.position[3*i+1], z=A.position[3*i+2]; W[3*i]=e[0]*x+e[4]*y+e[8]*z; W[3*i+1]=e[1]*x+e[5]*y+e[9]*z; W[3*i+2]=e[2]*x+e[6]*y+e[10]*z; };
+  let n = A.position.length/3; for (let i=0;i<n;i++) wp(i);
+  for (let ronde=0; ronde<7; ronde++) { const mid = new Map(), uit = []; let iets = false;
+    const m = (a,b) => { const dx=W[3*a]-W[3*b], dy=W[3*a+1]-W[3*b+1], dz=W[3*a+2]-W[3*b+2]; if (dx*dx+dy*dy+dz*dz <= max*max) return -1;
+      const k = a<b ? a*4194304+b : b*4194304+a; let v = mid.get(k); if (v !== undefined) return v;
+      v = n++; for (const q of namen) { const s = g.attributes[q].itemSize, S = A[q]; for (let c=0;c<s;c++) S[v*s+c] = (S[a*s+c]+S[b*s+c])/2; } wp(v); mid.set(k,v); iets = true; return v; };
+    for (let t=0;t<idx.length;t+=3) { let a=idx[t], b=idx[t+1], c=idx[t+2]; const ab=m(a,b), bc=m(b,c), ca=m(c,a), k=(ab>=0)+(bc>=0)+(ca>=0);
+      if (!k) uit.push(a,b,c);
+      else if (k===3) uit.push(a,ab,ca, ab,b,bc, ca,bc,c, ab,bc,ca);
+      else if (k===1) { if (ab>=0) uit.push(a,ab,c, ab,b,c); else if (bc>=0) uit.push(a,b,bc, a,bc,c); else uit.push(a,b,ca, ca,b,c); }
+      else { if (ab<0) uit.push(a,b,bc, a,bc,ca, ca,bc,c); else if (bc<0) uit.push(b,c,ca, b,ca,ab, ab,ca,a); else uit.push(c,a,ab, c,ab,bc, bc,ab,b); } }
+    idx = uit; if (!iets) break; }
+  const r = new THREE.BufferGeometry(); for (const k of namen) r.setAttribute(k, new THREE.BufferAttribute(new Float32Array(A[k]), g.attributes[k].itemSize)); r.setIndex(idx); return r;
+}
+
 /* Vaste onderdelen samenvoegen. Per "bewegend deel" (motor, deur, handwiel, filter…) blijft er een eigen groep.
    Klikbare onderdelen blijven bestaan op laag 1: wel aan te klikken, niet getekend. */
 function samenvoegen({scene, wortels, los, vasteMat, pick}) {
@@ -60,10 +109,12 @@ function samenvoegen({scene, wortels, los, vasteMat, pick}) {
     if (!o.geometry.attributes.uv || !o.geometry.attributes.normal) return;
     let w = scene; for (let p = o.parent; p; p = p.parent) { if (LOS.has(p)) return; if (W.has(p)) { w = p; break; } }
     if (!inv.has(w)) inv.set(w, new THREE.Matrix4().copy(w.matrixWorld).invert());
-    const g = o.geometry.clone();
-    if (!g.index) g.setIndex(Array.from({length:g.attributes.position.count}, (_, i) => i));
+    let g = o.geometry.clone();
     for (const k of Object.keys(g.attributes)) if (!["position","normal","uv"].includes(k)) g.deleteAttribute(k);
+    if (!g.index) g = THREE.BufferGeometryUtils.mergeVertices(g, 1e-4);
     g.morphAttributes = {}; g.clearGroups(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv.get(w), o.matrixWorld));
+    if (m.isMeshStandardMaterial) { g.computeBoundingSphere(); g.computeBoundingBox(); const af = g.boundingBox.getSize(new THREE.Vector3()).toArray().sort((a,b) => b-a);   // dun spul en buizen: grover, dat zie je niet
+      if (g.boundingSphere.radius > 0.3) g = verfijn(g, w.matrixWorld, af[1] < 0.15 ? 0.9 : m.transparent ? 0.65 : m.map ? (w === window.KAMER ? 0.2 : 0.3) : m.transparent ? 0.3 : 0.4); }
     const eigen = VM.has(m), key = w.uuid + (o.castShadow?"s":"") + (eigen ? m.uuid : teken(m));
     if (!eigen) { const n = g.attributes.position.count, c = new Float32Array(n*3); for (let i=0;i<n;i++) { c[3*i]=m.color.r; c[3*i+1]=m.color.g; c[3*i+2]=m.color.b; } g.setAttribute("color", new THREE.BufferAttribute(c,3)); }
     if (!groepen.has(key)) groepen.set(key, {w, m, eigen, cast:o.castShadow, geos:[]});
@@ -75,14 +126,29 @@ function samenvoegen({scene, wortels, los, vasteMat, pick}) {
   for (const {w,m,eigen,geos} of groepen.values()) { if (eigen || m.transparent || m.side !== THREE.FrontSide || m.polygonOffset) continue;
     if (!diepte.has(w)) diepte.set(w, []);
     for (const g of geos) { const d = new THREE.BufferGeometry(); d.setIndex(g.index); d.setAttribute("position", g.attributes.position); diepte.get(w).push(d); } }
-  for (const [w, geos] of diepte) { const o = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(geos), dm);
+  for (const [w, geos] of diepte) { if (!geos.length) continue; const o = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(geos), dm);
     o.renderOrder = -10; w.add(o); }
   for (const {w,m,eigen,cast,geos} of groepen.values()) {
     let mat = m; if (!eigen) { mat = m.clone(); mat.color.setRGB(1,1,1); mat.vertexColors = true; }
     const g = THREE.BufferGeometryUtils.mergeBufferGeometries(geos);
+    if (m.isMeshStandardMaterial && m !== window.TLMAT) { mat.defines = Object.assign({}, mat.defines, {GEBAKKEN:""}); (samenvoegen.bak = samenvoegen.bak || []).push({g, w, m, mat}); }
     const o = new THREE.Mesh(g, mat); o.castShadow = cast; o.receiveShadow = true; w.add(o);
     if (eigen && !m.transparent && m.isMeshPhysicalMaterial) { const d = new THREE.Mesh(g, dm); d.renderOrder = -10; w.add(d); (samenvoegen.wissel = samenvoegen.wissel || []).push([d, m]); } }   // motoren kunnen doorzichtig worden
   scene.traverse(o => { if (o.isMesh && !LOS.has(o) && !W.has(o) && o.layers.mask === 2) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+}
+
+/* Vooraf berekend licht op de samengevoegde onderdelen zetten: per hoekpunt 2 bytes (sterkte + kleurzweem).
+   Past het bestand niet meer bij de vorm (iets veranderd zonder opnieuw te bakken), dan komt er gelijkmatig licht. */
+function lichtSom(bak) { let n = 0, s = 0; for (const {g} of bak) { const p = g.attributes.position.array; n += p.length/3; for (let i=0;i<p.length;i+=97) s = (s*31 + Math.round(p[i]*500)) | 0; } return [n, s>>>0]; }
+function zetLicht() {
+  const bak = samenvoegen.bak || [], [n, som] = lichtSom(bak); let B = null;
+  if (LICHT_B64.length > 100) { const t = atob(LICHT_B64); B = new Uint8Array(t.length); for (let i=0;i<t.length;i++) B[i] = t.charCodeAt(i);
+    const kop = new DataView(B.buffer); if (kop.getUint32(0) !== n || kop.getUint32(4) !== som) { B = null; console.warn("licht.b64 past niet bij het model: draai bron/bak_licht.js"); } }
+  let k = 8; for (const {g} of bak) { const c = g.attributes.position.count, L = new Uint8Array(c*3);
+    for (let i=0;i<c;i++) { let y = 117, r = 7, b = 7; if (B) { y = B[k++]; r = B[k]>>4; b = B[k++]&15; }
+      L[3*i] = Math.min(255, y*(1+(r-7)*0.05)); L[3*i+1] = y; L[3*i+2] = Math.min(255, y*(1+(b-7)*0.05)); }
+    g.setAttribute("licht", new THREE.BufferAttribute(L, 3, true)); }
+  return !!B;
 }
 
 /* Tekenen. Niveau 3 = alles op volle scherpte … 0 = snelst. Automatisch: zakt het beeldtempo, dan gaat eerst de scherpte
@@ -131,7 +197,7 @@ function maakBeeld(renderer, scene, camera, schaduwStand) {
     for (const t of [rt,aoA,aoB,glA,glB]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); }
     rt = new THREE.WebGLRenderTarget(w, h, {samples:Math.min(smp,n.ms), encoding:THREE.sRGBEncoding});
     rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
-    aoA = aoB = glA = glB = null; if (n.ao) { aoA = doel(w/2,h/2); aoB = doel(w/2,h/2); glA = doel(w/4,h/4); glB = doel(w/4,h/4); }
+    aoA = aoB = glA = glB = null; if (n.ao) { aoA = doel(w/2.5,h/2.5); aoB = doel(w/2.5,h/2.5); glA = doel(w/4,h/4); glB = doel(w/4,h/4); }
   }
   const pas = (mat, naar) => { quad.material = mat; renderer.setRenderTarget(naar); renderer.render(qs, qc); };
   let oudS = "";

@@ -35,6 +35,11 @@ Naar de foto's: grijs geverfde bodem, witte wanden en plafond met verstijvingen,
 Alles staat in `bron/beeld.js`.
 - **Keuze "Beeld"** in de bovenbalk: *Automatisch* (standaard) verlaagt eerst de scherpte en dan de effecten als het beeld onder ±48 per seconde zakt, en probeert later weer hoger; *Maximaal* houdt alles aan; *Snel* is voor een trage computer.
 - **Beeld:** spiegelingen van de machinekamer zelf (TL-buizen, wanden, platen), contactschaduw in hoeken en onder onderdelen (AO), zachte schaduw van 4096 × 4096, slijtage en stof in verf en metaal, lichte gloed rond lampen en 4× randverzachting. Zonder WebGL2 valt het terug op gewoon tekenen.
+- **Licht:** het licht van de 12 TL-armaturen (zachte schaduw en twee weerkaatsingen) is vooraf berekend en staat in `bron/licht.b64`. Na elke verandering aan vaste onderdelen in 3D opnieuw berekenen (ongeveer 1 minuut, vraagt Node met Playwright):
+  ```bash
+  python3 vuilolie/bron/build.py && node vuilolie/bron/bak_licht.js && python3 vuilolie/bron/build.py
+  ```
+  Vergeet je dat, dan werkt alles nog, maar met vlak licht en een melding in de console.
 - **Snelheid:** vaste onderdelen zijn per bewegend deel samengevoegd (klikbare onderdelen blijven onzichtbaar bestaan op laag 1), eerst wordt alleen de diepte getekend, de schaduw wordt alleen vernieuwd als er iets verandert, en noodlampen die uit zijn kosten geen rekentijd.
 - **Let op bij uitbreiden:** iets dat beweegt, verdwijnt of van kleur verandert, moet in de lijsten `W` (bewegend deel), `los` of `vm` (materiaal) bij de aanroep van `samenvoegen` in `sim3d_template.html`. Werpt het schaduw, zet het dan ook in de functie bij `maakBeeld`.
 
@@ -118,6 +123,7 @@ python3 vuilolie/bron/build.py
 | `geluid.js` | Gedeeld: geluid (Web Audio). |
 | `onderhoud.js` | Gedeeld: verversen (taken, onderdelen, onderhoudspaneel). |
 | `beeld.js` | Alleen 3D: beeldkwaliteit, samenvoegen, automatische kwaliteit. |
+| `bak_licht.js`, `licht.b64` | Alleen 3D: vooraf berekend lamplicht en het script dat het maakt. |
 | `zijpaneel.html` | Gedeeld zijpaneel, met versie en de pagina *Over & updates* (lijst `UPD`: bij elke nieuwe versie aanvullen). |
 | `sim_template.html` | 2D-weergave (SVG). |
 | `sim3d_template.html` | 3D-weergave (three.js r147). |
@@ -133,6 +139,9 @@ python3 vuilolie/bron/build.py
 
 ## Updates
 Dezelfde lijst staat in het programma onder **ℹ Over**.
+
+**25 december 2026**
+- 3D-licht vernieuwd: licht van de 12 TL-armaturen vooraf berekend, met zachte schaduw en weerkaatsing.
 
 **23 december 2026**
 - 3D-beeld vernieuwd (spiegelingen, contactschaduw, scherpere schaduwen, contrast, slijtage) en ongeveer 80 % minder tekenopdrachten per beeld.
