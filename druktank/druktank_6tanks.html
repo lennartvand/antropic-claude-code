@@ -189,9 +189,9 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 .ship{display:flex;flex-direction:column;gap:10px}
 .plancard{overflow:hidden}
 .planwrap{overflow-x:auto}
-#cvPlan{display:block;width:100%;min-width:900px;aspect-ratio:1240/520;touch-action:manipulation}
+#cvPlan{display:block;width:100%;min-width:1000px;aspect-ratio:1500/760;touch-action:manipulation}
 .rowh{margin:6px 2px -2px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
-.trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media (max-width:1100px){.trow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.trow{grid-template-columns:minmax(0,1fr)}}
 .tcard{display:flex;flex-direction:column;transition:box-shadow .3s}
@@ -249,7 +249,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
       <div class="th"><span class="side-l">Lading</span><i class="sw" id="swGas"></i><select id="selGas" aria-label="Lading voor alle tanks"></select><span class="hint" style="margin-left:auto">Klik op een klep, pomp of de compressor om te bedienen. Klik op een tank om naar zijn kaart te gaan.</span></div>
       <div class="planwrap"><canvas id="cvPlan" aria-label="Bovenaanzicht schip met tanks en leidingstraat"></canvas></div>
     </div>
-    <h3 class="rowh">Bakboord · tank 6 · 4 · 2</h3>
+    <h3 class="rowh">Bakboord · tank 6 · 4 · 2 · bediening en metingen</h3>
     <div class="trow" id="rowBB"></div>
     <h3 class="rowh">Stuurboord · tank 5 · 3 · 1</h3>
     <div class="trow" id="rowSB"></div>
@@ -870,169 +870,150 @@ function drawLineV(c,x,y0,y1,nodes,k,t,eps){ // verticale leiding in de leidings
   if(y1>prev)pipe2(c,[[x,prev],[x,y1]],k,Math.abs(F)>eps,t,F<0);
 }
 
-/* ================= bovenaanzicht schip, liggend (logisch 1240×520) ================= */
-const PW=1240,PH=520,SY={z:236,p:250,l:266,d:280},COLX=[880,880,630,630,380,380],TL2=230,TH2=150;
-const tpos=i=>{const sb=i%2===0,x0=COLX[i],y0=sb?330:40;return{sb,x0,x1:x0+TL2,y0,y1:y0+TH2,cy:y0+TH2/2}};
-const BX={Z:46,P:70,L:104,S:128,D:160},LINE={Z:'z',P:'p',L:'l',S:'l',D:'d'},KIND={Z:'z',P:'p',L:'l',S:'s',D:'d'};
-const MANX={Z:334,P:310,L:286,D:262},CMPX=118,ZEND=1150,VENTX=1150,SPX=200;
+/* ================= één overzicht: schip liggend, tanks als doorsnede (logisch 1500×760) ================= */
+const PW=1500,PH=760,SY={z:330,p:346,l:364,d:380},COLX=[1000,1000,650,650,300,300],TWc=270,THc=150,TRc=75;
+const tpos=i=>{const sb=i%2===0,x0=COLX[i],y0=sb?470:120;return{sb,x0,x1:x0+TWc,y0,y1:y0+THc,cy:y0+THc/2}};
+const KEYS=['Z','P','L','S','D'],LINE={Z:'z',P:'p',L:'l',S:'l',D:'d'},KIND={Z:'z',P:'p',L:'l',S:'s',D:'d'};
+const EX={Z:150,P:170,L:190,S:210,D:230};           // aansluitpunt op de dom (x vanaf x0)
+const RX={Z:348,P:332,L:316,S:300,D:284};           // stijgleidingen naast BB-tank (x vanaf x0)
+const OY={Z:62,P:74,L:86,S:98,D:110};               // hoogte van de overloop boven BB-tank
+const MANX={Z:262,P:240,L:218,D:196},CMPX=118,VENTX=1420,SPX=170,STX0=150,STX1=1440;
 let HITP=[];
 function branchFlow(tk,k){const r=tk.r;
   if(k==='Z')return[Math.abs(r.zf)>1e-7,r.zf>0];if(k==='P')return[Math.abs(r.pf)>1e-7,r.pf>0];
   if(k==='L')return[r.lOut>0,true];if(k==='S')return[r.sIn>0,false];return[Math.abs(r.df||0)>1e-6,(r.df||0)>0]}
+function branchPath(tk,k){const p=tpos(tk.i),ey=p.y0-12,ex=p.x0+EX[k];
+  if(p.sb)return[[ex,SY[LINE[k]]],[ex,ey]];
+  const rx=p.x0+RX[k];return[[rx,SY[LINE[k]]],[rx,OY[k]],[ex,OY[k]],[ex,ey]]}
+const branchX=(tk,k)=>{const p=tpos(tk.i);return p.x0+(p.sb?EX[k]:RX[k])};
+function valvePos(tk,k){const p=tpos(tk.i),j=KEYS.indexOf(k);return p.sb?{x:p.x0+EX[k],y:j%2?440:416,v:true}:{x:p.x0+RX[k],y:j%2?282:300,v:true}}
 function drawLineH(c,y,x0,x1,nodes,k,t,eps){
   nodes=nodes.filter(n=>n.x>=x0-1&&n.x<=x1+1).sort((a,b)=>a.x-b.x);let F=0,prev=x0;
   for(const n of nodes){if(n.x>prev)pipe2(c,[[prev,y],[n.x,y]],k,Math.abs(F)>eps,t,F<0);F+=n.s;prev=n.x}
   if(x1>prev)pipe2(c,[[prev,y],[x1,y]],k,Math.abs(F)>eps,t,F<0);
 }
+const SPC={c:'ink',N:'n2',O:'o2'};
 function drawPlan(dtr,t){
-  const cv=$('cvPlan'),c=setup(cv,PW,PH),E=errs();c.clearRect(0,0,PW,PH);HITP=[];
-  // romp: achterschip links, boeg rechts
-  c.beginPath();c.moveTo(1228,260);c.bezierCurveTo(1210,120,1140,18,1060,16);c.lineTo(70,16);c.quadraticCurveTo(22,16,22,64);c.lineTo(22,456);c.quadraticCurveTo(22,504,70,504);c.lineTo(1060,504);c.bezierCurveTo(1140,502,1210,400,1228,260);c.closePath();
-  const dg=c.createLinearGradient(0,16,0,504);dg.addColorStop(0,mix(C['panel-2'],C.steel,.12));dg.addColorStop(.5,C['panel-2']);dg.addColorStop(1,mix(C['panel-2'],C.steel,.12));
+  const cv=$('cvPlan'),c=setup(cv,PW,PH),E=errs(),anim=!RM.matches&&!paused;c.clearRect(0,0,PW,PH);HITP=[];
+  // romp
+  c.beginPath();c.moveTo(1488,380);c.bezierCurveTo(1470,170,1400,14,1300,12);c.lineTo(70,12);c.quadraticCurveTo(14,12,14,68);c.lineTo(14,692);c.quadraticCurveTo(14,748,70,748);c.lineTo(1300,748);c.bezierCurveTo(1400,746,1470,590,1488,380);c.closePath();
+  const dg=c.createLinearGradient(0,12,0,748);dg.addColorStop(0,mix(C['panel-2'],C.steel,.1));dg.addColorStop(.5,C['panel-2']);dg.addColorStop(1,mix(C['panel-2'],C.steel,.1));
   c.fillStyle=dg;c.fill();c.lineWidth=3;c.strokeStyle=C.steel;c.stroke();
-  txt(c,'BOEG',1196,264,{size:11,w:700,color:C['ink-3'],align:'right',base:'middle'});txt(c,'ACHTER',34,264,{size:11,w:700,color:C['ink-3'],base:'middle'});
-  txt(c,'BB',1080,34,{size:12,w:700,color:C['ink-3']});txt(c,'SB',1080,494,{size:12,w:700,color:C['ink-3']});
-  rr(c,148,224,1012,70,6);c.fillStyle=mix(C['panel-2'],C.steel,.18);c.fill();
-  txt(c,'leidingstraat',1156,310,{size:10,w:600,color:C['ink-3'],align:'right'});
-  for(const tk of tanks)drawTankTop(c,tk,t);
-  // aftakkingen naar de tanks
-  for(const tk of tanks){const p=tpos(tk.i),de=p.sb?p.cy-26:p.cy+26;
-    for(const k of ['Z','P','L','S','D']){const x=p.x0+BX[k],[fl,rv]=branchFlow(tk,k);pipe2(c,[[x,SY[LINE[k]]],[x,de]],KIND[k],fl,t,rv)}}
-  // manifold (naar SB-zijde), spoelgas (naar BB-zijde), afblaasmast
+  txt(c,'BOEG →',1472,440,{size:12,w:700,color:C['ink-3'],align:'right',base:'middle'});txt(c,'ACHTER',28,384,{size:12,w:700,color:C['ink-3'],base:'middle'});
+  txt(c,'BAKBOORD',1150,34,{size:12,w:700,color:C['ink-3']});txt(c,'STUURBOORD',1150,736,{size:12,w:700,color:C['ink-3']});
+  rr(c,STX0-4,318,STX1-STX0+8,72,6);c.fillStyle=mix(C['panel-2'],C.steel,.16);c.fill();
+  txt(c,'leidingstraat',STX1-6,400,{size:10.5,w:600,color:C['ink-3'],align:'right'});
+  // aftakkingen (onder de leidingstraat)
+  for(const tk of tanks)for(const k of KEYS){const [fl,rv]=branchFlow(tk,k);pipe2(c,branchPath(tk,k),KIND[k],fl,t,rv)}
+  // tanks als doorsnede
+  for(const tk of tanks)drawTankCut(c,tk,dtr,t,anim,E);
+  // manifold, spoelgas, afblaasmast
   const wz=NET.z&&NET.z.mem.find(m=>m.wal==='wal'),wp=NET.p&&NET.p.mem.find(m=>m.wal==='wal'),sp=NET.p&&NET.p.mem.find(m=>m.wal==='spoel'),vm=NET.z&&NET.z.mem.find(m=>m.wal==='vent');
   const fz=wz?wz.f:0,fp=wp?wp.f:0,fs=sp?sp.f:0,fv=vm?vm.f:0,liqM=NET.laad-NET.walOut;
-  pipe2(c,[[MANX.Z,SY.z],[MANX.Z,500]],'z',Math.abs(fz)>1e-7,t,fz>0);
-  pipe2(c,[[MANX.P,SY.p],[MANX.P,500]],'p',Math.abs(fp)>1e-7,t,fp>0);
-  pipe2(c,[[MANX.L,SY.l],[MANX.L,500]],'l',Math.abs(liqM)>1e-6,t,liqM>0);
-  pipe2(c,[[MANX.D,SY.d],[MANX.D,500]],'d',NET.walD>1e-6,t,false);
-  pipe2(c,[[SPX,SY.p],[SPX,22]],'p',fs>1e-7,t,true);
-  pipe2(c,[[VENTX,SY.z],[VENTX,196]],'z',Math.abs(fv)>1e-7,t,fv>0);
+  pipe2(c,[[MANX.Z,SY.z],[MANX.Z,744]],'z',Math.abs(fz)>1e-7,t,fz>0);
+  pipe2(c,[[MANX.P,SY.p],[MANX.P,744]],'p',Math.abs(fp)>1e-7,t,fp>0);
+  pipe2(c,[[MANX.L,SY.l],[MANX.L,744]],'l',Math.abs(liqM)>1e-6,t,liqM>0);
+  pipe2(c,[[MANX.D,SY.d],[MANX.D,744]],'d',NET.walD>1e-6,t,false);
+  pipe2(c,[[SPX,SY.p],[SPX,16]],'p',fs>1e-7,t,true);
+  pipe2(c,[[VENTX,SY.z],[VENTX,250]],'z',Math.abs(fv)>1e-7,t,fv>0);
   // leidingstraat
   const zn=[],pn=[],lnN=[],dn=[];
-  for(const tk of tanks){const p=tpos(tk.i);zn.push({x:p.x0+BX.Z,s:tk.r.zf});pn.push({x:p.x0+BX.P,s:tk.r.pf});lnN.push({x:p.x0+BX.L,s:tk.r.lOut},{x:p.x0+BX.S,s:-tk.r.sIn});dn.push({x:p.x0+BX.D,s:tk.r.df||0})}
-  zn.push({x:VENTX,s:fv},{x:MANX.Z,s:fz},{x:CMPX+26,s:-NET.nc});pn.push({x:MANX.P,s:fp},{x:SPX,s:fs},{x:CMPX+26,s:NET.nc});lnN.push({x:MANX.L,s:liqM});dn.push({x:MANX.D,s:-NET.walD});
-  drawLineH(c,SY.z,CMPX+26,ZEND,zn,'z',t,1e-7);drawLineH(c,SY.p,CMPX+26,COLX[0]+BX.P+16,pn,'p',t,1e-7);
-  drawLineH(c,SY.l,MANX.L,COLX[0]+BX.S+16,lnN,'l',t,1e-6);drawLineH(c,SY.d,MANX.D,COLX[0]+BX.D+16,dn,'d',t,1e-6);
-  const dot=(x,y,r=3.6)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=steelD();c.fill()};
-  for(const tk of tanks){const p=tpos(tk.i);for(const k of ['Z','P','L','S','D'])dot(p.x0+BX[k],SY[LINE[k]],k==='D'?2.6:3.6)}
-  for(const [k,x] of Object.entries(MANX))dot(x,SY[LINE[k]],k==='D'?2.6:3.6);dot(SPX,SY.p);dot(VENTX,SY.z);
-  // kleppen per tank en deepwellpomp
-  for(const tk of tanks){const p=tpos(tk.i),vy=p.sb?310:210;
-    for(const k of ['Z','P','L','S','D']){const x=p.x0+BX[k];valve(c,x,vy,tk.v[k],true,null,0,0,'center',k==='D'?0.6:0.75);HITP.push({x,y:vy,r:11,t:tk.i,k})}
-    pumpIcon(c,p.x0+BX.L,p.cy,7,tk.v.dw,E.dw[tk.i]||tk.dryTrip,t,null,0,0,false,1);HITP.push({x:p.x0+BX.L,y:p.cy,r:11,t:tk.i,k:'dw'});
-    HITP.push({x:p.x0+22,y:p.cy,r:22,t:tk.i,k:'card'});HITP.push({x:p.x1-22,y:p.cy,r:22,t:tk.i,k:'card'});
-  }
-  // manifoldkleppen
+  for(const tk of tanks){zn.push({x:branchX(tk,'Z'),s:tk.r.zf});pn.push({x:branchX(tk,'P'),s:tk.r.pf});lnN.push({x:branchX(tk,'L'),s:tk.r.lOut},{x:branchX(tk,'S'),s:-tk.r.sIn});dn.push({x:branchX(tk,'D'),s:tk.r.df||0})}
+  zn.push({x:VENTX,s:fv},{x:MANX.Z,s:fz},{x:CMPX+30,s:-NET.nc});pn.push({x:MANX.P,s:fp},{x:SPX,s:fs},{x:CMPX+30,s:NET.nc});lnN.push({x:MANX.L,s:liqM});dn.push({x:MANX.D,s:-NET.walD});
+  drawLineH(c,SY.z,CMPX+30,VENTX,zn,'z',t,1e-7);drawLineH(c,SY.p,CMPX+30,STX1-60,pn,'p',t,1e-7);
+  drawLineH(c,SY.l,MANX.L,STX1-60,lnN,'l',t,1e-6);drawLineH(c,SY.d,MANX.D,STX1-60,dn,'d',t,1e-6);
+  const dot=(x,y,r=4)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=steelD();c.fill()};
+  for(const tk of tanks)for(const k of KEYS)dot(branchX(tk,k),SY[LINE[k]],k==='D'?2.8:4);
+  for(const [k,x] of Object.entries(MANX))dot(x,SY[LINE[k]],k==='D'?2.8:4);dot(SPX,SY.p);dot(VENTX,SY.z);
+  // afsluiters per tank
+  const LAB={Z:'zuig',P:'pers',L:'los',S:'sproei',D:'drain'};
+  for(const tk of tanks)for(const k of KEYS){const v=valvePos(tk,k);valve(c,v.x,v.y,tk.v[k],true,null,0,0,'center',k==='D'?0.65:0.8);HITP.push({x:v.x,y:v.y,r:11,t:tk.i,k});
+    const p=tpos(tk.i);if(p.sb)tag(c,LAB[k],v.x,v.y+(KEYS.indexOf(k)%2?-23:-21)+(KEYS.indexOf(k)%2?46:0),{size:8.5});else tag(c,LAB[k],v.x,v.y+(KEYS.indexOf(k)%2?-19:19),{size:8.5})}
+  // manifold
   const ML=[['Z','walZ','zuig'],['P','walP','pers'],['L','walL','vlst.'],['D','walD','drain']];
-  for(const [k,g2,lab] of ML){const x=MANX[k];valve(c,x,360,ctl[g2],true,null,0,0,'center',k==='D'?0.6:0.8);HITP.push({x,y:360,r:11,k:g2});tag(c,lab,x,386+(k==='Z'||k==='L'?0:14),{size:9})}
-  tag(c,'manifold',360,330,{size:10,w:700,align:'left'});
-  pumpIcon(c,MANX.L,440,7,ctl.laadpomp,E.laad,t,null,0,0,false,1);HITP.push({x:MANX.L,y:440,r:11,k:'laadpomp'});
-  tag(c,'laadpomp',MANX.L,462,{size:9});txt(c,'WAL ↓',350,496,{size:10.5,w:700,color:C['ink-3']});
-  valve(c,SPX,150,ctl.spoel,true,null,0,0,'center',0.8);HITP.push({x:SPX,y:150,r:11,k:'spoel'});
-  txt(c,'spoelgas '+(ctl.spoelGas==='N2'?'N₂':'lucht'),SPX+12,40,{size:9.5,w:600,color:ctl.spoel?C.accent:C['ink-2']});
-  valve(c,VENTX,214,ctl.vent,true,null,0,0,'center',0.8);HITP.push({x:VENTX,y:214,r:11,k:'vent'});
-  c.fillStyle=steelD();c.fillRect(VENTX-7,192,14,5);txt(c,'afblaasmast',VENTX+12,200,{size:9.5,w:600,color:ctl.vent?C.bad:C['ink-2']});
-  // compressor
-  c.save();c.translate(CMPX,243);c.scale(0.8,0.8);compressor(c,0,0,ctl.comp,E.cmp||E.self,t);c.restore();HITP.push({x:CMPX,y:243,r:24,k:'comp'});
-  txt(c,'compressor'+(ctl.comp?' · aan':''),CMPX,212,{size:10,w:700,color:ctl.comp?C.accent:C['ink-2'],align:'center'});
-  if(NET.Td!=null&&NET.nc>1e-6)txt(c,'persgas '+nf(NET.Td,0)+' °C',CMPX,280,{size:9.5,w:600,color:C.heat,align:'center'});
-  // legenda
-  [['z','zuig'],['p','pers'],['l','vloeistof'],['d','drain DN25']].forEach(([k,lab],j)=>{const y=376+j*20;pipe2(c,[[44,y],[66,y]],k,false,t,false);txt(c,lab,72,y+4,{size:10.5,w:600,color:C['ink-2']})});
+  ML.forEach(([k,g2,lab],j)=>{const x=MANX[k],y=j%2?590:566;valve(c,x,y,ctl[g2],true,null,0,0,'center',k==='D'?0.65:0.85);HITP.push({x,y,r:12,k:g2});tag(c,lab,x,j%2?614:542,{size:9})});
+  tag(c,'manifold → wal',228,512,{size:10.5,w:700});
+  pumpIcon(c,MANX.L,668,8,ctl.laadpomp,E.laad,t,null,0,0,false,1);HITP.push({x:MANX.L,y:668,r:12,k:'laadpomp'});tag(c,'laadpomp (wal)',MANX.L,690,{size:9});
+  valve(c,SPX,190,ctl.spoel,true,null,0,0,'center',0.85);HITP.push({x:SPX,y:190,r:12,k:'spoel'});
+  tag(c,'spoelgas '+(ctl.spoelGas==='N2'?'N₂':'lucht'),SPX,40,{size:10,color:ctl.spoel?C.accent:C['ink-2'],border:ctl.spoel?C.accent:C.line});
+  valve(c,VENTX,284,ctl.vent,true,null,0,0,'center',0.85);HITP.push({x:VENTX,y:284,r:12,k:'vent'});
+  c.fillStyle=steelD();c.fillRect(VENTX-8,244,16,6);tag(c,'afblaasmast',VENTX,232,{size:10,color:ctl.vent?C.bad:C['ink-2'],border:ctl.vent?C.bad:C.line});
+  c.save();c.translate(CMPX,338);c.scale(0.9,0.9);compressor(c,0,0,ctl.comp,E.cmp||E.self,t);c.restore();HITP.push({x:CMPX,y:338,r:28,k:'comp'});
+  tag(c,'compressor'+(ctl.comp?' · aan':''),CMPX,300,{size:10.5,w:700,color:ctl.comp?C.accent:C['ink-2'],border:ctl.comp?C.accent:C.line});
+  if(NET.Td!=null&&NET.nc>1e-6)tag(c,'persgas '+nf(NET.Td,0)+' °C',CMPX,378,{size:10,color:C.heat,border:C.heat});
+  [['z','zuig'],['p','pers'],['l','vloeistof'],['d','drain DN25']].forEach(([k,lab],j)=>{const y=110+j*22;pipe2(c,[[40,y],[66,y]],k,false,t,false);txt(c,lab,72,y+4,{size:11,w:600,color:C['ink-2']})});
 }
-function drawTankTop(c,tk,t){
-  const p=tpos(tk.i),s=tk.st,hD=levelFrac(s.fill),[pc]=pill(tk),liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55);
-  c.save();rr(c,p.x0,p.y0,TL2,TH2,TH2/2);c.fillStyle=C.tankfill;c.fill();c.clip();
-  const a=clamp(0.12+s.P/24,0.12,0.6);c.fillStyle=mix(C.tankfill,C.vapor,a);c.fillRect(p.x0,p.y0,TL2,TH2);
-  if(tk.mL>0){const wl=Math.max(3,TH2*2*Math.sqrt(hD*(1-hD)));const g2=c.createLinearGradient(0,p.cy-wl/2,0,p.cy+wl/2);g2.addColorStop(0,mix(liqCol,C.ink,.25));g2.addColorStop(.5,mix(liqCol,'#ffffff',.15));g2.addColorStop(1,mix(liqCol,C.ink,.25));
-    c.fillStyle=g2;c.fillRect(p.x0,p.cy-wl/2,TL2,wl)}
-  c.restore();
-  rr(c,p.x0,p.y0,TL2,TH2,TH2/2);c.lineWidth=5;c.strokeStyle=steelD();c.stroke();rr(c,p.x0,p.y0,TL2,TH2,TH2/2);c.lineWidth=2.5;c.strokeStyle=C.steel;c.stroke();
-  const Tc=Math.min(tk.T,tk.Tw);if(Tc<2){const k=clamp((2-Tc)/35);rr(c,p.x0,p.y0,TL2,TH2,TH2/2);c.setLineDash([2,3]);c.lineWidth=3+5*k;c.strokeStyle=C.frost;c.globalAlpha=.35+.5*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
-  if(pc){rr(c,p.x0-5,p.y0-5,TL2+10,TH2+10,TH2/2+5);c.lineWidth=3;c.strokeStyle=pc==='bad'?C.bad:C.warn;c.setLineDash([7,4]);c.stroke();c.setLineDash([])}
-  rr(c,p.x0+30,p.cy-26,156,52,8);c.fillStyle=mix(steelL(),C.tankfill,.3);c.fill();c.lineWidth=1.4;c.strokeStyle=steelD();c.stroke();
-  const lab={Z:'zuig',P:'pers',S:'sproei',D:'drain'};for(const k of ['Z','P','S','D'])txt(c,lab[k],p.x0+BX[k],p.cy+(p.sb?14:-8),{size:8.5,w:600,color:C['ink-3'],align:'center'});
-  txt(c,String(tk.i+1),p.x0+24,p.cy,{size:22,w:700,color:tcol(tk.i),align:'center',base:'middle'});
-  const ty=p.sb?p.y1-22:p.y0+22;
-  tag(c,nf(s.P-ATM,2)+' bar · '+nf(s.fill*100,s.fill<0.1?1:0)+' % · '+nf(tk.T,0)+' °C',p.x0+TL2/2+10,ty,{size:11.5,w:700,color:pc==='bad'?C.bad:pc==='warn'?C.warn:C.ink,border:pc==='bad'?C.bad:pc==='warn'?C.warn:C.line});
-}
-function hitPlan(cv,ev){const r=cv.getBoundingClientRect(),k=PW/r.width,x=(ev.clientX-r.left)*k,y=(ev.clientY-r.top)*k;return HITP.find(h=>Math.hypot(h.x-x,h.y-y)<=h.r+2)}
-
-/* ================= zijaanzicht per tank (logisch 420×228) ================= */
-const DW=420,DH=228,DX=14,DY=56,DL=300,DD=124,DR=62,XZ=150,XP=164,XS=178,XL=232,XD=244;
-const SPC={c:'ink',N:'n2',O:'o2'};
-function drawDetail(tk,dtr,t,anim){
-  const cv=$('dv'+tk.i);if(!cv)return;const c=setup(cv,DW,DH),s=tk.st,vis=tk.vis,r=tk.r,f=s.fill,hD=levelFrac(f),E=errs();
-  c.clearRect(0,0,DW,DH);
-  const liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55),Ls=DY+DD-hD*DD,Pabs=s.P;
-  // leidingstompjes vanaf de leidingstraat
-  const [zf,zr]=branchFlow(tk,'Z'),[pf,pr]=branchFlow(tk,'P'),[lf]=branchFlow(tk,'L'),[sf]=branchFlow(tk,'S'),[df,dr]=branchFlow(tk,'D');
-  pipe2(c,[[XZ,0],[XZ,DY-10]],'z',zf,t,zr);pipe2(c,[[XP,0],[XP,DY-10]],'p',pf,t,pr);pipe2(c,[[XS,0],[XS,DY-10]],'s',sf,t,false);
-  pipe2(c,[[XL,DY-10],[XL,0]],'l',lf,t,false);pipe2(c,[[XD,0],[XD,DY-10]],'d',df,t,dr);
-  // tank
-  c.save();rr(c,DX,DY,DL,DD,DR);c.fillStyle=C.tankfill;c.fill();c.clip();
-  if(s.ph!=='vol'){const vg=c.createLinearGradient(0,DY,0,Ls);const a=clamp(0.15+Pabs/22,0.15,0.75)*clamp(s.yC*1.3+.15);vg.addColorStop(0,mix(C.tankfill,C.vapor,a*.6));vg.addColorStop(1,mix(C.tankfill,C.vapor,a));c.fillStyle=vg;c.fillRect(DX,DY,DL,Ls-DY+2)}
-  if(tk.mL>0&&hD>0.002){const lg=c.createLinearGradient(0,Ls,0,DY+DD);lg.addColorStop(0,mix(liqCol,'#ffffff',.18));lg.addColorStop(1,mix(liqCol,C.ink,.3));c.fillStyle=lg;
-    c.beginPath();c.moveTo(DX,Ls);for(let x=DX;x<=DX+DL;x+=6)c.lineTo(x,Ls+(hD>0.02&&hD<0.98?Math.sin(x*.06+t*2)*1:0));c.lineTo(DX+DL,DY+DD);c.lineTo(DX,DY+DD);c.closePath();c.fill()}
-  // inwendige leidingen
-  pipe2(c,[[XS,DY],[XS,DY+12]],'s',sf,t,false);pipe2(c,[[XL,DY+DD-2],[XL,DY]],'l',lf,t,false);pipe2(c,[[XD,DY],[XD,DY+DD+6]],'d',df,t,dr);
-  if(sf&&anim){vis.spray=(vis.spray||[]).concat(Array.from({length:2},()=>({x:XS+(Math.random()-.5)*10,y:DY+14,vx:(Math.random()-.5)*40,vy:40+Math.random()*30})))}
+function drawTankCut(c,tk,dtr,t,anim,E){
+  const p=tpos(tk.i),x0=p.x0,y0=p.y0,W=TWc,H=THc,R=TRc,s=tk.st,vis=tk.vis,r=tk.r,f=s.fill,hD=levelFrac(f),[pc]=pill(tk);
+  const liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55),Ls=y0+H-hD*H,Pabs=s.P;
+  const [zf]=branchFlow(tk,'Z'),[pf]=branchFlow(tk,'P'),[lf]=branchFlow(tk,'L'),[sf]=branchFlow(tk,'S'),[df,dr]=branchFlow(tk,'D');
+  // pompput
+  const sx=x0+EX.L-14;rr(c,sx,y0+H-6,40,20,3);c.fillStyle=C.tankfill;c.fill();
+  if(tk.mL>0){const fr=clamp(s.Vl/0.6);c.fillStyle=liqCol;c.fillRect(sx+1,y0+H+13-18*fr,38,18*fr)}
+  c.lineWidth=2.5;c.strokeStyle=C.steel;c.beginPath();c.moveTo(sx,y0+H-2);c.lineTo(sx,y0+H+14);c.lineTo(sx+40,y0+H+14);c.lineTo(sx+40,y0+H-2);c.stroke();
+  // binnenkant
+  c.save();rr(c,x0,y0,W,H,R);c.fillStyle=C.tankfill;c.fill();c.clip();
+  if(s.ph!=='vol'){const vg=c.createLinearGradient(0,y0,0,Ls);const a=clamp(0.15+Pabs/22,0.15,0.75)*clamp(s.yC*1.3+.15);vg.addColorStop(0,mix(C.tankfill,C.vapor,a*.6));vg.addColorStop(1,mix(C.tankfill,C.vapor,a));c.fillStyle=vg;c.fillRect(x0,y0,W,Ls-y0+2)}
+  if(tk.mL>0&&hD>0.002){const lg=c.createLinearGradient(0,Ls,0,y0+H);lg.addColorStop(0,mix(liqCol,'#ffffff',.18));lg.addColorStop(1,mix(liqCol,C.ink,.3));c.fillStyle=lg;
+    c.beginPath();c.moveTo(x0,Ls);for(let x=x0;x<=x0+W;x+=6)c.lineTo(x,Ls+(hD>0.02&&hD<0.98?Math.sin(x*.06+t*2)*1:0));c.lineTo(x0+W,y0+H);c.lineTo(x0,y0+H);c.closePath();c.fill()}
+  pipe2(c,[[x0+EX.S,y0],[x0+EX.S,y0+12]],'s',sf,t,false);pipe2(c,[[x0+EX.L,y0+H+4],[x0+EX.L,y0]],'l',lf,t,false);pipe2(c,[[x0+EX.D,y0],[x0+EX.D,y0+H+10]],'d',df,t,dr);
+  pipe2(c,[[x0+EX.Z,y0],[x0+EX.Z,y0+6]],'z',zf,t,false);pipe2(c,[[x0+EX.P,y0],[x0+EX.P,y0+6]],'p',pf,t,false);
+  if(sf&&anim)for(let i=0;i<2;i++)(vis.spray=vis.spray||[]).push({x:x0+EX.S+(Math.random()-.5)*10,y:y0+14,vx:(Math.random()-.5)*40,vy:40+Math.random()*30});
   vis.spray=(vis.spray||[]).filter(d=>{if(anim){d.x+=d.vx*dtr;d.y+=d.vy*dtr;d.vy+=120*dtr}if(d.y>Ls)return false;c.beginPath();c.arc(d.x,d.y,1.6,0,7);c.fillStyle=liqCol;c.fill();return true});
   if(vis.spray.length>120)vis.spray.splice(0,vis.spray.length-120);
   // gasmoleculen
-  const box={x0:DX+8,x1:DX+DL-8,y0:DY+5,y1:Math.max(DY+6,Ls-3)},P=vis.parts;
-  const target=s.ph==='vol'?0:Math.round(clamp(Pabs*288/TK(tk.T)*4.2,1,95)),v0=48*Math.sqrt(TK(tk.T)/288);
+  const box={x0:x0+10,x1:x0+W-10,y0:y0+5,y1:Math.max(y0+6,Ls-3)},P=vis.parts;
+  const target=s.ph==='vol'?0:Math.round(clamp(Pabs*288/TK(tk.T)*4.6,1,100)),v0=48*Math.sqrt(TK(tk.T)/288);
   const pick=()=>{const u=Math.random();return u<s.yC?'c':u<s.yC+s.yN?'N':'O'};
-  const mk=(x,y,up,sp)=>{const a=up?(-Math.PI/2+(Math.random()-.5)*1.6):Math.random()*6.283;return{x,y,vx:Math.cos(a),vy:Math.sin(a),age:9,sp:sp||pick(),o:null,oa:0}};
-  let n=0;while(P.length<target&&n++<3){if(tk.evapRate>2){const p=mk(box.x0+Math.random()*(box.x1-box.x0),box.y1-1,true,'c');p.o='e';p.oa=0.9;P.push(p)}else P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y0+Math.random()*(box.y1-box.y0),false))}
+  const mk=(x,y,up,sp)=>{const a=up?(-Math.PI/2+(Math.random()-.5)*1.6):Math.random()*6.283;return{x,y,vx:Math.cos(a),vy:Math.sin(a),sp:sp||pick(),o:null,oa:0}};
+  let n=0;while(P.length<target&&n++<3){if(tk.evapRate>2){const q=mk(box.x0+Math.random()*(box.x1-box.x0),box.y1-1,true,'c');q.o='e';q.oa=0.9;P.push(q)}else P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y0+Math.random()*(box.y1-box.y0),false))}
   n=0;while(P.length>target&&n++<3)P.splice(Math.floor(Math.random()*P.length),1);
-  if(P.length){const want={c:s.yC*P.length,N:s.yN*P.length,O:s.yO*P.length},have={c:0,N:0,O:0};P.forEach(p=>have[p.sp]++);
+  if(P.length){const want={c:s.yC*P.length,N:s.yN*P.length,O:s.yO*P.length},have={c:0,N:0,O:0};P.forEach(q=>have[q.sp]++);
     const over=Object.keys(have).sort((a,b)=>(have[b]-want[b])-(have[a]-want[a]))[0],under=Object.keys(have).sort((a,b)=>(have[a]-want[a])-(have[b]-want[b]))[0];
-    if(have[over]-want[over]>0.6&&want[under]-have[under]>0.6){const p=P.find(p=>p.sp===over);if(p)p.sp=under}}
-  const outX=r.zf>0?XZ:r.pf>0?XP:null,outC=r.zf>0?'zuig':'pers';
-  if(anim){const inZ=r.zf<0,inP=r.pf<0;if((inZ||inP)&&P.length&&Math.random()<dtr*10){const q=P[Math.floor(Math.random()*P.length)];const x=inP?XP:XZ;q.x=x+(Math.random()-.5)*6;q.y=DY+6;q.vx=(Math.random()-.5)*.6;q.vy=1;q.o=inP?'pers':'zuig';q.oa=2.2}}
-  for(const p of P){
-    if(anim&&outX!=null){const dx=outX-p.x,dy=DY-p.y,d=Math.hypot(dx,dy);
-      if(d<8){p.x=box.x0+Math.random()*(box.x1-box.x0);if(tk.evapRate>2){p.y=box.y1-1;p.o='e';p.oa=0.9;p.sp='c'}else{p.y=box.y0+Math.random()*(box.y1-box.y0);p.o=null}}
-      else if(d<130){const k=dtr*4*(1-d/130)+dtr*.6;p.vx+=dx/d*k;p.vy+=dy/d*k;const m=Math.hypot(p.vx,p.vy)||1;p.vx/=m;p.vy/=m;if(d<90){p.o=outC;p.oa=0.6}}}
-    if(anim){p.x+=p.vx*v0*dtr;p.y+=p.vy*v0*dtr;p.oa-=dtr}
-    if(p.x<box.x0){p.x=box.x0;p.vx=Math.abs(p.vx)}if(p.x>box.x1){p.x=box.x1;p.vx=-Math.abs(p.vx)}
-    if(p.y<box.y0){p.y=box.y0;p.vy=Math.abs(p.vy)}if(p.y>box.y1){p.y=box.y1;p.vy=-Math.abs(p.vy)}
-    const col=p.oa>0&&p.o?(p.o==='e'?C.cold:C[p.o]):C[SPC[p.sp]];c.beginPath();c.arc(p.x,p.y,p.oa>0&&p.o?3:2.5,0,7);c.fillStyle=col;c.globalAlpha=p.oa>0||p.sp!=='c'?1:.72;c.fill();
+    if(have[over]-want[over]>0.6&&want[under]-have[under]>0.6){const q=P.find(q=>q.sp===over);if(q)q.sp=under}}
+  const outX=r.zf>0?x0+EX.Z:r.pf>0?x0+EX.P:null,outC=r.zf>0?'zuig':'pers';
+  if(anim){const inZ=r.zf<0,inP=r.pf<0;if((inZ||inP)&&P.length&&Math.random()<dtr*10){const q=P[Math.floor(Math.random()*P.length)];q.x=(inP?x0+EX.P:x0+EX.Z)+(Math.random()-.5)*6;q.y=y0+6;q.vx=(Math.random()-.5)*.6;q.vy=1;q.o=inP?'pers':'zuig';q.oa=2.2}}
+  for(const q of P){
+    if(anim&&outX!=null){const dx=outX-q.x,dy=y0-q.y,d=Math.hypot(dx,dy);
+      if(d<8){q.x=box.x0+Math.random()*(box.x1-box.x0);if(tk.evapRate>2){q.y=box.y1-1;q.o='e';q.oa=0.9;q.sp='c'}else{q.y=box.y0+Math.random()*(box.y1-box.y0);q.o=null}}
+      else if(d<130){const k=dtr*4*(1-d/130)+dtr*.6;q.vx+=dx/d*k;q.vy+=dy/d*k;const m=Math.hypot(q.vx,q.vy)||1;q.vx/=m;q.vy/=m;if(d<90){q.o=outC;q.oa=0.6}}}
+    if(anim){q.x+=q.vx*v0*dtr;q.y+=q.vy*v0*dtr;q.oa-=dtr}
+    if(q.x<box.x0){q.x=box.x0;q.vx=Math.abs(q.vx)}if(q.x>box.x1){q.x=box.x1;q.vx=-Math.abs(q.vx)}
+    if(q.y<box.y0){q.y=box.y0;q.vy=Math.abs(q.vy)}if(q.y>box.y1){q.y=box.y1;q.vy=-Math.abs(q.vy)}
+    const hot=q.oa>0&&q.o,col=hot?(q.o==='e'?C.cold:C[q.o]):C[SPC[q.sp]];c.beginPath();c.arc(q.x,q.y,hot?3:2.5,0,7);c.fillStyle=col;c.globalAlpha=hot||q.sp!=='c'?1:.72;c.fill();
   }
   c.globalAlpha=1;
-  const depth=DY+DD-Ls;
-  if(anim&&tk.mL>0&&depth>5&&tk.evapRate>3){const nb=clamp(tk.evapRate/40,0.3,12)*dtr*2;for(let i=0;i<Math.floor(nb)+(Math.random()<nb%1?1:0);i++)vis.bub.push({x:DX+20+Math.random()*(DL-40),y:Ls+3+Math.random()*(depth-4),r:1+Math.random()*1.3,v:15+Math.random()*25})}
-  if(anim&&tk.mL>0&&tk.evapRate<-3&&Math.random()<clamp(-tk.evapRate/50,0,8)*dtr)vis.rings.push({x:DX+20+Math.random()*(DL-40),a:0});
+  const depth=y0+H-Ls;
+  if(anim&&tk.mL>0&&depth>5&&tk.evapRate>3){const nb=clamp(tk.evapRate/40,0.3,12)*dtr*2;for(let i=0;i<Math.floor(nb)+(Math.random()<nb%1?1:0);i++)vis.bub.push({x:x0+20+Math.random()*(W-40),y:Ls+3+Math.random()*(depth-4),r:1+Math.random()*1.3,v:15+Math.random()*25})}
+  if(anim&&tk.mL>0&&tk.evapRate<-3&&Math.random()<clamp(-tk.evapRate/50,0,8)*dtr)vis.rings.push({x:x0+20+Math.random()*(W-40),a:0});
   c.lineWidth=1.1;c.strokeStyle='rgba(255,255,255,.9)';
   vis.bub=vis.bub.filter(b=>{if(anim){b.y-=b.v*dtr;b.r+=dtr*1.2}if(b.y<=Ls||tk.mL<=0)return false;c.beginPath();c.arc(b.x,b.y,b.r,0,7);c.stroke();return true});
   vis.rings=vis.rings.filter(q=>{if(anim)q.a+=dtr;const k=q.a/0.7;if(k>=1)return false;c.beginPath();c.arc(q.x,Ls,2+k*8,0,7);c.globalAlpha=1-k;c.strokeStyle=C.cold;c.lineWidth=1.6;c.stroke();c.globalAlpha=1;return true});
   if(vis.bub.length>90)vis.bub.splice(0,vis.bub.length-90);
-  // radarbundel
-  c.setLineDash([3,4]);c.strokeStyle=C.accent;c.lineWidth=1.4;ln(c,108,DY+4,108,Math.min(DY+DD,Ls));c.setLineDash([]);
-  c.beginPath();c.moveTo(102,Math.min(DY+DD,Ls)-1);c.lineTo(114,Math.min(DY+DD,Ls)-1);c.strokeStyle=C.accent;c.lineWidth=2;c.stroke();
+  const rx=x0+92;c.setLineDash([3,4]);c.strokeStyle=C.accent;c.lineWidth=1.4;ln(c,rx,y0+4,rx,Math.min(y0+H,Ls));c.setLineDash([]);
+  c.beginPath();c.moveTo(rx-6,Math.min(y0+H,Ls)-1);c.lineTo(rx+6,Math.min(y0+H,Ls)-1);c.strokeStyle=C.accent;c.lineWidth=2;c.stroke();
   c.restore();
-  // pompput
-  rr(c,218,DY+DD-4,30,18,3);c.fillStyle=C.tankfill;c.fill();
-  if(tk.mL>0){const sumpV=0.6,fr=clamp(s.Vl/sumpV);c.fillStyle=liqCol;c.fillRect(219,DY+DD+13-16*fr,28,16*fr)}
-  c.lineWidth=2.5;c.strokeStyle=C.steel;c.beginPath();c.moveTo(218,DY+DD-1);c.lineTo(218,DY+DD+14);c.lineTo(248,DY+DD+14);c.lineTo(248,DY+DD-1);c.stroke();
-  // wand
-  rr(c,DX,DY,DL,DD,DR);c.lineWidth=6;c.strokeStyle=steelD();c.stroke();rr(c,DX,DY,DL,DD,DR);c.lineWidth=3.5;c.strokeStyle=C.steel;c.stroke();
-  const Tc=Math.min(tk.T,tk.Tw);if(Tc<2){const k=clamp((2-Tc)/35);rr(c,DX,DY,DL,DD,DR);c.setLineDash([2,3]);c.lineWidth=3+6*k;c.strokeStyle=C.frost;c.globalAlpha=.3+.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
-  rr(c,140,DY-10,116,10,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.2;c.strokeStyle=steelD();c.stroke();
-  pumpIcon(c,XL,DY+DD+5,7,tk.v.dw,E.dw[tk.i]||tk.dryTrip,t,null,0,0,false,1);
-  // radar
-  c.beginPath();c.moveTo(101,DY-1);c.lineTo(115,DY-1);c.lineTo(112,DY-9);c.lineTo(104,DY-9);c.closePath();c.fillStyle=C.accent;c.fill();
-  const lvm=hD*diamOf(tk.V);tag(c,'radar '+nf(lvm,2)+' m',108,DY-22,{size:10,color:C.accent,border:C.accent});
-  // peil, meters
-  const px=322,pw=8;rr(c,px,DY,pw,DD,2);c.fillStyle=C.tankfill;c.fill();c.lineWidth=1;c.strokeStyle=C.ink;c.stroke();
-  c.fillStyle=liqCol;c.fillRect(px+1.5,DY+DD-DD*f,pw-3,Math.max(DD*f,tk.mL>0?1.5:0));
-  c.strokeStyle=C.warn;c.lineWidth=1.8;ln(c,px-2,DY+DD-DD*.91,px+pw+2,DY+DD-DD*.91);
-  gauge(c,382,78,30,Pabs-ATM,tk.mL>0?s.ps-ATM:null);
-  rr(c,352,114,60,18,3);c.fillStyle=C.ink;c.fill();txt(c,nf(Pabs-ATM,2),382,127,{size:12,w:500,mono:true,align:'center',color:C.tankfill});
-  const tcl=mix(C.cold,C.heat,clamp((tk.T+30)/60));thermo(c,356,146,48,tk.T,tcl);
-  txt(c,nf(tk.T,1)+'°',368,176,{size:12.5,w:500,mono:true});txt(c,'wand '+nf(tk.Tw,0)+'°',368,194,{size:10,w:600,color:C['ink-3']});
-  if(tk.dryTrip)tag(c,'DROOGLOOP',XL,DY+DD-18,{size:10,w:700,color:C.bad,border:C.bad});
+  // wand, rijp, alarmrand, dom
+  rr(c,x0,y0,W,H,R);c.lineWidth=6;c.strokeStyle=steelD();c.stroke();rr(c,x0,y0,W,H,R);c.lineWidth=3.5;c.strokeStyle=C.steel;c.stroke();
+  const Tc=Math.min(tk.T,tk.Tw);if(Tc<2){const k=clamp((2-Tc)/35);rr(c,x0,y0,W,H,R);c.setLineDash([2,3]);c.lineWidth=3+6*k;c.strokeStyle=C.frost;c.globalAlpha=.3+.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
+  if(pc){rr(c,x0-6,y0-6,W+12,H+12,R+6);c.lineWidth=3;c.strokeStyle=pc==='bad'?C.bad:C.warn;c.setLineDash([7,4]);c.stroke();c.setLineDash([])}
+  rr(c,x0+136,y0-12,108,12,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.2;c.strokeStyle=steelD();c.stroke();
+  pumpIcon(c,x0+EX.L,y0+H+5,7,tk.v.dw,E.dw[tk.i]||tk.dryTrip,t,null,0,0,false,1.05);HITP.push({x:x0+EX.L,y:y0+H+5,r:12,t:tk.i,k:'dw'});
+  c.beginPath();c.moveTo(rx-7,y0-1);c.lineTo(rx+7,y0-1);c.lineTo(rx+4,y0-9);c.lineTo(rx-4,y0-9);c.closePath();c.fillStyle=C.accent;c.fill();
+  // peil
+  const px=x0+W+4,pw=7;rr(c,px,y0,pw,H,2);c.fillStyle=C.tankfill;c.fill();c.lineWidth=1;c.strokeStyle=C.ink;c.stroke();
+  c.fillStyle=liqCol;c.fillRect(px+1.5,y0+H-H*f,pw-3,Math.max(H*f,tk.mL>0?1.5:0));c.strokeStyle=C.warn;c.lineWidth=1.8;ln(c,px-2,y0+H-H*.91,px+pw+2,y0+H-H*.91);
+  // tanknummer en instrumenten (links boven de tank)
+  txt(c,String(tk.i+1),x0+30,p.cy,{size:30,w:700,color:tcol(tk.i),align:'center',base:'middle'});
+  const iy=p.sb?y0+H+26:y0-66;
+  gauge(c,x0+22,iy+24,19,Pabs-ATM,tk.mL>0?s.ps-ATM:null);
+  const big=nf(Pabs-ATM,2)+' bar';tag(c,big,x0+80,iy+6,{size:12.5,w:700,color:pc==='bad'?C.bad:pc==='warn'?C.warn:C.ink,border:pc==='bad'?C.bad:pc==='warn'?C.warn:C.line});
+  txt(c,nf(tk.T,1)+'°C · wand '+nf(tk.Tw,0)+'°',x0+46,iy+28,{size:10.5,w:600,color:tk.T<cfg.Tmin?C.cold:C['ink-2']});
+  txt(c,nf(hD*diamOf(tk.V),2)+' m · '+nf(f*100,f<0.1?1:0)+' % (radar)',x0+46,iy+42,{size:10.5,w:600,color:C.accent});
+  if(tk.dryTrip)tag(c,'DROOGLOOP',x0+EX.L,y0+H-18,{size:10,w:700,color:C.bad,border:C.bad});
+  HITP.push({x:x0+30,y:p.cy,r:28,t:tk.i,k:'card'});
 }
+function hitPlan(cv,ev){const r=cv.getBoundingClientRect(),k=PW/r.width,x=(ev.clientX-r.left)*k,y=(ev.clientY-r.top)*k;return HITP.find(h=>Math.hypot(h.x-x,h.y-y)<=h.r+2)}
 
 /* ================= grafieken ================= */
 const TCOLS=['t1','t2','t3','t4','t5','t6'];
@@ -1089,7 +1070,6 @@ function legends(){const l=tanks.map(tk=>`<span><i style="background:${tcol(tk.i
 const BTN={Z:'Zuig',P:'Pers',L:'Los',S:'Sproei',D:'Drain',dw:'Pomp'};
 function cardHTML(tk){return `<article class="card tcard" id="tc${tk.i}">
     <div class="th"><i class="sw" style="background:${tcol(tk.i)}"></i><b class="tn">${tk.name}</b><span class="side-l">${SIDE[tk.i]}</span><span class="pill" id="pl${tk.i}">OK</span></div>
-    <canvas class="dcv" id="dv${tk.i}" aria-label="Zijaanzicht ${tk.name}"></canvas>
     <div class="ro" id="ro${tk.i}"></div>
     <div class="gasm" id="gm${tk.i}"></div>
     <div class="tv">${['Z','P','L','S','D','dw'].map(k=>`<button class="vb sm${k==='dw'?' pump':''} k${k}" data-t="${tk.i}" data-k="${k}"><b>${BTN[k]}</b><small></small></button>`).join('')}</div>
@@ -1239,7 +1219,7 @@ function updateUI(){
 
 /* ================= lus ================= */
 let last=performance.now(),uiT=0,tAnim=0;
-function drawAll(dtr){if(!tanks.length)return;const anim=!RM.matches&&!paused;drawPlan(dtr,tAnim);for(const tk of tanks)drawDetail(tk,dtr,tAnim,anim);drawPT();drawTime()}
+function drawAll(dtr){if(!tanks.length)return;const anim=!RM.matches&&!paused;drawPlan(dtr,tAnim);drawPT();drawTime()}
 function frame(now){
   const dtr=Math.min(0.1,(now-last)/1000);last=now;
   if(!paused){tAnim+=dtr;let rem=dtr*warp;while(rem>1e-6){const h=Math.min(1,rem);stepAll(h);simT+=h;rem-=h;sample()}for(const tk of tanks)checks(tk);globalChecks()}
