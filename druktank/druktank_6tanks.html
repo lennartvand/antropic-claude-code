@@ -246,7 +246,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 <div class="wrap3">
   <section class="ship" aria-label="Schip met zes tanks">
     <div class="card plancard">
-      <div class="th"><span class="side-l">Lading</span><i class="sw" id="swGas"></i><select id="selGas" aria-label="Lading voor alle tanks"></select><span class="hint" style="margin-left:auto">Tank 2, 4 en 6 zijn gespiegeld getekend: hun dom ligt aan de kant van de leidingstraat, de bodem aan de buitenkant. Klik op een klep, pomp of de compressor om te bedienen.</span></div>
+      <div class="th"><span class="side-l">Lading</span><i class="sw" id="swGas"></i><select id="selGas" aria-label="Lading voor alle tanks"></select><span class="hint" style="margin-left:auto">Bij tank 2, 4 en 6 lopen zuig, pers en sproei in de tekening door de tank naar de dampruimte, zodat ze recht op de leidingstraat aansluiten. Aan boord zitten alle aansluitingen op de dom. Klik op een klep, pomp of de compressor om te bedienen.</span></div>
       <div class="planwrap"><canvas id="cvPlan" aria-label="Bovenaanzicht schip met tanks en leidingstraat"></canvas></div>
     </div>
     <h3 class="rowh">Bakboord · tank 6 · 4 · 2 · bediening en metingen</h3>
@@ -872,9 +872,9 @@ function drawLineV(c,x,y0,y1,nodes,k,t,eps){ // verticale leiding in de leidings
 
 /* ================= één overzicht: schip liggend, tanks als doorsnede (logisch 1500×760) ================= */
 const PW=1700,PH=956,SY={z:452,p:472,l:492,d:510},COLX=[1150,1150,680,680,150,150],TWc=400,THc=180,TRc=90;
-const tpos=i=>{const sb=i%2===0,x0=COLX[i],y0=sb?652:136;return{sb,x0,x1:x0+TWc,y0,y1:y0+THc,cy:y0+THc/2}};
+const tpos=i=>{const sb=i%2===0,x0=COLX[i],y0=sb?652:124;return{sb,x0,x1:x0+TWc,y0,y1:y0+THc,cy:y0+THc/2}};
 const KEYS=['Z','P','L','S','D'],LINE={Z:'z',P:'p',L:'l',S:'l',D:'d'},KIND={Z:'z',P:'p',L:'l',S:'s',D:'d'};
-const EX={Z:240,P:266,L:292,S:318,D:344};           // aansluitpunt op de dom
+const EX={Z:240,P:266,S:292,L:318,D:344};           // aansluitpunt op de dom
 const RX={Z:460,P:436,L:412,S:388,D:364};           // stijgleidingen naast BB-tank
 const OY={Z:40,P:54,L:68,S:82,D:96};                // overloop boven BB-tank
 const MANX={Z:570,P:594,L:618,D:642},CMPX=62,VENTX=1620,SPX=118,STX0=24,STX1=1650,FS=15;
@@ -883,9 +883,9 @@ let HITP=[];
 function branchFlow(tk,k){const r=tk.r;
   if(k==='Z')return[Math.abs(r.zf)>1e-7,r.zf>0];if(k==='P')return[Math.abs(r.pf)>1e-7,r.pf>0];
   if(k==='L')return[r.lOut>0,true];if(k==='S')return[r.sIn>0,false];return[Math.abs(r.df||0)>1e-6,(r.df||0)>0]}
-function branchPath(tk,k){const p=tpos(tk.i),ex=p.x0+EX[k];return[[ex,SY[LINE[k]]],[ex,p.sb?p.y0-14:p.y1+14]]}
+function branchPath(tk,k){const p=tpos(tk.i),ex=p.x0+EX[k];return[[ex,SY[LINE[k]]],[ex,p.sb?p.y0-14:p.y1+(k==='L'||k==='D'?18:0)]]}
 const branchX=(tk,k)=>tpos(tk.i).x0+EX[k];
-const rowB=k=>k==='P'||k==='S';
+const rowB=k=>k==='P'||k==='L';
 function valvePos(tk,k){const p=tpos(tk.i),b=rowB(k);return p.sb?{x:p.x0+EX[k],y:b?600:568}:{x:p.x0+EX[k],y:b?368:400}}
 function drawLineH(c,y,x0,x1,nodes,k,t,eps){
   nodes=nodes.filter(n=>n.x>=x0-1&&n.x<=x1+1).sort((a,b)=>a.x-b.x);let F=0,prev=x0;
@@ -943,7 +943,7 @@ function drawTankCut(c,tk,dtr,t,anim,E){
   const p=tpos(tk.i),x0=p.x0,y0=p.y0,W=TWc,H=THc,R=TRc,s=tk.st,vis=tk.vis,r=tk.r,f=s.fill,hD=levelFrac(f),[pc]=pill(tk);
   const liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55),Ls=y0+H-hD*H,Pabs=s.P;
   const [zf]=branchFlow(tk,'Z'),[pf]=branchFlow(tk,'P'),[lf]=branchFlow(tk,'L'),[sf]=branchFlow(tk,'S'),[df,dr]=branchFlow(tk,'D');
-  const mir=!p.sb;if(mir){c.save();c.translate(0,2*y0+H);c.scale(1,-1)}
+  const mir=false,bb=!p.sb;
   // pompput
   const sx=x0+EX.L-16,sw=EX.D-EX.L+32;rr(c,sx,y0+H-6,sw,24,3);c.fillStyle=C.tankfill;c.fill();
   if(tk.mL>0){const fr=clamp(s.Vl/0.6);c.fillStyle=liqCol;c.fillRect(sx+1,y0+H+17-22*fr,sw-2,22*fr)}
@@ -953,8 +953,9 @@ function drawTankCut(c,tk,dtr,t,anim,E){
   if(s.ph!=='vol'){const vg=c.createLinearGradient(0,y0,0,Ls);const a=clamp(0.15+Pabs/22,0.15,0.75)*clamp(s.yC*1.3+.15);vg.addColorStop(0,mix(C.tankfill,C.vapor,a*.6));vg.addColorStop(1,mix(C.tankfill,C.vapor,a));c.fillStyle=vg;c.fillRect(x0,y0,W,Ls-y0+2)}
   if(tk.mL>0&&hD>0.002){const lg=c.createLinearGradient(0,Ls,0,y0+H);lg.addColorStop(0,mix(liqCol,'#ffffff',.18));lg.addColorStop(1,mix(liqCol,C.ink,.3));c.fillStyle=lg;
     c.beginPath();c.moveTo(x0,Ls);for(let x=x0;x<=x0+W;x+=6)c.lineTo(x,Ls+(hD>0.02&&hD<0.98?Math.sin(x*.06+t*2)*1:0));c.lineTo(x0+W,y0+H);c.lineTo(x0,y0+H);c.closePath();c.fill()}
-  pipe2(c,[[x0+EX.S,y0],[x0+EX.S,y0+16]],'s',sf,t,false);pipe2(c,[[x0+EX.L,y0+H+4],[x0+EX.L,y0]],'l',lf,t,false);pipe2(c,[[x0+EX.D,y0],[x0+EX.D,y0+H+14]],'d',df,t,dr);
-  pipe2(c,[[x0+EX.Z,y0],[x0+EX.Z,y0+6]],'z',zf,t,false);pipe2(c,[[x0+EX.P,y0],[x0+EX.P,y0+6]],'p',pf,t,false);
+  if(bb){pipe2(c,[[x0+EX.S,y0+H],[x0+EX.S,y0+16]],'s',sf,t,false);pipe2(c,[[x0+EX.Z,y0+H],[x0+EX.Z,y0+8]],'z',zf,t,r.zf>0);pipe2(c,[[x0+EX.P,y0+H],[x0+EX.P,y0+8]],'p',pf,t,r.pf>0)}
+  else{pipe2(c,[[x0+EX.S,y0],[x0+EX.S,y0+16]],'s',sf,t,false);pipe2(c,[[x0+EX.L,y0+H+4],[x0+EX.L,y0]],'l',lf,t,false);pipe2(c,[[x0+EX.D,y0],[x0+EX.D,y0+H+14]],'d',df,t,dr);
+  pipe2(c,[[x0+EX.Z,y0],[x0+EX.Z,y0+6]],'z',zf,t,false);pipe2(c,[[x0+EX.P,y0],[x0+EX.P,y0+6]],'p',pf,t,false)}
   if(sf&&anim)for(let i=0;i<2;i++)(vis.spray=vis.spray||[]).push({x:x0+EX.S+(Math.random()-.5)*10,y:y0+14,vx:(Math.random()-.5)*40,vy:40+Math.random()*30});
   vis.spray=(vis.spray||[]).filter(d=>{if(anim){d.x+=d.vx*dtr;d.y+=d.vy*dtr;d.vy+=120*dtr}if(d.y>Ls)return false;c.beginPath();c.arc(d.x,d.y,2.2,0,7);c.fillStyle=liqCol;c.fill();return true});
   if(vis.spray.length>120)vis.spray.splice(0,vis.spray.length-120);
@@ -994,10 +995,10 @@ function drawTankCut(c,tk,dtr,t,anim,E){
   rr(c,x0,y0,W,H,R);c.lineWidth=6;c.strokeStyle=steelD();c.stroke();rr(c,x0,y0,W,H,R);c.lineWidth=3.5;c.strokeStyle=C.steel;c.stroke();
   const Tc=Math.min(tk.T,tk.Tw);if(Tc<2){const k=clamp((2-Tc)/35);rr(c,x0,y0,W,H,R);c.setLineDash([2,3]);c.lineWidth=3+6*k;c.strokeStyle=C.frost;c.globalAlpha=.3+.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
   if(pc){rr(c,x0-6,y0-6,W+12,H+12,R+6);c.lineWidth=3;c.strokeStyle=pc==='bad'?C.bad:C.warn;c.setLineDash([7,4]);c.stroke();c.setLineDash([])}
-  rr(c,x0+EX.Z-16,y0-14,EX.D-EX.Z+32,14,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.2;c.strokeStyle=steelD();c.stroke();
+  if(bb){for(const k of ['Z','P','S']){rr(c,x0+EX[k]-9,y0+H-3,18,8,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.2;c.strokeStyle=steelD();c.stroke()}}
+  else{rr(c,x0+EX.Z-16,y0-14,EX.D-EX.Z+32,14,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.2;c.strokeStyle=steelD();c.stroke()}
   pumpIcon(c,x0+EX.L,y0+H+7,7,tk.v.dw,E.dw[tk.i]||tk.dryTrip,t,null,0,0,false,1.35);HITP.push({x:x0+EX.L,y:mir?y0-7:y0+H+7,r:15,t:tk.i,k:'dw'});
   c.beginPath();c.moveTo(rx-9,y0-1);c.lineTo(rx+9,y0-1);c.lineTo(rx+5,y0-12);c.lineTo(rx-5,y0-12);c.closePath();c.fillStyle=C.accent;c.fill();
-  if(mir)c.restore();
   // tanknummer en instrumenten
   c.beginPath();c.arc(x0+42,p.cy,27,0,7);c.fillStyle=C.panel;c.globalAlpha=.9;c.fill();c.globalAlpha=1;c.lineWidth=2.5;c.strokeStyle=tcol(tk.i);c.stroke();
   txt(c,String(tk.i+1),x0+42,p.cy+2,{size:36,w:700,color:tcol(tk.i),align:'center',base:'middle'});
