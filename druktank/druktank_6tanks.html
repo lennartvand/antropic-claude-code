@@ -185,11 +185,11 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 .phys .tx p{margin:6px 0 10px}
 .formule{font-family:var(--f-num);font-size:14px;padding:8px 12px;margin:8px 0;border-left:4px solid var(--line);background:var(--panel-2);overflow-x:auto}
 
-.wrap3{display:flex;flex-direction:column;gap:14px;padding-block:14px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+.wrap3{display:flex;flex-direction:column;gap:14px;padding-block:14px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:2000px;margin:0 auto}
 .ship{display:flex;flex-direction:column;gap:10px}
 .plancard{overflow:hidden}
 .planwrap{overflow-x:auto}
-#cvPlan{display:block;width:100%;min-width:1000px;aspect-ratio:1500/760;touch-action:manipulation}
+#cvPlan{display:block;width:100%;min-width:1150px;aspect-ratio:1740/1004;touch-action:manipulation}
 .rowh{margin:6px 2px -2px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
 .trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media (max-width:1100px){.trow{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -528,9 +528,9 @@ function pipe(c,pts,flow,col,t,rev){
     c.save();c.translate(x,y);c.rotate(aa);c.beginPath();c.moveTo(-3,-5.5);c.lineTo(3.5,0);c.lineTo(-3,5.5);c.lineWidth=2.4;c.strokeStyle=vap?C.heat:'#ffffff';c.lineCap='round';c.lineJoin='round';c.stroke();c.restore()}
 }
 function flange(c,x,y,vert){c.fillStyle=steelD();if(vert)c.fillRect(x-8,y-2,16,4);else c.fillRect(x-2,y-8,4,16)}
-function tag(c,s,x,y,o={}){c.font=F(o.w||600,o.size||11.5);const w=c.measureText(s).width+8,al=o.align||'center',x0=al==='center'?x-w/2:al==='right'?x-w:x;
-  rr(c,x0,y-9,w,15,3);c.fillStyle=C.panel;c.globalAlpha=.92;c.fill();c.globalAlpha=1;c.lineWidth=1;c.strokeStyle=o.border||C.line;c.stroke();
-  txt(c,s,x0+w/2,y+3,{size:o.size||11.5,w:o.w||600,color:o.color||C['ink-2'],align:'center'})}
+function tag(c,s,x,y,o={}){const z=o.size||11.5;c.font=F(o.w||600,z);const w=c.measureText(s).width+z*.7,al=o.align||'center',x0=al==='center'?x-w/2:al==='right'?x-w:x;
+  rr(c,x0,y-z*.78,w,z+3.5,3);c.fillStyle=C.panel;c.globalAlpha=.92;c.fill();c.globalAlpha=1;c.lineWidth=1;c.strokeStyle=o.border||C.line;c.stroke();
+  txt(c,s,x0+w/2,y+z*.26,{size:o.size||11.5,w:o.w||600,color:o.color||C['ink-2'],align:'center'})}
 function valve(c,x,y,open,vert,label,lx,ly,al,sc=1.35){
   c.save();c.translate(x,y);c.scale(sc,sc);if(vert)c.rotate(Math.PI/2);
   flange(c,-13,0,false);flange(c,13,0,false);
@@ -573,8 +573,8 @@ function gauge(c,cx,cy,r,v,eq){
   c.beginPath();c.arc(cx,cy,r-7,a0,A(0));c.lineWidth=5;c.strokeStyle=C.warn;c.stroke();
   c.strokeStyle=C.ink;
   for(let i=-1;i<=20;i++){const a=A(i),maj=i%5===0;c.lineWidth=maj?1.6:0.8;ln(c,cx+Math.cos(a)*(r-3),cy+Math.sin(a)*(r-3),cx+Math.cos(a)*(r-(maj?12:8)),cy+Math.sin(a)*(r-(maj?12:8)));
-    if(maj&&i>=0)txt(c,String(i),cx+Math.cos(a)*(r-21),cy+Math.sin(a)*(r-21)+1,{size:10.5,w:600,color:C['ink-2'],align:'center',base:'middle'})}
-  txt(c,'bar',cx,cy+r*.42,{size:9.5,w:600,color:C['ink-3'],align:'center'});
+    if(maj&&i>=0)txt(c,String(i),cx+Math.cos(a)*(r-21),cy+Math.sin(a)*(r-21)+1,{size:Math.max(10.5,r*.32),w:600,color:C['ink-2'],align:'center',base:'middle'})}
+  txt(c,'bar',cx,cy+r*.5,{size:Math.max(9.5,r*.28),w:600,color:C['ink-3'],align:'center'});
   if(eq!=null){const a=A(eq);c.save();c.translate(cx+Math.cos(a)*(r+1),cy+Math.sin(a)*(r+1));c.rotate(a);c.beginPath();c.moveTo(-2,0);c.lineTo(8,-5);c.lineTo(8,5);c.closePath();c.fillStyle=C.cold;c.fill();c.restore()}
   const a=A(v);c.strokeStyle=C.heat;c.lineWidth=2.6;c.lineCap='round';ln(c,cx-Math.cos(a)*8,cy-Math.sin(a)*8,cx+Math.cos(a)*(r-9),cy+Math.sin(a)*(r-9));c.lineCap='butt';
   c.beginPath();c.arc(cx,cy,4.5,0,7);c.fillStyle=C.ink;c.fill();
@@ -871,22 +871,22 @@ function drawLineV(c,x,y0,y1,nodes,k,t,eps){ // verticale leiding in de leidings
 }
 
 /* ================= één overzicht: schip liggend, tanks als doorsnede (logisch 1500×760) ================= */
-const PW=1500,PH=760,SY={z:330,p:346,l:364,d:380},COLX=[1000,1000,650,650,300,300],TWc=270,THc=150,TRc=75;
-const tpos=i=>{const sb=i%2===0,x0=COLX[i],y0=sb?470:120;return{sb,x0,x1:x0+TWc,y0,y1:y0+THc,cy:y0+THc/2}};
+const PW=1740,PH=1004,SY={z:470,p:488,l:506,d:522},COLX=[1180,1180,740,740,300,300],TWc=330,THc=220,TRc=110;
+const tpos=i=>{const sb=i%2===0,x0=COLX[i],y0=sb?650:140;return{sb,x0,x1:x0+TWc,y0,y1:y0+THc,cy:y0+THc/2}};
 const KEYS=['Z','P','L','S','D'],LINE={Z:'z',P:'p',L:'l',S:'l',D:'d'},KIND={Z:'z',P:'p',L:'l',S:'s',D:'d'};
-const EX={Z:150,P:170,L:190,S:210,D:230};           // aansluitpunt op de dom (x vanaf x0)
-const RX={Z:348,P:332,L:316,S:300,D:284};           // stijgleidingen naast BB-tank (x vanaf x0)
-const OY={Z:62,P:74,L:86,S:98,D:110};               // hoogte van de overloop boven BB-tank
-const MANX={Z:262,P:240,L:218,D:196},CMPX=118,VENTX=1420,SPX=170,STX0=150,STX1=1440;
+const EX={Z:190,P:212,L:234,S:256,D:278};           // aansluitpunt op de dom (x vanaf x0)
+const RX={Z:426,P:406,L:386,S:366,D:346};           // stijgleidingen naast BB-tank (x vanaf x0)
+const OY={Z:40,P:54,L:68,S:82,D:96};               // hoogte van de overloop boven BB-tank
+const MANX={Z:268,P:244,L:220,D:196},CMPX=118,VENTX=1650,SPX=160,STX0=150,STX1=1670;
 let HITP=[];
 function branchFlow(tk,k){const r=tk.r;
   if(k==='Z')return[Math.abs(r.zf)>1e-7,r.zf>0];if(k==='P')return[Math.abs(r.pf)>1e-7,r.pf>0];
   if(k==='L')return[r.lOut>0,true];if(k==='S')return[r.sIn>0,false];return[Math.abs(r.df||0)>1e-6,(r.df||0)>0]}
-function branchPath(tk,k){const p=tpos(tk.i),ey=p.y0-12,ex=p.x0+EX[k];
+function branchPath(tk,k){const p=tpos(tk.i),ey=p.y0-14,ex=p.x0+EX[k];
   if(p.sb)return[[ex,SY[LINE[k]]],[ex,ey]];
   const rx=p.x0+RX[k];return[[rx,SY[LINE[k]]],[rx,OY[k]],[ex,OY[k]],[ex,ey]]}
 const branchX=(tk,k)=>{const p=tpos(tk.i);return p.x0+(p.sb?EX[k]:RX[k])};
-function valvePos(tk,k){const p=tpos(tk.i),j=KEYS.indexOf(k);return p.sb?{x:p.x0+EX[k],y:j%2?440:416,v:true}:{x:p.x0+RX[k],y:j%2?282:300,v:true}}
+function valvePos(tk,k){const p=tpos(tk.i),j=KEYS.indexOf(k);return p.sb?{x:p.x0+EX[k],y:j%2?596:562,v:true}:{x:p.x0+RX[k],y:j%2?420:388,v:true}}
 function drawLineH(c,y,x0,x1,nodes,k,t,eps){
   nodes=nodes.filter(n=>n.x>=x0-1&&n.x<=x1+1).sort((a,b)=>a.x-b.x);let F=0,prev=x0;
   for(const n of nodes){if(n.x>prev)pipe2(c,[[prev,y],[n.x,y]],k,Math.abs(F)>eps,t,F<0);F+=n.s;prev=n.x}
@@ -896,13 +896,13 @@ const SPC={c:'ink',N:'n2',O:'o2'};
 function drawPlan(dtr,t){
   const cv=$('cvPlan'),c=setup(cv,PW,PH),E=errs(),anim=!RM.matches&&!paused;c.clearRect(0,0,PW,PH);HITP=[];
   // romp
-  c.beginPath();c.moveTo(1488,380);c.bezierCurveTo(1470,170,1400,14,1300,12);c.lineTo(70,12);c.quadraticCurveTo(14,12,14,68);c.lineTo(14,692);c.quadraticCurveTo(14,748,70,748);c.lineTo(1300,748);c.bezierCurveTo(1400,746,1470,590,1488,380);c.closePath();
-  const dg=c.createLinearGradient(0,12,0,748);dg.addColorStop(0,mix(C['panel-2'],C.steel,.1));dg.addColorStop(.5,C['panel-2']);dg.addColorStop(1,mix(C['panel-2'],C.steel,.1));
+  c.beginPath();c.moveTo(1734,502);c.bezierCurveTo(1724,200,1690,14,1600,12);c.lineTo(70,12);c.quadraticCurveTo(14,12,14,68);c.lineTo(14,936);c.quadraticCurveTo(14,992,70,992);c.lineTo(1600,992);c.bezierCurveTo(1690,990,1724,804,1734,502);c.closePath();
+  const dg=c.createLinearGradient(0,12,0,992);dg.addColorStop(0,mix(C['panel-2'],C.steel,.1));dg.addColorStop(.5,C['panel-2']);dg.addColorStop(1,mix(C['panel-2'],C.steel,.1));
   c.fillStyle=dg;c.fill();c.lineWidth=3;c.strokeStyle=C.steel;c.stroke();
-  txt(c,'BOEG →',1472,440,{size:12,w:700,color:C['ink-3'],align:'right',base:'middle'});txt(c,'ACHTER',28,384,{size:12,w:700,color:C['ink-3'],base:'middle'});
-  txt(c,'BAKBOORD',1150,34,{size:12,w:700,color:C['ink-3']});txt(c,'STUURBOORD',1150,736,{size:12,w:700,color:C['ink-3']});
-  rr(c,STX0-4,318,STX1-STX0+8,72,6);c.fillStyle=mix(C['panel-2'],C.steel,.16);c.fill();
-  txt(c,'leidingstraat',STX1-6,400,{size:10.5,w:600,color:C['ink-3'],align:'right'});
+  txt(c,'BOEG →',1712,560,{size:15,w:700,color:C['ink-3'],align:'right',base:'middle'});txt(c,'ACHTER',28,560,{size:15,w:700,color:C['ink-3'],base:'middle'});
+  txt(c,'BAKBOORD',830,34,{size:15,w:700,color:C['ink-3']});txt(c,'STUURBOORD',830,984,{size:15,w:700,color:C['ink-3']});
+  rr(c,STX0-4,456,STX1-STX0+8,80,6);c.fillStyle=mix(C['panel-2'],C.steel,.16);c.fill();
+  txt(c,'leidingstraat',STX1-6,550,{size:13,w:600,color:C['ink-3'],align:'right'});
   // aftakkingen (onder de leidingstraat)
   for(const tk of tanks)for(const k of KEYS){const [fl,rv]=branchFlow(tk,k);pipe2(c,branchPath(tk,k),KIND[k],fl,t,rv)}
   // tanks als doorsnede
@@ -910,60 +910,60 @@ function drawPlan(dtr,t){
   // manifold, spoelgas, afblaasmast
   const wz=NET.z&&NET.z.mem.find(m=>m.wal==='wal'),wp=NET.p&&NET.p.mem.find(m=>m.wal==='wal'),sp=NET.p&&NET.p.mem.find(m=>m.wal==='spoel'),vm=NET.z&&NET.z.mem.find(m=>m.wal==='vent');
   const fz=wz?wz.f:0,fp=wp?wp.f:0,fs=sp?sp.f:0,fv=vm?vm.f:0,liqM=NET.laad-NET.walOut;
-  pipe2(c,[[MANX.Z,SY.z],[MANX.Z,744]],'z',Math.abs(fz)>1e-7,t,fz>0);
-  pipe2(c,[[MANX.P,SY.p],[MANX.P,744]],'p',Math.abs(fp)>1e-7,t,fp>0);
-  pipe2(c,[[MANX.L,SY.l],[MANX.L,744]],'l',Math.abs(liqM)>1e-6,t,liqM>0);
-  pipe2(c,[[MANX.D,SY.d],[MANX.D,744]],'d',NET.walD>1e-6,t,false);
+  pipe2(c,[[MANX.Z,SY.z],[MANX.Z,988]],'z',Math.abs(fz)>1e-7,t,fz>0);
+  pipe2(c,[[MANX.P,SY.p],[MANX.P,988]],'p',Math.abs(fp)>1e-7,t,fp>0);
+  pipe2(c,[[MANX.L,SY.l],[MANX.L,988]],'l',Math.abs(liqM)>1e-6,t,liqM>0);
+  pipe2(c,[[MANX.D,SY.d],[MANX.D,988]],'d',NET.walD>1e-6,t,false);
   pipe2(c,[[SPX,SY.p],[SPX,16]],'p',fs>1e-7,t,true);
-  pipe2(c,[[VENTX,SY.z],[VENTX,250]],'z',Math.abs(fv)>1e-7,t,fv>0);
+  pipe2(c,[[VENTX,SY.z],[VENTX,330]],'z',Math.abs(fv)>1e-7,t,fv>0);
   // leidingstraat
   const zn=[],pn=[],lnN=[],dn=[];
   for(const tk of tanks){zn.push({x:branchX(tk,'Z'),s:tk.r.zf});pn.push({x:branchX(tk,'P'),s:tk.r.pf});lnN.push({x:branchX(tk,'L'),s:tk.r.lOut},{x:branchX(tk,'S'),s:-tk.r.sIn});dn.push({x:branchX(tk,'D'),s:tk.r.df||0})}
   zn.push({x:VENTX,s:fv},{x:MANX.Z,s:fz},{x:CMPX+30,s:-NET.nc});pn.push({x:MANX.P,s:fp},{x:SPX,s:fs},{x:CMPX+30,s:NET.nc});lnN.push({x:MANX.L,s:liqM});dn.push({x:MANX.D,s:-NET.walD});
-  drawLineH(c,SY.z,CMPX+30,VENTX,zn,'z',t,1e-7);drawLineH(c,SY.p,CMPX+30,STX1-60,pn,'p',t,1e-7);
-  drawLineH(c,SY.l,MANX.L,STX1-60,lnN,'l',t,1e-6);drawLineH(c,SY.d,MANX.D,STX1-60,dn,'d',t,1e-6);
+  drawLineH(c,SY.z,CMPX+30,VENTX,zn,'z',t,1e-7);drawLineH(c,SY.p,CMPX+30,1620,pn,'p',t,1e-7);
+  drawLineH(c,SY.l,MANX.L,1620,lnN,'l',t,1e-6);drawLineH(c,SY.d,MANX.D,1620,dn,'d',t,1e-6);
   const dot=(x,y,r=4)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=steelD();c.fill()};
   for(const tk of tanks)for(const k of KEYS)dot(branchX(tk,k),SY[LINE[k]],k==='D'?2.8:4);
   for(const [k,x] of Object.entries(MANX))dot(x,SY[LINE[k]],k==='D'?2.8:4);dot(SPX,SY.p);dot(VENTX,SY.z);
   // afsluiters per tank
   const LAB={Z:'zuig',P:'pers',L:'los',S:'sproei',D:'drain'};
-  for(const tk of tanks)for(const k of KEYS){const v=valvePos(tk,k);valve(c,v.x,v.y,tk.v[k],true,null,0,0,'center',k==='D'?0.65:0.8);HITP.push({x:v.x,y:v.y,r:11,t:tk.i,k});
-    const p=tpos(tk.i);if(p.sb)tag(c,LAB[k],v.x,v.y+(KEYS.indexOf(k)%2?-23:-21)+(KEYS.indexOf(k)%2?46:0),{size:8.5});else tag(c,LAB[k],v.x,v.y+(KEYS.indexOf(k)%2?-19:19),{size:8.5})}
+  for(const tk of tanks)for(const k of KEYS){const v=valvePos(tk,k);valve(c,v.x,v.y,tk.v[k],true,null,0,0,'center',k==='D'?0.85:1.05);HITP.push({x:v.x,y:v.y,r:14,t:tk.i,k});
+    const odd=KEYS.indexOf(k)%2;tag(c,LAB[k],v.x,v.y+(odd?27:-27),{size:11.5,w:700})}
   // manifold
   const ML=[['Z','walZ','zuig'],['P','walP','pers'],['L','walL','vlst.'],['D','walD','drain']];
-  ML.forEach(([k,g2,lab],j)=>{const x=MANX[k],y=j%2?590:566;valve(c,x,y,ctl[g2],true,null,0,0,'center',k==='D'?0.65:0.85);HITP.push({x,y,r:12,k:g2});tag(c,lab,x,j%2?614:542,{size:9})});
-  tag(c,'manifold → wal',228,512,{size:10.5,w:700});
-  pumpIcon(c,MANX.L,668,8,ctl.laadpomp,E.laad,t,null,0,0,false,1);HITP.push({x:MANX.L,y:668,r:12,k:'laadpomp'});tag(c,'laadpomp (wal)',MANX.L,690,{size:9});
-  valve(c,SPX,190,ctl.spoel,true,null,0,0,'center',0.85);HITP.push({x:SPX,y:190,r:12,k:'spoel'});
-  tag(c,'spoelgas '+(ctl.spoelGas==='N2'?'N₂':'lucht'),SPX,40,{size:10,color:ctl.spoel?C.accent:C['ink-2'],border:ctl.spoel?C.accent:C.line});
-  valve(c,VENTX,284,ctl.vent,true,null,0,0,'center',0.85);HITP.push({x:VENTX,y:284,r:12,k:'vent'});
-  c.fillStyle=steelD();c.fillRect(VENTX-8,244,16,6);tag(c,'afblaasmast',VENTX,232,{size:10,color:ctl.vent?C.bad:C['ink-2'],border:ctl.vent?C.bad:C.line});
-  c.save();c.translate(CMPX,338);c.scale(0.9,0.9);compressor(c,0,0,ctl.comp,E.cmp||E.self,t);c.restore();HITP.push({x:CMPX,y:338,r:28,k:'comp'});
-  tag(c,'compressor'+(ctl.comp?' · aan':''),CMPX,300,{size:10.5,w:700,color:ctl.comp?C.accent:C['ink-2'],border:ctl.comp?C.accent:C.line});
-  if(NET.Td!=null&&NET.nc>1e-6)tag(c,'persgas '+nf(NET.Td,0)+' °C',CMPX,378,{size:10,color:C.heat,border:C.heat});
-  [['z','zuig'],['p','pers'],['l','vloeistof'],['d','drain DN25']].forEach(([k,lab],j)=>{const y=110+j*22;pipe2(c,[[40,y],[66,y]],k,false,t,false);txt(c,lab,72,y+4,{size:11,w:600,color:C['ink-2']})});
+  ML.forEach(([k,g2,lab],j)=>{const x=MANX[k],y=j%2?760:720;valve(c,x,y,ctl[g2],true,null,0,0,'center',k==='D'?0.85:1.05);HITP.push({x,y,r:14,k:g2});tag(c,lab,x,j%2?788:692,{size:11.5,w:700})});
+  tag(c,'manifold → wal',232,650,{size:13,w:700});
+  pumpIcon(c,MANX.L,860,8,ctl.laadpomp,E.laad,t,null,0,0,false,1.4);HITP.push({x:MANX.L,y:860,r:16,k:'laadpomp'});tag(c,'laadpomp (wal)',MANX.L,892,{size:11.5,w:700});txt(c,'WAL ↓',290,980,{size:13,w:700,color:C['ink-3']});
+  valve(c,SPX,300,ctl.spoel,true,null,0,0,'center',1.05);HITP.push({x:SPX,y:300,r:14,k:'spoel'});
+  tag(c,'spoelgas '+(ctl.spoelGas==='N2'?'N₂':'lucht'),SPX,40,{size:12.5,w:700,color:ctl.spoel?C.accent:C['ink-2'],border:ctl.spoel?C.accent:C.line});
+  valve(c,VENTX,390,ctl.vent,true,null,0,0,'center',1.05);HITP.push({x:VENTX,y:390,r:14,k:'vent'});
+  c.fillStyle=steelD();c.fillRect(VENTX-9,324,18,7);tag(c,'afblaasmast',VENTX,308,{size:12.5,w:700,color:ctl.vent?C.bad:C['ink-2'],border:ctl.vent?C.bad:C.line});
+  c.save();c.translate(CMPX,479);c.scale(1.15,1.15);compressor(c,0,0,ctl.comp,E.cmp||E.self,t);c.restore();HITP.push({x:CMPX,y:479,r:34,k:'comp'});
+  tag(c,'compressor'+(ctl.comp?' · aan':''),CMPX,424,{size:13,w:700,color:ctl.comp?C.accent:C['ink-2'],border:ctl.comp?C.accent:C.line});
+  if(NET.Td!=null&&NET.nc>1e-6)tag(c,'persgas '+nf(NET.Td,0)+' °C',CMPX,536,{size:12.5,color:C.heat,border:C.heat});
+  [['z','zuig'],['p','pers'],['l','vloeistof'],['d','drain DN25']].forEach(([k,lab],j)=>{const y=120+j*28;pipe2(c,[[34,y],[62,y]],k,false,t,false);txt(c,lab,68,y+5,{size:13.5,w:600,color:C['ink-2']})});
 }
 function drawTankCut(c,tk,dtr,t,anim,E){
   const p=tpos(tk.i),x0=p.x0,y0=p.y0,W=TWc,H=THc,R=TRc,s=tk.st,vis=tk.vis,r=tk.r,f=s.fill,hD=levelFrac(f),[pc]=pill(tk);
   const liqCol=mix(C.liquid,C.cold,clamp(-tk.T/45)*0.55),Ls=y0+H-hD*H,Pabs=s.P;
   const [zf]=branchFlow(tk,'Z'),[pf]=branchFlow(tk,'P'),[lf]=branchFlow(tk,'L'),[sf]=branchFlow(tk,'S'),[df,dr]=branchFlow(tk,'D');
   // pompput
-  const sx=x0+EX.L-14;rr(c,sx,y0+H-6,40,20,3);c.fillStyle=C.tankfill;c.fill();
-  if(tk.mL>0){const fr=clamp(s.Vl/0.6);c.fillStyle=liqCol;c.fillRect(sx+1,y0+H+13-18*fr,38,18*fr)}
-  c.lineWidth=2.5;c.strokeStyle=C.steel;c.beginPath();c.moveTo(sx,y0+H-2);c.lineTo(sx,y0+H+14);c.lineTo(sx+40,y0+H+14);c.lineTo(sx+40,y0+H-2);c.stroke();
+  const sx=x0+EX.L-16,sw=EX.D-EX.L+32;rr(c,sx,y0+H-6,sw,24,3);c.fillStyle=C.tankfill;c.fill();
+  if(tk.mL>0){const fr=clamp(s.Vl/0.6);c.fillStyle=liqCol;c.fillRect(sx+1,y0+H+17-22*fr,sw-2,22*fr)}
+  c.lineWidth=2.5;c.strokeStyle=C.steel;c.beginPath();c.moveTo(sx,y0+H-2);c.lineTo(sx,y0+H+18);c.lineTo(sx+sw,y0+H+18);c.lineTo(sx+sw,y0+H-2);c.stroke();
   // binnenkant
   c.save();rr(c,x0,y0,W,H,R);c.fillStyle=C.tankfill;c.fill();c.clip();
   if(s.ph!=='vol'){const vg=c.createLinearGradient(0,y0,0,Ls);const a=clamp(0.15+Pabs/22,0.15,0.75)*clamp(s.yC*1.3+.15);vg.addColorStop(0,mix(C.tankfill,C.vapor,a*.6));vg.addColorStop(1,mix(C.tankfill,C.vapor,a));c.fillStyle=vg;c.fillRect(x0,y0,W,Ls-y0+2)}
   if(tk.mL>0&&hD>0.002){const lg=c.createLinearGradient(0,Ls,0,y0+H);lg.addColorStop(0,mix(liqCol,'#ffffff',.18));lg.addColorStop(1,mix(liqCol,C.ink,.3));c.fillStyle=lg;
     c.beginPath();c.moveTo(x0,Ls);for(let x=x0;x<=x0+W;x+=6)c.lineTo(x,Ls+(hD>0.02&&hD<0.98?Math.sin(x*.06+t*2)*1:0));c.lineTo(x0+W,y0+H);c.lineTo(x0,y0+H);c.closePath();c.fill()}
-  pipe2(c,[[x0+EX.S,y0],[x0+EX.S,y0+12]],'s',sf,t,false);pipe2(c,[[x0+EX.L,y0+H+4],[x0+EX.L,y0]],'l',lf,t,false);pipe2(c,[[x0+EX.D,y0],[x0+EX.D,y0+H+10]],'d',df,t,dr);
+  pipe2(c,[[x0+EX.S,y0],[x0+EX.S,y0+16]],'s',sf,t,false);pipe2(c,[[x0+EX.L,y0+H+4],[x0+EX.L,y0]],'l',lf,t,false);pipe2(c,[[x0+EX.D,y0],[x0+EX.D,y0+H+14]],'d',df,t,dr);
   pipe2(c,[[x0+EX.Z,y0],[x0+EX.Z,y0+6]],'z',zf,t,false);pipe2(c,[[x0+EX.P,y0],[x0+EX.P,y0+6]],'p',pf,t,false);
   if(sf&&anim)for(let i=0;i<2;i++)(vis.spray=vis.spray||[]).push({x:x0+EX.S+(Math.random()-.5)*10,y:y0+14,vx:(Math.random()-.5)*40,vy:40+Math.random()*30});
-  vis.spray=(vis.spray||[]).filter(d=>{if(anim){d.x+=d.vx*dtr;d.y+=d.vy*dtr;d.vy+=120*dtr}if(d.y>Ls)return false;c.beginPath();c.arc(d.x,d.y,1.6,0,7);c.fillStyle=liqCol;c.fill();return true});
+  vis.spray=(vis.spray||[]).filter(d=>{if(anim){d.x+=d.vx*dtr;d.y+=d.vy*dtr;d.vy+=120*dtr}if(d.y>Ls)return false;c.beginPath();c.arc(d.x,d.y,2.2,0,7);c.fillStyle=liqCol;c.fill();return true});
   if(vis.spray.length>120)vis.spray.splice(0,vis.spray.length-120);
   // gasmoleculen
   const box={x0:x0+10,x1:x0+W-10,y0:y0+5,y1:Math.max(y0+6,Ls-3)},P=vis.parts;
-  const target=s.ph==='vol'?0:Math.round(clamp(Pabs*288/TK(tk.T)*4.6,1,100)),v0=48*Math.sqrt(TK(tk.T)/288);
+  const target=s.ph==='vol'?0:Math.round(clamp(Pabs*288/TK(tk.T)*7,1,150)),v0=48*Math.sqrt(TK(tk.T)/288);
   const pick=()=>{const u=Math.random();return u<s.yC?'c':u<s.yC+s.yN?'N':'O'};
   const mk=(x,y,up,sp)=>{const a=up?(-Math.PI/2+(Math.random()-.5)*1.6):Math.random()*6.283;return{x,y,vx:Math.cos(a),vy:Math.sin(a),sp:sp||pick(),o:null,oa:0}};
   let n=0;while(P.length<target&&n++<3){if(tk.evapRate>2){const q=mk(box.x0+Math.random()*(box.x1-box.x0),box.y1-1,true,'c');q.o='e';q.oa=0.9;P.push(q)}else P.push(mk(box.x0+Math.random()*(box.x1-box.x0),box.y0+Math.random()*(box.y1-box.y0),false))}
@@ -980,37 +980,38 @@ function drawTankCut(c,tk,dtr,t,anim,E){
     if(anim){q.x+=q.vx*v0*dtr;q.y+=q.vy*v0*dtr;q.oa-=dtr}
     if(q.x<box.x0){q.x=box.x0;q.vx=Math.abs(q.vx)}if(q.x>box.x1){q.x=box.x1;q.vx=-Math.abs(q.vx)}
     if(q.y<box.y0){q.y=box.y0;q.vy=Math.abs(q.vy)}if(q.y>box.y1){q.y=box.y1;q.vy=-Math.abs(q.vy)}
-    const hot=q.oa>0&&q.o,col=hot?(q.o==='e'?C.cold:C[q.o]):C[SPC[q.sp]];c.beginPath();c.arc(q.x,q.y,hot?3:2.5,0,7);c.fillStyle=col;c.globalAlpha=hot||q.sp!=='c'?1:.72;c.fill();
+    const hot=q.oa>0&&q.o,col=hot?(q.o==='e'?C.cold:C[q.o]):C[SPC[q.sp]];c.beginPath();c.arc(q.x,q.y,hot?4:3.2,0,7);c.fillStyle=col;c.globalAlpha=hot||q.sp!=='c'?1:.72;c.fill();
   }
   c.globalAlpha=1;
   const depth=y0+H-Ls;
-  if(anim&&tk.mL>0&&depth>5&&tk.evapRate>3){const nb=clamp(tk.evapRate/40,0.3,12)*dtr*2;for(let i=0;i<Math.floor(nb)+(Math.random()<nb%1?1:0);i++)vis.bub.push({x:x0+20+Math.random()*(W-40),y:Ls+3+Math.random()*(depth-4),r:1+Math.random()*1.3,v:15+Math.random()*25})}
+  if(anim&&tk.mL>0&&depth>5&&tk.evapRate>3){const nb=clamp(tk.evapRate/40,0.3,12)*dtr*2;for(let i=0;i<Math.floor(nb)+(Math.random()<nb%1?1:0);i++)vis.bub.push({x:x0+20+Math.random()*(W-40),y:Ls+3+Math.random()*(depth-4),r:1.4+Math.random()*1.8,v:18+Math.random()*28})}
   if(anim&&tk.mL>0&&tk.evapRate<-3&&Math.random()<clamp(-tk.evapRate/50,0,8)*dtr)vis.rings.push({x:x0+20+Math.random()*(W-40),a:0});
   c.lineWidth=1.1;c.strokeStyle='rgba(255,255,255,.9)';
   vis.bub=vis.bub.filter(b=>{if(anim){b.y-=b.v*dtr;b.r+=dtr*1.2}if(b.y<=Ls||tk.mL<=0)return false;c.beginPath();c.arc(b.x,b.y,b.r,0,7);c.stroke();return true});
   vis.rings=vis.rings.filter(q=>{if(anim)q.a+=dtr;const k=q.a/0.7;if(k>=1)return false;c.beginPath();c.arc(q.x,Ls,2+k*8,0,7);c.globalAlpha=1-k;c.strokeStyle=C.cold;c.lineWidth=1.6;c.stroke();c.globalAlpha=1;return true});
   if(vis.bub.length>90)vis.bub.splice(0,vis.bub.length-90);
-  const rx=x0+92;c.setLineDash([3,4]);c.strokeStyle=C.accent;c.lineWidth=1.4;ln(c,rx,y0+4,rx,Math.min(y0+H,Ls));c.setLineDash([]);
+  const rx=x0+124;c.setLineDash([3,4]);c.strokeStyle=C.accent;c.lineWidth=1.4;ln(c,rx,y0+4,rx,Math.min(y0+H,Ls));c.setLineDash([]);
   c.beginPath();c.moveTo(rx-6,Math.min(y0+H,Ls)-1);c.lineTo(rx+6,Math.min(y0+H,Ls)-1);c.strokeStyle=C.accent;c.lineWidth=2;c.stroke();
   c.restore();
   // wand, rijp, alarmrand, dom
   rr(c,x0,y0,W,H,R);c.lineWidth=6;c.strokeStyle=steelD();c.stroke();rr(c,x0,y0,W,H,R);c.lineWidth=3.5;c.strokeStyle=C.steel;c.stroke();
   const Tc=Math.min(tk.T,tk.Tw);if(Tc<2){const k=clamp((2-Tc)/35);rr(c,x0,y0,W,H,R);c.setLineDash([2,3]);c.lineWidth=3+6*k;c.strokeStyle=C.frost;c.globalAlpha=.3+.55*k;c.stroke();c.setLineDash([]);c.globalAlpha=1}
   if(pc){rr(c,x0-6,y0-6,W+12,H+12,R+6);c.lineWidth=3;c.strokeStyle=pc==='bad'?C.bad:C.warn;c.setLineDash([7,4]);c.stroke();c.setLineDash([])}
-  rr(c,x0+136,y0-12,108,12,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.2;c.strokeStyle=steelD();c.stroke();
-  pumpIcon(c,x0+EX.L,y0+H+5,7,tk.v.dw,E.dw[tk.i]||tk.dryTrip,t,null,0,0,false,1.05);HITP.push({x:x0+EX.L,y:y0+H+5,r:12,t:tk.i,k:'dw'});
-  c.beginPath();c.moveTo(rx-7,y0-1);c.lineTo(rx+7,y0-1);c.lineTo(rx+4,y0-9);c.lineTo(rx-4,y0-9);c.closePath();c.fillStyle=C.accent;c.fill();
+  rr(c,x0+EX.Z-16,y0-14,EX.D-EX.Z+32,14,2);c.fillStyle=steelL();c.fill();c.lineWidth=1.2;c.strokeStyle=steelD();c.stroke();
+  pumpIcon(c,x0+EX.L,y0+H+7,7,tk.v.dw,E.dw[tk.i]||tk.dryTrip,t,null,0,0,false,1.35);HITP.push({x:x0+EX.L,y:y0+H+7,r:15,t:tk.i,k:'dw'});
+  c.beginPath();c.moveTo(rx-9,y0-1);c.lineTo(rx+9,y0-1);c.lineTo(rx+5,y0-12);c.lineTo(rx-5,y0-12);c.closePath();c.fillStyle=C.accent;c.fill();
   // peil
-  const px=x0+W+4,pw=7;rr(c,px,y0,pw,H,2);c.fillStyle=C.tankfill;c.fill();c.lineWidth=1;c.strokeStyle=C.ink;c.stroke();
+  const px=x0+W+5,pw=9;rr(c,px,y0,pw,H,2);c.fillStyle=C.tankfill;c.fill();c.lineWidth=1;c.strokeStyle=C.ink;c.stroke();
   c.fillStyle=liqCol;c.fillRect(px+1.5,y0+H-H*f,pw-3,Math.max(H*f,tk.mL>0?1.5:0));c.strokeStyle=C.warn;c.lineWidth=1.8;ln(c,px-2,y0+H-H*.91,px+pw+2,y0+H-H*.91);
   // tanknummer en instrumenten (links boven de tank)
-  txt(c,String(tk.i+1),x0+30,p.cy,{size:30,w:700,color:tcol(tk.i),align:'center',base:'middle'});
-  const iy=p.sb?y0+H+26:y0-66;
-  gauge(c,x0+22,iy+24,19,Pabs-ATM,tk.mL>0?s.ps-ATM:null);
-  const big=nf(Pabs-ATM,2)+' bar';tag(c,big,x0+80,iy+6,{size:12.5,w:700,color:pc==='bad'?C.bad:pc==='warn'?C.warn:C.ink,border:pc==='bad'?C.bad:pc==='warn'?C.warn:C.line});
-  txt(c,nf(tk.T,1)+'°C · wand '+nf(tk.Tw,0)+'°',x0+46,iy+28,{size:10.5,w:600,color:tk.T<cfg.Tmin?C.cold:C['ink-2']});
-  txt(c,nf(hD*diamOf(tk.V),2)+' m · '+nf(f*100,f<0.1?1:0)+' % (radar)',x0+46,iy+42,{size:10.5,w:600,color:C.accent});
-  if(tk.dryTrip)tag(c,'DROOGLOOP',x0+EX.L,y0+H-18,{size:10,w:700,color:C.bad,border:C.bad});
+  txt(c,String(tk.i+1),x0+44,p.cy,{size:44,w:700,color:tcol(tk.i),align:'center',base:'middle'});
+  const gy=p.sb?y0+H+56:y0+H+50,gx=x0+40;
+  gauge(c,gx,gy,34,Pabs-ATM,tk.mL>0?s.ps-ATM:null);
+  const big=nf(Pabs-ATM,2)+' bar',bc=pc==='bad'?C.bad:pc==='warn'?C.warn:C.ink;
+  txt(c,big,gx+44,gy-12,{size:21,w:700,color:bc});
+  txt(c,nf(tk.T,1)+' °C · wand '+nf(tk.Tw,0)+'°',gx+44,gy+8,{size:13.5,w:600,color:tk.T<cfg.Tmin?C.cold:C['ink-2']});
+  txt(c,'radar '+nf(hD*diamOf(tk.V),2)+' m · '+nf(f*100,f<0.1?1:0)+' %',gx+44,gy+28,{size:13.5,w:600,color:C.accent});
+  if(tk.dryTrip)tag(c,'DROOGLOOP',x0+EX.L,y0+H-22,{size:13,w:700,color:C.bad,border:C.bad});
   HITP.push({x:x0+30,y:p.cy,r:28,t:tk.i,k:'card'});
 }
 function hitPlan(cv,ev){const r=cv.getBoundingClientRect(),k=PW/r.width,x=(ev.clientX-r.left)*k,y=(ev.clientY-r.top)*k;return HITP.find(h=>Math.hypot(h.x-x,h.y-y)<=h.r+2)}
