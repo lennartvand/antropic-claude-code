@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Druktanksim zes tanks</title>
-<meta name="claude:search" content="Interactieve simulator van een gastanker met zes druktanks, als schema in bovenaanzicht of als draaibaar 3D-schip met doorkijkromp dat zakt, trimt en helt met de lading, met leidingstraat, zuig- en persleiding, hoofdvloeistofleiding met sproeileidingen en een drainleiding. Je bedient kleppen, deepwellpompen en de compressor en ziet per tank in zijaanzicht druk, temperatuur, radarniveau en gassamenstelling. Lijkt op een ladingsimulator of P&amp;ID-trainer voor laden, lossen, afzuigen, inertiseren en gasvrij maken.">
+<meta name="claude:search" content="Interactieve simulator van een gastanker met zes druktanks in bovenaanzicht, met leidingstraat, zuig- en persleiding, hoofdvloeistofleiding met sproeileidingen en een drainleiding. Je bedient kleppen, deepwellpompen en de compressor en ziet per tank in zijaanzicht druk, temperatuur, radarniveau en gassamenstelling. Lijkt op een ladingsimulator of P&amp;ID-trainer voor laden, lossen, afzuigen, inertiseren en gasvrij maken.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -194,14 +194,6 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
 .ship{display:flex;flex-direction:column;gap:10px}
 .plancard{overflow:hidden}
 .planwrap{overflow-x:auto}
-.bar3d{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
-.box3d{position:relative;height:min(74vh,760px);min-height:420px;background:#bcd3e2}
-.box3d canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
-.hud3d{position:absolute;left:12px;bottom:12px;display:grid;grid-template-columns:auto auto;gap:2px 12px;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.88);color:#14202a;font-size:15px;pointer-events:none}
-.hud3d b{font-weight:600;color:#4a5864}
-.help3d{position:absolute;right:12px;bottom:12px;max-width:300px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.82);color:#14202a;font-size:13.5px;pointer-events:none}
-.msg3d{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font-size:16px;color:#14202a}
-@media(max-width:700px){.help3d{display:none}.box3d{height:62vh}.hud3d{font-size:12.5px;padding:6px 10px;left:6px;bottom:6px}}
 #cvPlan{display:block;width:100%;min-width:1150px;aspect-ratio:1700/956;touch-action:manipulation}
 .rowh{margin:6px 2px -2px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
 .trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -262,16 +254,7 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
   <section class="ship" aria-label="Schip met zes tanks">
     <div class="card plancard">
       <div class="th"><span class="side-l">Lading</span><i class="sw" id="swGas"></i><select id="selGas" aria-label="Lading voor alle tanks"></select><span class="hint" style="margin-left:auto">Bij tank 2, 4 en 6 lopen zuig, pers en sproei in de tekening door de tank naar de dampruimte, zodat ze recht op de leidingstraat aansluiten. Aan boord zitten alle aansluitingen op de dom. Klik op een klep, pomp of de compressor om te bedienen.</span></div>
-      <div class="bar3d">
-        <div class="seg" id="segView" role="group" aria-label="Weergave"><button data-v="2d" aria-pressed="true">Schema</button><button data-v="3d">3D schip</button></div>
-        <div class="seg" id="seg3d" role="group" aria-label="Romp"><button data-v="door" aria-pressed="true">Doorkijk</button><button data-v="dicht">Dicht</button></div>
-        <div class="seg" id="cam3d" role="group" aria-label="Camera"><button data-c="overzicht">Overzicht</button><button data-c="boven">Boven</button><button data-c="sb">Stuurboord</button><button data-c="straat">Leidingstraat</button><button data-c="achter">Achter</button></div>
-      </div>
-      <div class="box3d" id="box3d" hidden><canvas id="cv3d" tabindex="0" aria-label="3D-schip met zes druktanks; sleep om te draaien, scroll om te zoomen, klik op een klep of pomp"></canvas>
-        <div class="hud3d" id="hud3d"></div>
-        <div class="help3d">Sleep om te draaien, scroll of knijp om te zoomen. Klik op een handwiel, een pompmotor (blauw) of de compressorkast om te bedienen. Geel = zuig, oranje = pers, blauw = vloeistof, paars = drain. Strepen lopen mee met de stroming.</div>
-        <div class="msg3d" id="msg3d" hidden>Het 3D-beeld laadt niet: three.js kon niet worden opgehaald. Het schema werkt gewoon.</div></div>
-      <div class="planwrap" id="wrap2d"><canvas id="cvPlan" aria-label="Bovenaanzicht schip met tanks en leidingstraat"></canvas></div>
+      <div class="planwrap"><canvas id="cvPlan" aria-label="Bovenaanzicht schip met tanks en leidingstraat"></canvas></div>
     </div>
     <h3 class="rowh">Bakboord · tank 6 · 4 · 2 · bediening en metingen</h3>
     <div class="trow" id="rowBB"></div>
@@ -492,15 +475,12 @@ details.exp summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;
         <div class="formule">ṅ = V̇<sub>slag</sub>·η<sub>v</sub>·p<sub>zuig</sub>/(Z·R·T)      η<sub>v</sub> = 1 − 0,06·((p<sub>pers</sub>/p<sub>zuig</sub>)<sup>1/1,3</sup> − 1)<br>T<sub>pers</sub> = T<sub>zuig</sub>·(p<sub>pers</sub>/p<sub>zuig</sub>)<sup>0,23</sup>      P<sub>as</sub> = ṅ·R·T·n/(n−1)·((p<sub>pers</sub>/p<sub>zuig</sub>)<sup>(n−1)/n</sup> − 1)/0,75</div>
         <p><b>11. Veiligheidsklep.</b> Opent bij de insteldruk, en staat bij 10 % overdruk volledig open (opening J, 8,3 cm²). Het gas stroomt kritisch (met de geluidssnelheid) uit.</p>
         <div class="formule">ṁ = C<sub>d</sub>·A·p·√(γ·M/(Z·R·T))·(2/(γ+1))<sup>(γ+1)/(2(γ−1))</sup></div>
-        <p><b>12. Drijven en stabiliteit (3D-schip).</b> Het schip is 110 × 11,45 m met 1350 t leeggewicht. De diepgang volgt uit Archimedes: het totale gewicht gedeeld door het waterlijnoppervlak (vulgraad 0,88) en de dichtheid van zoet water. Trim en slagzij volgen uit het zwaartepunt van de lading ten opzichte van het midden van het schip. De metacentrische hoogte GM is KB + BM − KG, met een correctie voor het vrije-vloeistofeffect in elke tank die niet leeg en niet vol is. Rompvorm en leeggewicht zijn benaderd, dus de getallen zijn een indruk en geen stabiliteitsberekening.</p>
-        <div class="formule">T = Δ/(ρ·C<sub>w</sub>·L·B)      GM = KB + BM − KG − Σ(ρ<sub>l</sub>·i<sub>vv</sub>)/Δ      tan φ = Δ·y<sub>G</sub>/(Δ·GM)</div>
         <p><b>Wat nog vereenvoudigd is.</b> Per tank één temperatuur voor vloeistof en damp: er is geen gelaagdheid, terwijl in werkelijkheid een warme laag op het oppervlak de druk sneller laat oplopen. Verder zijn de c<sub>p</sub>-waarden constant, en vloeistof die in de leidingen staat telt niet mee. De leidingmaten en -lengtes zijn een gangbaar voorbeeld en geen tekening van jullie schip. Bedoeld om te begrijpen, niet om een operatie te plannen.</p>
       </div></details>
     </article>
   </section>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script>
 (()=>{
 'use strict';
@@ -1333,207 +1313,7 @@ function updateUI(){
 
 /* ================= lus ================= */
 let last=performance.now(),uiT=0,tAnim=0;
-function drawAll(dtr){if(!tanks.length)return;const anim=!RM.matches&&!paused;if(S3.on)render3d(dtr);else drawPlan(dtr,tAnim);drawPT();drawTime()}
-/* ================= 3D-schip: binnenvaart-gastanker 110 × 11,45 m met zes druktanks =================
-   Eigen model voor deze simulator. x = langsscheeps (boeg +x), y = omhoog, z = dwarsscheeps (stuurboord +z).
-   De toestand komt uit dezelfde rekenkern als het schema: peil, druk, stroming, kleppen, diepgang, trim en slagzij. */
-const S3={on:false,ok:false,R:null,scene:null,cam:null,ship:null,tanks:[],pick:[],lines:{},view:{yaw:-0.62,pit:0.42,dist:100,tx:0,ty:3.5,tz:0},
-  pose:{T:1.2,trim:0,heel:0},see:true,lab:0,hydro:{}};
-const SHIP3={L:110,B:11.45,H:3.3,Lt:24.6,D:4.72,yc:2.86,zc:2.86,xs:[25.65,25.65,0,0,-25.65,-25.65],lw:1350,xg0:-3.0,kg0:3.1};
-const SY3={z:6.05,p:6.05,l:6.05,d:6.05},SZ3={z:-0.42,p:-0.14,l:0.14,d:0.40},XB3={Z:-0.9,P:-0.45,S:0,L:0.45,D:0.9},LN3={Z:'z',P:'p',L:'l',S:'l',D:'d'};
-const MANX3=-12.7,CMPX3=-41.2,VENTX3=41.5,SPX3=-38.2;
-function init3d(){
-  if(S3.ok||S3.ok===null)return S3.ok;const T=window.THREE;if(!T){S3.ok=null;return null}
-  const box=$('box3d'),cv=$('cv3d');let R;try{R=new T.WebGLRenderer({canvas:cv,antialias:true})}catch(e){S3.ok=null;return null}
-  R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));R.localClippingEnabled=true;
-  const sc=new T.Scene(),dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
-  sc.background=new T.Color(dark?'#1b2a36':'#a9c6da');sc.fog=new T.Fog(sc.background,220,600);
-  const cam=new T.PerspectiveCamera(34,1,0.5,1500);
-  sc.add(new T.HemisphereLight(dark?'#8aa6c0':'#eef6ff',dark?'#1a2228':'#40525c',dark?0.7:0.95));
-  const sun=new T.DirectionalLight('#fff4e2',dark?0.6:1.05);sun.position.set(-50,80,45);sc.add(sun);
-  const fill=new T.DirectionalLight('#cfe2ff',0.35);fill.position.set(60,30,-50);sc.add(fill);
-  const lin=c=>new T.Color(c),std=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:lin(c),roughness:0.6,metalness:0.15},o));
-  // water
-  const wg=new T.PlaneGeometry(900,900,1,1);wg.rotateX(-Math.PI/2);const water=new T.Mesh(wg,std(dark?'#1a3442':'#2f5f74',{roughness:0.7,metalness:0,transparent:true,opacity:0.72,depthWrite:false}));water.renderOrder=-1;sc.add(water);S3.water=water;
-  const ship=new T.Group();sc.add(ship);
-  const {L,B,H}=SHIP3,a0=-L/2,a1=L/2,b=B/2;
-  // romp: bovenaanzicht met platte spiegel achter en een volle boeg voor
-  const outline=(x0,x1)=>{const s=new T.Shape();const bowStart=a1-15;
-    s.moveTo(Math.max(x0,a0+1.5),-b);
-    if(x0<=a0+0.01){s.lineTo(a0+1.5,-b);s.quadraticCurveTo(a0,-b,a0,-b+1.5);s.lineTo(a0,b-1.5);s.quadraticCurveTo(a0,b,a0+1.5,b)}else s.lineTo(x0,b);
-    if(x1>=a1-0.01){s.lineTo(bowStart,b);s.bezierCurveTo(a1-6,b,a1,b*0.55,a1,0);s.bezierCurveTo(a1,-b*0.55,a1-6,-b,bowStart,-b)}else{s.lineTo(x1,b);s.lineTo(x1,-b)}
-    s.closePath();return s};
-  const slab=(x0,x1,y0,y1,mat)=>{const g=new T.ExtrudeGeometry(outline(x0,x1),{depth:y1-y0,bevelEnabled:false,curveSegments:24});g.rotateX(-Math.PI/2);g.translate(0,y0,0);const m=new T.Mesh(g,mat);ship.add(m);return m};
-  const hullMats=[];const hm=(c,o)=>{const m=std(c,Object.assign({roughness:0.55,metalness:0.2},o));hullMats.push(m);return m};
-  slab(a0,a1,0,1.3,hm('#A3262A'));slab(a0,a1,1.3,1.42,hm('#16191B'));slab(a0,a1,1.42,H,hm('#1D3C82'));
-  const aft=slab(a0,a0+15.5,H,4.45,hm('#3F82B4')),fwd=slab(a1-15.5,a1,H,4.75,hm('#3F82B4'));
-  // dek (alleen zichtbaar als de doorkijk uit staat) en een gele rand langs de ladingruimte
-  const deckM=std('#7F888B',{roughness:0.85});const deck=new T.Mesh(new T.BoxGeometry(77.2,0.12,B-0.2),deckM);deck.position.set(0,H,0);ship.add(deck);
-  for(const sg of [-1,1]){const r=new T.Mesh(new T.BoxGeometry(77.2,0.35,0.18),std('#E6BE22'));r.position.set(0,H+0.2,sg*(b-0.12));ship.add(r)}
-  // achterschip: woning, stuurhuis, mast
-  const wit=std('#EEF0EF',{roughness:0.5}),glas=std('#1F2C36',{roughness:0.15,metalness:0.6});
-  const blok=(w,h,d,x,y,z,m)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(x,y,z);ship.add(q);return q};
-  blok(10,2.6,9.6,a0+6.2,4.45+1.3,0,wit);blok(10.05,0.55,9.65,a0+6.2,4.45+1.6,0,glas);
-  blok(5.2,2.3,8.8,a0+7.2,4.45+2.6+1.15,0,wit);blok(5.25,0.9,8.85,a0+7.2,4.45+2.6+1.35,0,glas);
-  blok(0.25,3.2,0.25,a0+6.8,4.45+4.9+1.6,0,std('#C2C8CA'));blok(1.6,0.12,0.12,a0+6.8,4.45+4.9+2.9,0,std('#C2C8CA'));
-  blok(2.2,0.9,1.2,a0+2.5,4.45+0.45,3.6,std('#E58A4C'));blok(2.2,0.9,1.2,a0+2.5,4.45+0.45,-3.6,std('#E58A4C')); // reddingsmiddelen
-  // compressorruimte en gasdetectie voor de woning
-  const cmp=blok(4.2,2.4,4.6,CMPX3,H+1.2,0,std('#C2C8CA',{roughness:0.5}));cmp.userData={g:'comp'};S3.pick.push(cmp);
-  const cmpLamp=blok(4.25,0.25,4.65,CMPX3,H+2.3,0,std('#888888',{emissive:lin('#000000')}));S3.cmpLamp=cmpLamp;
-  // tanks
-  const {Lt,D,yc,zc}=SHIP3,r=D/2,hd=1.05,Lc=Lt-2*hd;
-  const shellG=new T.CylinderGeometry(r,r,Lc,56,1,true);shellG.rotateZ(Math.PI/2);
-  const headG=new T.SphereGeometry(r,48,20,0,Math.PI*2,0,Math.PI/2);
-  const capsule=(rr,mat,grp)=>{const s=new T.Mesh(rr===r?shellG:(()=>{const g=new T.CylinderGeometry(rr,rr,Lc,56,1,true);g.rotateZ(Math.PI/2);return g})(),mat);grp.add(s);
-    for(const sg of [-1,1]){const g=headG.clone();g.scale(rr/r,hd/r*(rr/r),rr/r);const hmesh=new T.Mesh(g,mat);hmesh.rotation.z=-sg*Math.PI/2;hmesh.position.x=sg*Lc/2;grp.add(hmesh)}};
-  for(let i=0;i<6;i++){
-    const grp=new T.Group(),sb=i%2===0,z=sb?zc:-zc,x=SHIP3.xs[i];grp.position.set(x,yc,z);ship.add(grp);
-    const shellM=std('#d7dde0',{transparent:true,opacity:0.22,depthWrite:false,side:T.DoubleSide,roughness:0.3,metalness:0.4});
-    capsule(r,shellM,grp);
-    for(const xr of [-Lc/2,-Lc/4,0,Lc/4,Lc/2]){const ring=new T.Mesh(new T.TorusGeometry(r+0.01,0.035,6,56),std('#8f9a9e',{transparent:true,opacity:0.55}));ring.rotation.y=Math.PI/2;ring.position.x=xr;grp.add(ring)}
-    const plane=new T.Plane(new T.Vector3(0,-1,0),0);
-    const liqM=std('#2f86b8',{transparent:true,opacity:0.78,side:T.DoubleSide,clippingPlanes:[plane],roughness:0.2,metalness:0.05,depthWrite:false});
-    capsule(r*0.965,liqM,grp);
-    const surf=new T.Mesh(new T.PlaneGeometry(1,1),std('#8fd0f0',{transparent:true,opacity:0.7,side:T.DoubleSide,roughness:0.1}));surf.rotation.x=-Math.PI/2;sc.add(surf);
-    // damp: puntjes boven de vloeistof
-    const NP=220,pos=new Float32Array(NP*3),seed=[];for(let k=0;k<NP;k++){seed.push([Math.random()*2-1,Math.random(),Math.random()*2-1,Math.random()*6.28])}
-    const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));const pm=new T.PointsMaterial({color:lin('#30363a'),size:0.16,transparent:true,opacity:0.85,depthWrite:false});
-    const pts=new T.Points(pg,pm);grp.add(pts);
-    // dom met deepwellmotor, aan de kant van de leidingstraat
-    const dz=sb?-1.35:1.35,dx=0;const dome=new T.Mesh(new T.CylinderGeometry(0.85,0.85,1.0,28),std('#A7AFB2',{roughness:0.4,metalness:0.4}));dome.position.set(dx,r*0.93,dz);grp.add(dome);
-    const motor=new T.Mesh(new T.CylinderGeometry(0.38,0.38,0.9,20),std('#1F47B0',{roughness:0.4,metalness:0.3}));motor.position.set(dx+1.3,r*0.93+0.95,dz);grp.add(motor);motor.userData={t:i,k:'dw'};S3.pick.push(motor);
-    const lab=mkLabel(T);lab.sprite.position.set(sb?3:-3,r+(sb?3.6:6.4),0);grp.add(lab.sprite);
-    S3.tanks.push({grp,shellM,liqM,plane,surf,pts,pm,seed,NP,motor,lab,valves:{},br:{},x,z,sb,domeZ:z+dz});
-  }
-  // leidingstraat en aftakkingen
-  mkPipes(T,ship,std);
-  // zon en camera
-  S3.R=R;S3.scene=sc;S3.cam=cam;S3.ship=ship;S3.hullMats=hullMats;S3.deck=deck;S3.aftFwd=[aft,fwd];
-  bind3d(cv);S3.ok=true;setSee(true);return true;
-}
-function mkLabel(T){const c=document.createElement('canvas');c.width=320;c.height=128;const tx=new T.CanvasTexture(c);
-  const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true,sizeAttenuation:false}));sp.scale.set(0.15,0.06,1);sp.renderOrder=10;return{c,tx,sprite:sp}}
-function drawLabel(L,tk){const c=L.c,x=c.getContext('2d'),s=tk.st,[pc]=pill(tk);x.clearRect(0,0,320,128);
-  x.fillStyle='rgba(255,255,255,0.92)';x.strokeStyle=pc==='bad'?'#C33':pc==='warn'?'#D80':tcol(tk.i);x.lineWidth=6;
-  x.beginPath();x.roundRect?x.roundRect(4,4,312,120,18):x.rect(4,4,312,120);x.fill();x.stroke();
-  x.fillStyle=tcol(tk.i);x.font='700 54px "Barlow Semi Condensed",sans-serif';x.textBaseline='middle';x.fillText(String(tk.i+1),22,64);
-  x.fillStyle='#14202a';x.font='700 40px "Barlow Semi Condensed",sans-serif';x.fillText(nf(s.P-ATM,2)+' bar',78,44);
-  x.font='600 30px "Barlow Semi Condensed",sans-serif';x.fillStyle='#3b4a55';x.fillText(nf(s.fill*100,s.fill<0.1?1:0)+' % · '+nf(tk.T,0)+' °C',78,92);L.tx.needsUpdate=true}
-/* leidingen: elk stuk heeft een stilstaand en een stromend materiaal (strepen die meelopen) */
-function stripeTex(T,c1,c2){const c=document.createElement('canvas');c.width=8;c.height=64;const x=c.getContext('2d');x.fillStyle=c1;x.fillRect(0,0,8,64);x.fillStyle=c2;x.fillRect(0,0,8,22);
-  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t}
-const PCOL3={z:['#E8C31E','#FFF3A8'],p:['#E2620E','#FFD0A8'],l:['#2B86C4','#D8F0FF'],s:['#2B86C4','#D8F0FF'],d:['#7B62B8','#E6DEFF']};
-function pipe3(T,par,p0,p1,k,r){const a=new T.Vector3(...p0),b=new T.Vector3(...p1),d=b.clone().sub(a),len=d.length();
-  const g=new T.CylinderGeometry(r,r,len,14,1,false);const still=new T.MeshStandardMaterial({color:new T.Color(PCOL3[k][0]),roughness:0.45,metalness:0.2});
-  const tex=stripeTex(T,PCOL3[k][0],PCOL3[k][1]);tex.repeat.set(1,Math.max(1,len/1.2));const flow=new T.MeshStandardMaterial({map:tex,roughness:0.4,metalness:0.1,emissive:new T.Color(PCOL3[k][0]),emissiveIntensity:0.25});
-  const m=new T.Mesh(g,still);m.position.copy(a.clone().add(b).multiplyScalar(0.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());par.add(m);
-  return{m,still,flow,tex,len}}
-function setFlow(P,on,dir,dt){if(!P)return;P.m.material=on?P.flow:P.still;if(on)P.tex.offset.y-=dir*dt*1.6}
-function valve3(T,par,x,y,z,data,big){const g=new T.Group();g.position.set(x,y,z);par.add(g);
-  const body=new T.Mesh(new T.SphereGeometry(big?0.24:0.2,16,12),new T.MeshStandardMaterial({color:'#c33',roughness:0.4}));g.add(body);
-  const stem=new T.Mesh(new T.CylinderGeometry(0.03,0.03,0.45,8),new T.MeshStandardMaterial({color:'#333'}));stem.position.y=0.3;g.add(stem);
-  const wheel=new T.Mesh(new T.TorusGeometry(big?0.24:0.2,0.04,8,20),body.material);wheel.rotation.x=Math.PI/2;wheel.position.y=0.52;g.add(wheel);
-  body.userData=data;wheel.userData=data;S3.pick.push(body,wheel);return{g,body,wheel}}
-function mkPipes(T,ship){
-  const r={z:0.11,p:0.11,l:0.12,d:0.05},y=SY3.z;
-  // steunen
-  for(let x=-40;x<=40;x+=5){const s=new T.Mesh(new T.BoxGeometry(0.15,y-SHIP3.H,1.3),new T.MeshStandardMaterial({color:'#6b7478'}));s.position.set(x,(y+SHIP3.H)/2-0.15,0);ship.add(s)}
-  // knooppunten per hoofdleiding
-  const nodes={z:[],p:[],l:[],d:[]};
-  for(let i=0;i<6;i++){const t=S3.tanks[i];for(const k of ['Z','P','S','L','D'])nodes[LN3[k]].push({x:t.x+XB3[k],tank:i,k})}
-  nodes.z.push({x:VENTX3,g:'vent'},{x:MANX3-0.6,g:'walZ'},{x:CMPX3+2.1,g:'cmp'});
-  nodes.p.push({x:MANX3-0.2,g:'walP'},{x:SPX3,g:'spoel'},{x:CMPX3+2.1,g:'cmp'});
-  nodes.l.push({x:MANX3+0.2,g:'walL'});nodes.d.push({x:MANX3+0.6,g:'walD'});
-  const ends={z:[CMPX3+2.1,VENTX3],p:[CMPX3+2.1,39.5],l:[MANX3+0.2,39.5],d:[MANX3+0.6,39.5]};
-  for(const k of ['z','p','l','d']){const xs=[...new Set(nodes[k].map(n=>n.x).concat(ends[k]))].filter(x=>x>=ends[k][0]-0.01&&x<=ends[k][1]+0.01).sort((a,b)=>a-b);
-    const segs=[];for(let j=0;j<xs.length-1;j++)segs.push({x0:xs[j],x1:xs[j+1],P:pipe3(T,ship,[xs[j],y,SZ3[k]],[xs[j+1],y,SZ3[k]],k,r[k])});
-    S3.lines[k]={nodes:nodes[k],segs}}
-  // aftakkingen naar de dom, met afsluiter
-  for(let i=0;i<6;i++){const t=S3.tanks[i];for(const k of ['Z','P','S','L','D']){const x=t.x+XB3[k],lk=LN3[k],kind=k==='S'?'s':lk,zs=SZ3[lk],zd=t.domeZ,yd=SHIP3.yc+SHIP3.D/2*0.93+0.5;
-    const mid=zs+(zd-zs)*0.55,P1=pipe3(T,ship,[x,y,zs],[x,y,mid],kind,r[lk]*0.8),P2=pipe3(T,ship,[x,y,mid],[x,y,zd],kind,r[lk]*0.8),P3=pipe3(T,ship,[x,y,zd],[x,yd,zd],kind,r[lk]*0.8);
-    t.br[k]=[P1,P2,P3];t.valves[k]=valve3(T,ship,x,y,mid,{t:i,k})}}
-  // manifold naar stuurboord, spoelgas naar bakboord, afblaasmast voor
-  S3.man={};for(const [lk,g,dx] of [['z','walZ',-0.6],['p','walP',-0.2],['l','walL',0.2],['d','walD',0.6]]){const x=MANX3+dx;
-    const P=pipe3(T,ship,[x,y,SZ3[lk]],[x,y,SHIP3.B/2+0.3],lk,r[lk]);const v=valve3(T,ship,x,y,SHIP3.B/2-1.0,{g},true);
-    const fl=new T.Mesh(new T.CylinderGeometry(r[lk]*2,r[lk]*2,0.08,16),new T.MeshStandardMaterial({color:'#555'}));fl.rotation.x=Math.PI/2;fl.position.set(x,y,SHIP3.B/2+0.32);ship.add(fl);S3.man[g]={P,v}}
-  S3.sp={P:pipe3(T,ship,[SPX3,y,SZ3.p],[SPX3,y,-SHIP3.B/2-0.3],'p',0.07)};S3.sp.v=valve3(T,ship,SPX3,y,-SHIP3.B/2+1.0,{g:'spoel'},true);
-  S3.vm={P:pipe3(T,ship,[VENTX3,y,SZ3.z],[VENTX3,y+7,SZ3.z],'z',0.16)};S3.vm.v=valve3(T,ship,VENTX3,y+2.0,SZ3.z,{g:'vent'},true);
-  const cap=new T.Mesh(new T.CylinderGeometry(0.3,0.2,0.5,16),new T.MeshStandardMaterial({color:'#444'}));cap.position.set(VENTX3,y+7.2,SZ3.z);ship.add(cap);
-}
-function setSee(on){S3.see=on;if(!S3.ok)return;for(const m of S3.hullMats){m.transparent=on;m.opacity=on?0.42:1;m.depthWrite=!on;m.needsUpdate=true}S3.deck.visible=!on;
-  for(const t of S3.tanks){t.shellM.opacity=on?0.22:0.95;t.shellM.depthWrite=!on;t.shellM.color.set(on?'#d7dde0':'#c9cfd2');t.shellM.needsUpdate=true}
-  document.querySelectorAll('#seg3d button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='door')===on)))}
-/* drijfvermogen en stabiliteit: diepgang, trim, slagzij en metacentrische hoogte */
-function hydro3(){const {L,B}=SHIP3,Cw=0.88,Aw=Cw*L*B;let M=SHIP3.lw,mx=SHIP3.lw*SHIP3.xg0,mz=0,my=SHIP3.lw*SHIP3.kg0,fs=0;
-  for(let i=0;i<6;i++){const t=tanks[i],m=(t.mL+t.mV+t.mN+t.mO)/1000,x=SHIP3.xs[i],z=i%2===0?SHIP3.zc:-SHIP3.zc,hD=levelFrac(t.st.fill),yl=SHIP3.yc-SHIP3.D/2+hD*SHIP3.D/2;
-    M+=m;mx+=m*x;mz+=m*z;my+=m*yl;if(t.st.fill>0.01&&t.st.fill<0.99){const w=2*Math.sqrt(Math.max(0,hD*(1-hD)))*SHIP3.D;fs+=t.st.rl/1000*SHIP3.Lt*w*w*w/12}}
-  const Tm=M/(1.0*Aw),KB=Tm*0.53,BM=L*B*B*B*0.8/12/M,KG=my/M,GM=KB+BM-KG-fs/M,BML=L*L*L*B*0.77/12/M;
-  const trim=Math.atan(mx/M/BML),heel=Math.atan2(mz/M,Math.max(0.05,GM));
-  return{M,T:Tm,trim,heel,GM,LCG:mx/M}}
-function update3d(dt){const T=window.THREE;if(!S3.ok||!tanks.length)return;const t=performance.now()/1000;
-  // schip zakt en trimt naar de lading (gedempt)
-  const hy=hydro3();S3.hydro=hy;const p=S3.pose,k=1-Math.exp(-dt*1.5);p.T+=(hy.T-p.T)*k;p.trim+=(hy.trim-p.trim)*k;p.heel+=(clamp(hy.heel,-0.3,0.3)-p.heel)*k;
-  S3.ship.position.y=-p.T+Math.sin(t*0.6)*0.03;S3.ship.rotation.z=p.trim;S3.ship.rotation.x=p.heel;S3.ship.updateMatrixWorld(true);
-  const v=new T.Vector3();
-  for(let i=0;i<6;i++){const tk=tanks[i],o=S3.tanks[i],s=tk.st,hD=levelFrac(s.fill),r=SHIP3.D/2;
-    v.set(0,-r,0);o.grp.localToWorld(v);const ys=v.y+hD*SHIP3.D*0.965;o.plane.constant=tk.mL>0?ys:-999;
-    const w=2*Math.sqrt(Math.max(0,hD*(1-hD)))*SHIP3.D*0.96;o.surf.visible=tk.mL>0&&hD>0.003&&hD<0.997;
-    if(o.surf.visible){const c=new T.Vector3(0,0,0);o.grp.localToWorld(c);o.surf.position.set(c.x,ys,c.z);o.surf.scale.set(SHIP3.Lt-2.1+2*1.05*(w/SHIP3.D),w,1)}
-    o.liqM.color.set(tk.T<-5?'#5fb3e0':'#2f86b8');
-    // damp: aantal puntjes volgt de dichtheid, kleur volgt wat er gebeurt
-    const yTop=r*0.93,yBot=-r+hD*SHIP3.D,n=s.ph==='vol'?0:Math.round(clamp(s.P*288/TK(tk.T)/10,0.05,1)*o.NP),pa=o.pts.geometry.attributes.position.array;
-    for(let q=0;q<n;q++){const sd=o.seed[q],yy=yBot+(yTop-yBot)*sd[1],hw=Math.sqrt(Math.max(0,r*r-yy*yy))*0.9;
-      pa[q*3]=sd[0]*(SHIP3.Lt/2-1.4)+Math.sin(t*1.7+sd[3])*0.25;pa[q*3+1]=yy+Math.cos(t*2.1+sd[3])*0.08;pa[q*3+2]=sd[2]*hw}
-    o.pts.geometry.setDrawRange(0,n);o.pts.geometry.attributes.position.needsUpdate=true;
-    const rr=tk.r;o.pm.color.set(rr.zf>1e-7?'#E8C31E':rr.pf<-1e-7?'#E2620E':tk.evapRate>8?'#4aa3df':'#30363a');o.pm.size=rr.zf>1e-7||rr.pf<-1e-7?0.22:0.16;
-    // kleppen en pomp
-    for(const k of ['Z','P','S','L','D']){const vv=o.valves[k],on=tk.v[k];vv.body.material.color.set(on?'#2a9d55':'#c33');vv.wheel.rotation.z=on?Math.PI/2:0;
-      const fl=k==='Z'?[Math.abs(rr.zf)>1e-7,rr.zf>0]:k==='P'?[Math.abs(rr.pf)>1e-7,rr.pf>0]:k==='L'?[rr.lOut>0,true]:k==='S'?[rr.sIn>0,false]:[Math.abs(rr.df||0)>1e-6,(rr.df||0)>0];
-      const [P1,P2,P3]=o.br[k];for(const P of [P1,P2,P3])setFlow(P,fl[0],fl[1]?-1:1,dt)}
-    o.motor.material.color.set(tk.dryTrip?'#c33':tk.v.dw?'#2a9d55':'#1F47B0');o.motor.material.emissive=new T.Color(tk.v.dw?'#0a3':'#000');o.motor.material.emissiveIntensity=tk.v.dw?0.4+0.2*Math.sin(t*8):0;
-    if(S3.lab<=0)drawLabel(o.lab,tk);
-  }
-  const hud=S3.lab<=0;if(hud)S3.lab=0.5;S3.lab-=dt;
-  // hoofdleidingen: stroming per stuk, zoals in het schema
-  const wz=NET.z&&NET.z.mem.find(m=>m.wal==='wal'),wp=NET.p&&NET.p.mem.find(m=>m.wal==='wal'),sp=NET.p&&NET.p.mem.find(m=>m.wal==='spoel'),vm=NET.z&&NET.z.mem.find(m=>m.wal==='vent');
-  const fz=wz?wz.f:0,fp=wp?wp.f:0,fs=sp?sp.f:0,fv=vm?vm.f:0,liqM=NET.laad-NET.walOut;
-  const src=n=>{if(n.tank!=null){const r=tanks[n.tank].r;return n.k==='Z'?r.zf:n.k==='P'?r.pf:n.k==='L'?r.lOut:n.k==='S'?-r.sIn:(r.df||0)}
-    return n.g==='vent'?fv:n.g==='walZ'?fz:n.g==='walP'?fp:n.g==='spoel'?fs:n.g==='walL'?liqM:n.g==='walD'?-NET.walD:n.g==='cmp'?(n===S3.lines.z.nodes.find(q=>q.g==='cmp')?-NET.nc:NET.nc):0};
-  for(const lk of ['z','p','l','d']){const L=S3.lines[lk],eps=lk==='z'||lk==='p'?1e-7:1e-6;
-    for(const sg of L.segs){let F=0;for(const n of L.nodes)if(n.x<=sg.x0+1e-6)F+=src(n);setFlow(sg.P,Math.abs(F)>eps,F>0?1:-1,dt)}}
-  for(const [g,o] of Object.entries(S3.man)){o.v.body.material.color.set(ctl[g]?'#2a9d55':'#c33');const f=g==='walZ'?fz:g==='walP'?fp:g==='walL'?liqM:-NET.walD;setFlow(o.P,Math.abs(f)>1e-7,f>0?1:-1,dt)}
-  S3.sp.v.body.material.color.set(ctl.spoel?'#2a9d55':'#c33');setFlow(S3.sp.P,fs>1e-7,-1,dt);
-  S3.vm.v.body.material.color.set(ctl.vent?'#2a9d55':'#c33');setFlow(S3.vm.P,Math.abs(fv)>1e-7,fv>0?-1:1,dt);
-  S3.cmpLamp.material.color.set(ctl.comp?'#2a9d55':'#888');S3.cmpLamp.material.emissive.set(ctl.comp?'#0a3':'#000');
-  // stabiliteit
-  if(hud){const H=$('hud3d');if(H)H.innerHTML=`<b>Diepgang</b> ${nf(hy.T,2)} m<b>Trim</b> ${nf(hy.trim*SHIP3.L*100,0)} cm ${hy.trim>0.0002?'voorover':hy.trim<-0.0002?'achterover':''}<b>Slagzij</b> ${nf(Math.abs(hy.heel)*180/Math.PI,1)}° ${hy.heel>0.002?'SB':hy.heel<-0.002?'BB':''}<b>GM</b> <span style="color:${hy.GM<0.5?'var(--bad)':'inherit'}">${nf(hy.GM,2)} m</span><b>Lading</b> ${nf(hy.M-SHIP3.lw,0)} t`}
-}
-function render3d(dt){if(!S3.on)return;if(!init3d())return;const box=$('box3d'),w=box.clientWidth,h=box.clientHeight;
-  if(S3.R.domElement.width!==Math.round(w*S3.R.getPixelRatio())||S3.R.domElement.height!==Math.round(h*S3.R.getPixelRatio())){S3.R.setSize(w,h,false);S3.cam.aspect=w/h;S3.cam.updateProjectionMatrix()}
-  update3d(dt||0.016);const V=S3.view;
-  S3.cam.position.set(V.tx+V.dist*Math.cos(V.pit)*Math.cos(V.yaw),V.ty+V.dist*Math.sin(V.pit),V.tz+V.dist*Math.cos(V.pit)*Math.sin(V.yaw));S3.cam.lookAt(V.tx,V.ty,V.tz);
-  S3.R.render(S3.scene,S3.cam)}
-function bind3d(cv){const V=S3.view;let drag=null,moved=0;const pts=new Map();
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,yaw:V.yaw,pit:V.pit,d:V.dist,pd:null};moved=0});
-  cv.addEventListener('pointermove',e=>{if(!drag||!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(drag.pd==null)drag.pd=d;V.dist=clamp(drag.d*drag.pd/d,14,260);moved=99;return}
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));V.yaw=drag.yaw+dx*0.006;V.pit=clamp(drag.pit+dy*0.005,0.04,1.5)});
-  const up=e=>{pts.delete(e.pointerId);if(drag&&moved<5&&pts.size===0)click3d(e);if(pts.size===0)drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);drag=null});
-  cv.addEventListener('wheel',e=>{e.preventDefault();V.dist=clamp(V.dist*Math.exp(e.deltaY*0.001),14,260)},{passive:false});
-  cv.addEventListener('pointermove',e=>{if(drag)return;const h=hit3d(e);cv.style.cursor=h?'pointer':'grab'});
-  cv.addEventListener('keydown',e=>{const s=0.08;if(e.key==='ArrowLeft')V.yaw-=s;else if(e.key==='ArrowRight')V.yaw+=s;else if(e.key==='ArrowUp')V.pit=clamp(V.pit+s,0.04,1.5);else if(e.key==='ArrowDown')V.pit=clamp(V.pit-s,0.04,1.5);else if(e.key==='+'||e.key==='=')V.dist=clamp(V.dist*0.9,14,260);else if(e.key==='-')V.dist=clamp(V.dist*1.1,14,260);else return;e.preventDefault()})}
-function hit3d(e){const T=window.THREE,cv=S3.R.domElement,r=cv.getBoundingClientRect(),m=new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new T.Raycaster();rc.setFromCamera(m,S3.cam);
-  const h=rc.intersectObjects(S3.pick,false)[0];return h?h.object.userData:null}
-function click3d(e){const d=hit3d(e);if(!d)return;if(d.t!=null)toggleT(d.t,d.k);else if(d.g)toggleG(d.g)}
-const VIEWS3={overzicht:{yaw:-0.62,pit:0.42,dist:100,tx:0,ty:3.5,tz:0},boven:{yaw:-Math.PI/2+0.0001,pit:1.45,dist:120,tx:0,ty:3,tz:0},sb:{yaw:Math.PI/2,pit:0.18,dist:95,tx:0,ty:3.5,tz:0},
-  straat:{yaw:-0.35,pit:0.55,dist:34,tx:-10,ty:5.5,tz:0},achter:{yaw:Math.PI-0.35,pit:0.3,dist:70,tx:-30,ty:5,tz:0}};
-function show3d(on){S3.on=on;$('box3d').hidden=!on;$('wrap2d').hidden=on;document.querySelectorAll('#segView button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='3d')===on)));
-  if(on){if(!window.THREE){$('msg3d').hidden=false;return}init3d();render3d(0)}}
-document.querySelectorAll('#segView button').forEach(b=>b.onclick=()=>show3d(b.dataset.v==='3d'));
-document.querySelectorAll('#seg3d button').forEach(b=>b.onclick=()=>setSee(b.dataset.v==='door'));
-window.druk3d={S3,tanks:()=>tanks}; // voor tests
-document.querySelectorAll('#cam3d button').forEach(b=>b.onclick=()=>Object.assign(S3.view,VIEWS3[b.dataset.c]));
-
+function drawAll(dtr){if(!tanks.length)return;const anim=!RM.matches&&!paused;drawPlan(dtr,tAnim);drawPT();drawTime()}
 function frame(now){
   const dtr=Math.min(0.1,(now-last)/1000);last=now;
   if(!paused){tAnim+=dtr;let rem=dtr*warp;while(rem>1e-6){const h=Math.min(1,rem);stepAll(h);simT+=h;rem-=h;sample()}for(const tk of tanks)checks(tk);globalChecks()}
